@@ -50,6 +50,8 @@ Every uploaded file is listed, and files you can't select yet appear at the top,
 - **Processing** files show their current step. They become selectable on their own when processing finishes; you don't need to reload the page.
 - **Failed** files and scanned documents that need OCR show the reason. Choose **Fix in Sources** to open **Needs attention**, where you can retry or run OCR.
 
+The **Graphs** tab lists your knowledge graphs. Picking one ticks its documents under **Embeddings** and switches retrieval to Graph mode. The conversation remembers the graph you picked, not just its documents: if two graphs are built from the same files, only the picked one is ticked, and answers use only that graph's relationships. A graph with names only never uses relationships built in another graph, and documents ticked without a graph use no relationships.
+
 Select the document in the intended tab, then choose **Done**. The selection summary shows what is included. Use **Clear** to remove selections you no longer need.
 
 To change retrieval behavior, open the gear inside the file-selection panel. In **Vector database settings**, review **Retrieval mode**:

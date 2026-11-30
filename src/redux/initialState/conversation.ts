@@ -37,6 +37,7 @@ export const initialState: ConversationState = {
   selectedTags: [] as Tag[],
   selectedFolders: [] as MyFolder[],
   selectedLibraries: [] as SharedLibrary[],
+  selectedGraphIds: [] as number[],
   sourcePickerOpen: false,
   memoryEnabled: false,
   selectedConversations: [],
