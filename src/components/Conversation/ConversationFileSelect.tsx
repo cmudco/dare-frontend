@@ -59,6 +59,9 @@ import GraphSourceList from './GraphSourceList'
 import SourceCheck from './SourceCheck'
 import ModelContextSettings from './ModelContextSettings'
 import { FileStatus } from '@/utils/constants/file'
+import { getStatusDisplay } from '@/utils/constants/files'
+import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
+import { Link } from 'react-router-dom'
 import { supportsCodeSandbox } from '@/utils/modelConfigUtils'
 import { isSpreadsheetFile } from '@/utils/spreadsheet/protocol'
 import { useSourceSize } from '@/hooks/useSourceSize'
@@ -72,6 +75,102 @@ const sourceLabel = (
   isSpreadsheetFile(name) ? 'Table' : DOCUMENT_PARSER_LABELS[parserName]
 
 const NO_FOLDERS: number[] = []
+
+// New uploads sort last alphabetically; pin them on top so they are seen.
+const byReadiness = (files: MyFile[]): MyFile[] => [
+  ...files.filter((file) => file.status !== FileStatus.PROCESSED),
+  ...files.filter((file) => file.status === FileStatus.PROCESSED),
+]
+
+// Why a file can't be picked yet, and where the user fixes it.
+const unreadyNote = (file: MyFile): string | null => {
+  if (file.status === FileStatus.FAILED) {
+    return file.errorMessage?.trim() || "This file couldn't be processed."
+  }
+  if (file.status === FileStatus.NEEDS_OCR) {
+    return (
+      file.errorMessage?.trim() ||
+      'Scanned pages with no text to search. Run OCR to use it.'
+    )
+  }
+  return null
+}
+
+type PickerFileRowProps = {
+  file: MyFile
+  checked: boolean
+  highlight?: boolean
+  icon: React.ReactNode
+  shared: boolean
+  extra?: React.ReactNode
+  onToggle: (file: MyFile) => void
+}
+
+const PickerFileRow: React.FC<PickerFileRowProps> = ({
+  file,
+  checked,
+  highlight = false,
+  icon,
+  shared,
+  extra,
+  onToggle,
+}) => {
+  const ready = file.status === FileStatus.PROCESSED
+  // A ticked file that later failed must still be untickable.
+  const clickable = ready || checked
+  const note = unreadyNote(file)
+  return (
+    <div
+      onClick={() => clickable && onToggle(file)}
+      aria-disabled={!clickable}
+      className={`flex items-center rounded-md p-2 ${
+        clickable
+          ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
+          : 'cursor-not-allowed'
+      }`}
+    >
+      <span
+        className={`flex shrink-0 items-center ${ready ? '' : 'opacity-50'}`}
+      >
+        <SourceCheck checked={checked} />
+        {icon}
+      </span>
+      <div className='min-w-0 flex-1'>
+        <span
+          className={`text-sm ${!ready ? 'text-muted-foreground' : highlight ? 'text-primary' : 'text-foreground'}`}
+        >
+          {file.name}
+          {ready && file.parserName && (
+            <span className='ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'>
+              {sourceLabel(file.name ?? '', file.parserName)}
+            </span>
+          )}
+        </span>
+        {note && (
+          <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
+            {note}{' '}
+            <Link
+              to='/files?in=attention'
+              onClick={(event) => event.stopPropagation()}
+              className='text-primary underline-offset-2 hover:underline'
+            >
+              Fix in Sources
+            </Link>
+          </p>
+        )}
+      </div>
+      {extra}
+      {!ready && (
+        <span className='ml-2 shrink-0'>
+          {getStatusDisplay(file.status, undefined, file.processingStage)}
+        </span>
+      )}
+      {shared && (
+        <Users className='ml-2 h-3.5 w-3.5 text-amber-600 dark:text-amber-400' />
+      )}
+    </div>
+  )
+}
 
 type SourceTab =
   | 'files'
@@ -242,7 +341,7 @@ const ConversationFileSelect: React.FC = () => {
       return []
     }
 
-    return allFiles.filter((file) => {
+    return byReadiness(allFiles).filter((file) => {
       const matchesSearch = file.name
         .toLowerCase()
         .includes(searchQuery.toLowerCase())
@@ -250,16 +349,13 @@ const ConversationFileSelect: React.FC = () => {
       const isOwnerFile = ownerFiles.some((f) => f.id === file.id)
       const matchesVectorDb =
         isOwnerFile || file.vectorDbSource === user.vectorDb
-      const isProcessed = file.status === FileStatus.PROCESSED
       const isNotMedia = !file.isMedia // Exclude media files from document tabs
       const inScope =
         !scope ||
         scope.fileIds.has(file.id) ||
         selectedEmbeddings.some((f) => f.id === file.id) ||
         selectedFiles.some((f) => f.id === file.id)
-      return (
-        matchesSearch && matchesVectorDb && isProcessed && isNotMedia && inScope
-      )
+      return matchesSearch && matchesVectorDb && isNotMedia && inScope
     })
   }, [
     allFiles,
@@ -272,13 +368,11 @@ const ConversationFileSelect: React.FC = () => {
   ])
 
   const filteredMediaFiles = useMemo(() => {
-    return allFiles.filter((file) => {
+    return byReadiness(allFiles).filter((file) => {
       const matchesSearch = file.name
         .toLowerCase()
         .includes(searchQuery.toLowerCase())
-      const isMedia = file.isMedia === true
-      const isProcessed = file.status === FileStatus.PROCESSED
-      return matchesSearch && isMedia && isProcessed
+      return matchesSearch && file.isMedia === true
     })
   }, [allFiles, searchQuery])
 
@@ -502,6 +596,7 @@ const ConversationFileSelect: React.FC = () => {
 
   return (
     <div data-tour='file-select' className='left-3 flex h-full items-center'>
+      <FileStatusPoller />
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>
           <Button variant='ghost' className='h-9 w-9 p-0 hover:bg-accent'>
@@ -619,34 +714,20 @@ const ConversationFileSelect: React.FC = () => {
                     passages.
                   </p>
                   <div className='max-h-[300px] space-y-1 overflow-y-auto'>
-                    {filteredFiles.map((file) => {
-                      const isShared = isOwnerFile(file.id)
-                      return (
-                        <div
-                          key={file.id}
-                          onClick={() => handleToggleEmbedding(file)}
-                          className='flex cursor-pointer items-center rounded-md p-2 hover:bg-accent hover:text-accent-foreground'
-                        >
-                          <SourceCheck
-                            checked={selectedEmbeddings.some(
-                              (f) => f.id === file.id
-                            )}
-                          />
-                          <FileIcon className='mr-2 h-4 w-4 text-muted-foreground' />
-                          <span className='flex-1 text-sm text-foreground'>
-                            {file.name}
-                            {file.parserName && (
-                              <span className='ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'>
-                                {sourceLabel(file.name ?? '', file.parserName)}
-                              </span>
-                            )}
-                          </span>
-                          {isShared && (
-                            <Users className='ml-2 h-3.5 w-3.5 text-amber-600 dark:text-amber-400' />
-                          )}
-                        </div>
-                      )
-                    })}
+                    {filteredFiles.map((file) => (
+                      <PickerFileRow
+                        key={file.id}
+                        file={file}
+                        checked={selectedEmbeddings.some(
+                          (f) => f.id === file.id
+                        )}
+                        icon={
+                          <FileIcon className='mr-2 h-4 w-4 shrink-0 text-muted-foreground' />
+                        }
+                        shared={isOwnerFile(file.id)}
+                        onToggle={handleToggleEmbedding}
+                      />
+                    ))}
                     {filteredFiles.length === 0 && (
                       <p className='py-4 text-center text-muted-foreground'>
                         No files found
@@ -661,33 +742,21 @@ const ConversationFileSelect: React.FC = () => {
                   </p>
                   <div className='max-h-[300px] space-y-1 overflow-y-auto'>
                     {filteredFiles.map((file) => {
-                      const isShared = isOwnerFile(file.id)
+                      const checked = selectedFiles.some(
+                        (f) => f.id === file.id
+                      )
                       return (
-                        <div
+                        <PickerFileRow
                           key={file.id}
-                          onClick={() => handleToggleFile(file)}
-                          className='flex cursor-pointer items-center rounded-md p-2 hover:bg-accent hover:text-accent-foreground'
-                        >
-                          <SourceCheck
-                            checked={selectedFiles.some(
-                              (f) => f.id === file.id
-                            )}
-                          />
-                          <FileIcon className='mr-2 h-4 w-4 text-muted-foreground' />
-                          <span
-                            className={`flex-1 text-sm ${selectedFiles.some((f) => f.id === file.id) ? 'text-primary' : 'text-foreground'}`}
-                          >
-                            {file.name}
-                            {file.parserName && (
-                              <span className='ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'>
-                                {sourceLabel(file.name ?? '', file.parserName)}
-                              </span>
-                            )}
-                          </span>
-                          {isShared && (
-                            <Users className='ml-2 h-3.5 w-3.5 text-amber-600 dark:text-amber-400' />
-                          )}
-                        </div>
+                          file={file}
+                          checked={checked}
+                          highlight={checked}
+                          icon={
+                            <FileIcon className='mr-2 h-4 w-4 shrink-0 text-muted-foreground' />
+                          }
+                          shared={isOwnerFile(file.id)}
+                          onToggle={handleToggleFile}
+                        />
                       )
                     })}
                     {filteredFiles.length === 0 && (
@@ -701,36 +770,26 @@ const ConversationFileSelect: React.FC = () => {
                 <TabsContent value='media' className='mt-4'>
                   <div className='max-h-[300px] space-y-1 overflow-y-auto'>
                     {filteredMediaFiles.map((file) => {
-                      const isShared = isOwnerFile(file.id)
+                      const checked = selectedMediaFiles.some(
+                        (f) => f.id === file.id
+                      )
                       return (
-                        <div
+                        <PickerFileRow
                           key={file.id}
-                          onClick={() => handleToggleMedia(file)}
-                          className='flex cursor-pointer items-center rounded-md p-2 hover:bg-accent hover:text-accent-foreground'
-                        >
-                          <SourceCheck
-                            checked={selectedMediaFiles.some(
-                              (f) => f.id === file.id
-                            )}
-                          />
-                          <Image className='mr-2 h-4 w-4 text-muted-foreground' />
-                          <span
-                            className={`flex-1 text-sm ${selectedMediaFiles.some((f) => f.id === file.id) ? 'text-primary' : 'text-foreground'}`}
-                          >
-                            {file.name}
-                            {file.parserName && (
-                              <span className='ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'>
-                                {sourceLabel(file.name ?? '', file.parserName)}
-                              </span>
-                            )}
-                          </span>
-                          <span className='ml-1 text-xs text-muted-foreground'>
-                            ({file.mediaType})
-                          </span>
-                          {isShared && (
-                            <Users className='ml-2 h-3.5 w-3.5 text-amber-600 dark:text-amber-400' />
-                          )}
-                        </div>
+                          file={file}
+                          checked={checked}
+                          highlight={checked}
+                          icon={
+                            <Image className='mr-2 h-4 w-4 shrink-0 text-muted-foreground' />
+                          }
+                          shared={isOwnerFile(file.id)}
+                          extra={
+                            <span className='ml-1 text-xs text-muted-foreground'>
+                              ({file.mediaType})
+                            </span>
+                          }
+                          onToggle={handleToggleMedia}
+                        />
                       )
                     })}
                     {filteredMediaFiles.length === 0 && (
