@@ -72,6 +72,7 @@ export interface Conversation {
   selectedEmbeddingIds?: number[]
   selectedFileIds?: number[]
   selectedLibraryIds?: number[]
+  selectedGraphIds?: number[] // Knowledge graphs whose relationships answers may use
   selectedMcpServerIds?: number[] // MCP servers enabled for this conversation
   selectedDareToolSlugs?: string[] // DARE tools enabled for this conversation
   selectedAgent?: number | null // Agent template selected for this conversation
@@ -707,6 +708,7 @@ export interface ConversationState {
   selectedTags: Tag[]
   selectedFolders: MyFolder[]
   selectedLibraries: SharedLibrary[]
+  selectedGraphIds: number[]
   sourcePickerOpen: boolean
   memoryEnabled: boolean
   selectedConversations: string[]

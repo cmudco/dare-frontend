@@ -96,6 +96,10 @@ function setActiveConversation(
     if (entry && model) entry.selectedModelRef = model
   }
   state.activeConversation = conversation
+  // Later saves echo the chat back; only a switch may replace local picks.
+  if (left?.conversationId !== conversation?.conversationId) {
+    state.selectedGraphIds = conversation?.selectedGraphIds ?? []
+  }
   if (conversation) {
     // Update toggle states from conversation
     state.webSearchEnabled = conversation.webSearchEnabled ?? false
@@ -312,6 +316,9 @@ const conversationSlice = createSlice({
     updateSelectedLibraries(state, action: PayloadAction<SharedLibrary[]>) {
       state.selectedLibraries = action.payload
     },
+    updateSelectedGraphIds(state, action: PayloadAction<number[]>) {
+      state.selectedGraphIds = action.payload
+    },
     setSourcePickerOpen(state, action: PayloadAction<boolean>) {
       state.sourcePickerOpen = action.payload
     },
@@ -481,6 +488,7 @@ const conversationSlice = createSlice({
       state.selectedTags = []
       state.selectedFolders = []
       state.selectedLibraries = []
+      state.selectedGraphIds = []
       state.memoryEnabled = false
       state.ensemble = { ...initialState.ensemble, responderIds: [] }
       state.conversationInput = ''
@@ -783,6 +791,7 @@ const conversationSlice = createSlice({
           conversation.selectedEmbeddingIds ?? []
         )
         selectLibraries(state, libraries, conversation.selectedLibraryIds ?? [])
+        state.selectedGraphIds = conversation.selectedGraphIds ?? []
       })
       .addCase(moveConversationsToProject.fulfilled, (state, action) => {
         action.payload.moved.forEach((moved) => {
@@ -1492,6 +1501,7 @@ export const {
   updateSelectedTags,
   updateSelectedFolders,
   updateSelectedLibraries,
+  updateSelectedGraphIds,
   setSourcePickerOpen,
   updateMemoryEnabled,
   updateImageGenerationEnabled,

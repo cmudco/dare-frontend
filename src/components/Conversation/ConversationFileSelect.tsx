@@ -20,6 +20,7 @@ import {
   updateSelectedTags,
   updateSelectedFolders,
   updateSelectedLibraries,
+  updateSelectedGraphIds,
   updateRagMode,
   setSourcePickerOpen,
 } from '@/redux/conversationSlice'
@@ -220,6 +221,9 @@ const ConversationFileSelect: React.FC = () => {
   const selectedLibraries = useSelector(
     (state: RootState) => state.conversation.selectedLibraries
   )
+  const selectedGraphIds = useSelector(
+    (state: RootState) => state.conversation.selectedGraphIds
+  )
   const addedLibraries = useSelector(selectAddedLibraries)
   const librariesLoaded = useSelector(selectLibrariesLoaded)
   const activeConversation = useSelector(
@@ -314,6 +318,7 @@ const ConversationFileSelect: React.FC = () => {
           selectedEmbeddingIds,
           selectedMediaIds,
           selectedLibraryIds,
+          selectedGraphIds,
         })
       )
     }
@@ -324,6 +329,7 @@ const ConversationFileSelect: React.FC = () => {
     selectedEmbeddings,
     selectedMediaFiles,
     selectedLibraries,
+    selectedGraphIds,
     selectionDirty,
   ])
 
@@ -332,6 +338,7 @@ const ConversationFileSelect: React.FC = () => {
     selectedEmbeddings,
     selectedMediaFiles,
     selectedLibraries,
+    selectedGraphIds,
     selectionDirty,
     activeConversation?.conversationId,
   ])
@@ -469,26 +476,11 @@ const ConversationFileSelect: React.FC = () => {
     },
     [allFiles]
   )
-  // A small graph inside a bigger ticked one is not a second pick.
-  const selectedGraphs = useMemo(() => {
-    const picked = new Set(selectedEmbeddings.map((file) => file.id))
-    const covered = (graphs ?? [])
-      .map((graph) => ({
-        graph,
-        ids: graphFiles(graph).map((file) => file.id),
-      }))
-      .filter(({ ids }) => ids.length > 0 && ids.every((id) => picked.has(id)))
-    return covered
-      .filter(
-        ({ ids }) =>
-          !covered.some(
-            (other) =>
-              other.ids.length > ids.length &&
-              ids.every((id) => other.ids.includes(id))
-          )
-      )
-      .map(({ graph }) => graph)
-  }, [graphs, graphFiles, selectedEmbeddings])
+  // The chat remembers the graph itself: two graphs on the same files differ.
+  const selectedGraphs = useMemo(
+    () => (graphs ?? []).filter((graph) => selectedGraphIds.includes(graph.id)),
+    [graphs, selectedGraphIds]
+  )
   const filteredGraphs = useMemo(
     () =>
       graphs?.filter((graph) =>
@@ -516,17 +508,33 @@ const ConversationFileSelect: React.FC = () => {
       toast.error("This graph's documents are still processing.")
       return
     }
+    const wasSelected = selectedGraphIds.includes(graph.id)
+    const nextGraphIds = wasSelected
+      ? selectedGraphIds.filter((id) => id !== graph.id)
+      : [...selectedGraphIds, graph.id]
+    // Unpicking a graph keeps the files another picked graph still covers.
+    const stillPicked = new Set(
+      selectedGraphs
+        .filter((item) => item.id !== graph.id)
+        .flatMap((item) => item.fileIds)
+    )
     const memberIds = new Set(members.map((file) => file.id))
     const others = selectedEmbeddings.filter((file) => !memberIds.has(file.id))
-    const wasSelected = selectedGraphs.some((item) => item.id === graph.id)
     setSelectionDirty(true)
+    dispatch(updateSelectedGraphIds(nextGraphIds))
     dispatch(
-      updateSelectedEmbeddings(wasSelected ? others : [...others, ...members])
+      updateSelectedEmbeddings(
+        wasSelected
+          ? selectedEmbeddings.filter(
+              (file) => !memberIds.has(file.id) || stillPicked.has(file.id)
+            )
+          : [...others, ...members]
+      )
     )
     if (!wasSelected) {
       setRagMode(RagMode.GRAPH)
     } else if (
-      selectedGraphs.length === 1 &&
+      nextGraphIds.length === 0 &&
       activeConversation?.ragMode === RagMode.GRAPH
     ) {
       setRagMode(RagMode.ADVANCED)
@@ -592,6 +600,7 @@ const ConversationFileSelect: React.FC = () => {
     dispatch(updateSelectedTags([]))
     dispatch(updateSelectedFolders([]))
     dispatch(updateSelectedLibraries([]))
+    dispatch(updateSelectedGraphIds([]))
   }
 
   return (

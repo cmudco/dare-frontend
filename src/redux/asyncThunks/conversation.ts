@@ -262,6 +262,7 @@ export const updateConversationSelectedIds = createAsyncThunk<
     selectedFileIds: number[]
     selectedMediaIds: number[]
     selectedLibraryIds: number[]
+    selectedGraphIds: number[]
   },
   { rejectValue: string }
 >(
@@ -273,6 +274,7 @@ export const updateConversationSelectedIds = createAsyncThunk<
       selectedFileIds,
       selectedMediaIds,
       selectedLibraryIds,
+      selectedGraphIds,
     },
     thunkAPI
   ) => {
@@ -282,6 +284,7 @@ export const updateConversationSelectedIds = createAsyncThunk<
         selectedFileIds,
         selectedMediaIds,
         selectedLibraryIds,
+        selectedGraphIds,
       })
       return updatedConversation
     } catch (error) {

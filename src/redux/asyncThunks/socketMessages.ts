@@ -47,6 +47,7 @@ export const sendSocketMessage = createAsyncThunk<
       selectedTags,
       selectedFolders,
       selectedLibraries,
+      selectedGraphIds,
       memoryEnabled,
       referencedConversations,
       referencedConversationHistoryLimit,
@@ -85,6 +86,7 @@ export const sendSocketMessage = createAsyncThunk<
       tag_ids: selectedTags.map((tag) => tag.id),
       folder_ids: selectedFolders.map((folder) => folder.id),
       library_ids: (selectedLibraries || []).map((library) => library.id),
+      graph_ids: selectedGraphIds,
       use_memory: memoryEnabled,
       referenced_conversation_ids: referencedConversations.map(
         (conv) => conv.conversationId
@@ -197,6 +199,7 @@ export const regenerateSocketResponse = createAsyncThunk<
       selectedTags,
       selectedFolders,
       selectedLibraries,
+      selectedGraphIds,
       memoryEnabled,
       referencedConversations,
       referencedConversationHistoryLimit,
@@ -222,6 +225,7 @@ export const regenerateSocketResponse = createAsyncThunk<
       tag_ids: selectedTags.map((tag) => tag.id),
       folder_ids: selectedFolders.map((folder) => folder.id),
       library_ids: selectedLibraries.map((library) => library.id),
+      graph_ids: selectedGraphIds,
       use_memory: memoryEnabled,
       referenced_conversation_ids: referencedConversations.map(
         (conv) => conv.conversationId
