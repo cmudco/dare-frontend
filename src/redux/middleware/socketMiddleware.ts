@@ -126,6 +126,8 @@ export const SOCKET_REGENERATE = 'socket/regenerate'
 export const SOCKET_CONTINUE_ARTIFACT = 'socket/continueArtifact'
 export const SOCKET_PAUSE_ARTIFACT = 'socket/pauseArtifact'
 export const SOCKET_STOP_GENERATION = 'socket/stopGeneration'
+const STOP_ACK_TIMEOUT_MS = 5000
+export type StopFailure = string | null
 
 // ════════════════════════════════════════════════════════════════════════════
 // ACTION CREATORS
@@ -554,19 +556,36 @@ export function createSocketMiddleware(): Middleware {
         break
       }
 
+      // Resolves to why the stop was not applied, or null once it was.
       case SOCKET_STOP_GENERATION: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'stop_generation',
-          typedAction.payload as { conversationId: string; messageId?: string },
-          (response) => {
-            if (!response.success) {
-              console.warn('[Socket] stop_generation not applied', response)
+        const activeSocket = socket
+        if (!activeSocket?.connected) {
+          return Promise.resolve<StopFailure>(
+            "Couldn't stop: the chat is reconnecting. Try again in a moment."
+          )
+        }
+        return new Promise<StopFailure>((resolve) => {
+          activeSocket.timeout(STOP_ACK_TIMEOUT_MS).emit(
+            'stop_generation',
+            typedAction.payload as {
+              conversationId: string
+              messageId?: string
+            },
+            (err, response) => {
+              if (err) {
+                resolve(
+                  "The server didn't confirm the stop. Check your connection and try again."
+                )
+              } else if (response.error) {
+                resolve(`Couldn't stop this answer: ${response.error}`)
+              } else if (!response.success) {
+                resolve('This answer had already finished.')
+              } else {
+                resolve(null)
+              }
             }
-          }
-        )
-        break
+          )
+        })
       }
 
       // ─────────────────────────────────────────────────────────────────────

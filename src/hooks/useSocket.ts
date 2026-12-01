@@ -32,6 +32,7 @@ import {
   socketContinueArtifact,
   socketPauseArtifact,
   socketStopGeneration,
+  type StopFailure,
 } from '../redux/middleware/socketMiddleware'
 
 /**
@@ -115,10 +116,12 @@ export function useSocket() {
     [dispatch]
   )
 
+  // The middleware answers this action with the server's verdict.
   const stopGeneration = useCallback(
-    (conversationId: string, messageId?: string) => {
-      dispatch(socketStopGeneration(conversationId, messageId))
-    },
+    (conversationId: string, messageId?: string): Promise<StopFailure> =>
+      dispatch(
+        socketStopGeneration(conversationId, messageId)
+      ) as unknown as Promise<StopFailure>,
     [dispatch]
   )
 

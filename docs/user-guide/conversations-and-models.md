@@ -52,7 +52,7 @@ When you add or remove files, the ring previews the change for your next message
 
 ### Stop a reply or recover from a dropped connection
 
-Choose **Stop generating** to end a reply early. The text written so far stays in the conversation.
+Choose **Stop generating** to end a reply early, including while the model is still thinking. The text written so far stays in the conversation; thinking done before the stop is still billed. The button stays available while you type your next message, and it shows a spinner until the reply stops. If the stop can't be applied, a message says why.
 
 If the connection drops, the message box says the chat is offline and reconnects on its own. A message you were typing stays in the box, and a reply that was running continues once the connection is back.
 

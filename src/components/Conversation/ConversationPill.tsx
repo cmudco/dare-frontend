@@ -12,6 +12,7 @@ import { AppDispatch, RootState } from '../../redux/store'
 import ModelPicker from './ModelPicker/index'
 import { selectProjectById } from '@/redux/projectSlice'
 import { isEnsembleActive } from '@/utils/ensemble'
+import { toast } from '@/utils/toast'
 import PromptSet from './PromptSet'
 import { Message } from '../../redux/types/conversation'
 import {
@@ -27,7 +28,7 @@ import ImageGenerationPanel from './ImageGenerationPanel'
 import AudioTranscriptionPanel from './AudioTranscriptionPanel'
 import ContextMeter from './ContextMeter'
 import VoiceModeButton from './VoiceModeButton'
-import { AlertCircle, ArrowUp, Pencil, Square, X } from 'lucide-react'
+import { AlertCircle, ArrowUp, Loader2, Pencil, Square, X } from 'lucide-react'
 import { useEffect, useRef, useState, useCallback } from 'react'
 import clsx from 'clsx'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
@@ -213,10 +214,21 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     }
   }
 
+  const [stoppingMessageId, setStoppingMessageId] = useState<string>()
+  const isStopping =
+    !!streamingMessageId && stoppingMessageId === streamingMessageId
+
   const handleStopGeneration = () => {
-    if (!activeConversation?.conversationId) return
-    stopGeneration(activeConversation.conversationId, streamingMessageId)
+    if (!activeConversation?.conversationId || isStopping) return
+    setStoppingMessageId(streamingMessageId)
     dispatch(pauseMessageQueue(activeConversation.conversationId))
+    stopGeneration(activeConversation.conversationId, streamingMessageId).then(
+      (failure) => {
+        if (!failure) return
+        toast.error(failure)
+        setStoppingMessageId(undefined)
+      }
+    )
   }
 
   const handleSendQueuedNow = (queued: QueuedMessage) => {
@@ -421,18 +433,25 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             <ContextMeter />
             {/* Voice Mode Button */}
             <VoiceModeButton disabled={disabled} />
-            {/* Send / Stop Button */}
-            {streamingMessageId && !disabled && !hasMessageContent ? (
+            {/* Stop stays next to Send while a reply runs, so a typed
+                follow-up never hides it. */}
+            {streamingMessageId && !disabled && (
               <button
                 type='button'
-                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none'
+                disabled={isStopping}
+                className='flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-secondary text-secondary-foreground transition-colors hover:bg-secondary/80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none disabled:cursor-default disabled:opacity-70'
                 onClick={handleStopGeneration}
-                aria-label='Stop generating'
-                title='Stop generating'
+                aria-label={isStopping ? 'Stopping' : 'Stop generating'}
+                title={isStopping ? 'Stopping…' : 'Stop generating'}
               >
-                <Square className='h-3 w-3 fill-current' />
+                {isStopping ? (
+                  <Loader2 className='h-3.5 w-3.5 animate-spin' />
+                ) : (
+                  <Square className='h-3 w-3 fill-current' />
+                )}
               </button>
-            ) : (
+            )}
+            {(!streamingMessageId || disabled || hasMessageContent) && (
               <button
                 type='button'
                 disabled={disabled || !hasMessageContent || !isJoined}
