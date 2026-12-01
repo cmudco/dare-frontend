@@ -1,7 +1,14 @@
+import { relationText } from '@/components/KnowledgeGraph/entityKinds'
 import type {
   RetrievalTrace,
   RetrievalTraceEntry,
 } from '@/redux/types/conversation'
+
+/** Relationships the walk followed to one or more snippets, as sentences. */
+export interface GraphChain {
+  facts: string[]
+  snippets: RetrievalTraceEntry[]
+}
 
 export interface GraphUsage {
   helped: boolean
@@ -11,6 +18,9 @@ export interface GraphUsage {
   score: { search: number; graph: number; onlyGraph: number } | null
   showRoute: boolean
   connections: string[]
+  chains: GraphChain[]
+  /** The walk ran but used no relationship stated in the documents. */
+  namesOnly: boolean
 }
 
 const joinNames = (names: string[]) =>
@@ -31,6 +41,33 @@ export const addedByGraph = (trace: RetrievalTrace): number => {
 
 const throughGraph = (trace: RetrievalTrace): RetrievalTraceEntry[] =>
   (trace.finalEvidence ?? []).filter((entry) => !!entry.path?.length)
+
+const factsOf = (entry: RetrievalTraceEntry): string[] => {
+  const path = entry.path ?? []
+  return path.flatMap((step, index) => {
+    const prev = path[index - 1]
+    if (!prev || !step.relation) return []
+    if (prev.kind !== 'entity' || step.kind !== 'entity') return []
+    const [subject, object] = step.relationReversed
+      ? [step.label, prev.label]
+      : [prev.label, step.label]
+    return [`${subject} ${relationText(step.relation)} ${object}`]
+  })
+}
+
+/** Snippets reached along the same stated relationships share one chain. */
+const chainsOf = (trace: RetrievalTrace): GraphChain[] => {
+  const chains = new Map<string, GraphChain>()
+  for (const entry of trace.finalEvidence ?? []) {
+    const facts = factsOf(entry)
+    if (!facts.length) continue
+    const key = facts.join('\n')
+    const chain = chains.get(key) ?? { facts, snippets: [] }
+    chain.snippets.push(entry)
+    chains.set(key, chain)
+  }
+  return [...chains.values()]
+}
 
 /** What happened with the graph on this retrieval, in plain words. */
 export const graphUsageOf = (trace: RetrievalTrace): GraphUsage | null => {
@@ -64,7 +101,9 @@ export const graphUsageOf = (trace: RetrievalTrace): GraphUsage | null => {
       `The model was given ${plural(facts, 'stored connection')} about the names in your question.`
     )
   }
-  const base = { score, connections }
+  const chains = chainsOf(trace)
+  const namesOnly = !!walk && !walk.error && !chains.length && !facts
+  const base = { score, connections, chains, namesOnly }
   if (walk?.error) {
     return {
       ...base,
@@ -93,7 +132,9 @@ export const graphUsageOf = (trace: RetrievalTrace): GraphUsage | null => {
       ...base,
       helped: true,
       title: 'How the graph was used',
-      summary: `${start} and followed links between names, adding ${plural(added, 'snippet')} to the answer's evidence.`,
+      summary: chains.length
+        ? `${start} and followed relationships stated in your documents, adding ${plural(added, 'snippet')} to the answer's evidence.`
+        : `${start} and followed names that appear in the same passages, adding ${plural(added, 'snippet')} to the answer's evidence.`,
       showRoute: true,
     }
   }

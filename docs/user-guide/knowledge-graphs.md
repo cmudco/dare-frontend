@@ -39,3 +39,14 @@ separated with **Separate** are kept.
 
 Open a name in the graph. Use **Separate** on a spelling that belongs to someone else, or merge two
 entries that are the same. DARE remembers your choice and never undoes it.
+
+### See how an answer used the graph
+
+In a chat that uses a graph, open the answer's sources. **How the graph was used** lists the
+relationships the graph followed as plain sentences, such as "Richard Hayward vouched for July
+Jenkins", each with the document and source numbers it led to. **Cited** marks the ones the answer
+quoted. Choose **Show route map** for the full picture and the counts.
+
+A graph with names only links passages that mention the same names, so it can't follow who
+vouched for or married whom. The panel says so; choose **Open relationships** to read
+relationships for that graph, then ask again.
