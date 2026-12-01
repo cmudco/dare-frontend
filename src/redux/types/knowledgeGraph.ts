@@ -28,7 +28,6 @@ export interface KnowledgeGraphSummary {
   relationCount: number
   labelCount: number
   chunkCount: number
-  hasEvalReport: boolean
   /** Types the last read saw in your documents that the list doesn't have. */
   proposedTypes: ProposedType[]
   nameCheck: NameCheck | null
@@ -205,29 +204,4 @@ export interface GraphEstimate {
   /** Set when documents were added to a graph that was already built. */
   newFiles: BuildEstimate | null
   unavailableReason: string
-}
-
-export interface EvalConfigResult {
-  found: boolean
-  answerCorrect: boolean
-  files: string[]
-  answer: string
-}
-
-export interface EvalRow {
-  id: string
-  question: string
-  kind: string
-  expected: string
-  results: Record<string, EvalConfigResult>
-}
-
-export interface EvalReport {
-  generatedAt: string
-  configs: { id: string; label: string; description: string }[]
-  summary: Record<
-    string,
-    { found: number; answerCorrect: number; total: number }
-  >
-  rows: EvalRow[]
 }

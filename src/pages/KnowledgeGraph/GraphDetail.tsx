@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useParams, useSearchParams } from 'react-router-dom'
 import { ArrowLeft, Pencil } from 'lucide-react'
 
 import {
@@ -10,7 +10,6 @@ import {
 import AskPanel from '@/components/KnowledgeGraph/AskPanel'
 import EntityList from '@/components/KnowledgeGraph/EntityList'
 import EntityPanel from '@/components/KnowledgeGraph/EntityPanel'
-import EvalPanel from '@/components/KnowledgeGraph/EvalPanel'
 import GraphCanvas from '@/components/KnowledgeGraph/GraphCanvas'
 import GraphFilesDialog from '@/components/KnowledgeGraph/GraphFilesDialog'
 import GraphLegend from '@/components/KnowledgeGraph/GraphLegend'
@@ -47,7 +46,8 @@ const KnowledgeGraphDetail = () => {
   const [offset, setOffset] = useState(0)
   const [pathIds, setPathIds] = useState<number[]>([])
   const [showLinks, setShowLinks] = useState(false)
-  const [tab, setTab] = useState('graph')
+  const [searchParams] = useSearchParams()
+  const [tab, setTab] = useState(searchParams.get('tab') ?? 'graph')
   const [side, setSide] = useState('ask')
   // The names list loads the first time it is opened, and reloads on a merge.
   const [namesOpened, setNamesOpened] = useState(false)
@@ -208,7 +208,6 @@ const KnowledgeGraphDetail = () => {
           <TabsList>
             <TabsTrigger value='graph'>Graph</TabsTrigger>
             <TabsTrigger value='relationships'>Relationships</TabsTrigger>
-            <TabsTrigger value='results'>Test results</TabsTrigger>
           </TabsList>
         </div>
 
@@ -324,13 +323,6 @@ const KnowledgeGraphDetail = () => {
             view={view}
             onChanged={() => void refresh()}
           />
-        </TabsContent>
-
-        <TabsContent
-          value='results'
-          className='mt-0 min-h-0 flex-1 overflow-y-auto'
-        >
-          <EvalPanel graphId={id} />
         </TabsContent>
       </Tabs>
       <GraphFilesDialog

@@ -1,7 +1,6 @@
 import type { RetrievalTrace } from '@/redux/types/conversation'
 import type {
   EntityDetail,
-  EvalReport,
   GraphEstimate,
   GraphNamesPage,
   KnowledgeGraphSummary,
@@ -149,10 +148,4 @@ export const askGraphAPI = (id: number, question: string) =>
     url: `${BASE}/${id}/ask/`,
     method: METHOD.POST,
     data: { question },
-  })
-
-export const getEvalReportAPI = (id: number) =>
-  baseRequest<{ report: EvalReport | null }>({
-    url: `${BASE}/${id}/eval-report/`,
-    method: METHOD.GET,
   })
