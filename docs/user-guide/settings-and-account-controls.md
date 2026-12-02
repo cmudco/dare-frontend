@@ -10,7 +10,7 @@ order: 9
 
 ### Change preferences
 
-Open [**Settings**](/settings). The **Account** tab contains profile, avatar and password controls. [**Appearance**](/settings/appearance) controls the theme. Under [**Chat**](/settings/chat), choose **Message Font Size** and check the preview. That changes how messages are displayed; model, token and history settings remain in the conversation's **Configuration** panel.
+Open [**Settings**](/settings). The **Account** tab contains profile, avatar and password controls, and shows your account's **Role**, which decides what you can access. With single sign-on, your organization's identity provider sets the role at each sign-in. [**Appearance**](/settings/appearance) controls the theme. Under [**Chat**](/settings/chat), choose **Message Font Size** and check the preview. That changes how messages are displayed; model, token and history settings remain in the conversation's **Configuration** panel.
 
 **Background models** controls models used for background tasks. **Memory** and **Integrations** appear when enabled; they have their own Settings tabs. Personal provider keys appear under Chat when your deployment enables them.
 
