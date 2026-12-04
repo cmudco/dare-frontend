@@ -71,15 +71,31 @@ const RegistrationScreen: React.FC = () => {
   }
 
   const inputs = [
-    { name: 'name', label: 'Name', type: 'text' },
-    { name: 'email', label: 'Email Address', type: 'email' },
-    { name: 'password1', label: 'Password', type: 'password' },
+    { name: 'name', label: 'Name', type: 'text', autoComplete: 'name' },
+    {
+      name: 'email',
+      label: 'Email Address',
+      type: 'email',
+      autoComplete: 'email',
+    },
+    {
+      name: 'password1',
+      label: 'Password',
+      type: 'password',
+      autoComplete: 'new-password',
+    },
     {
       name: 'password2',
       label: 'Confirm Password',
       type: 'password',
+      autoComplete: 'new-password',
     },
-    { name: 'accessCode', label: 'Access Code (optional)', type: 'text' },
+    {
+      name: 'accessCode',
+      label: 'Access Code (optional)',
+      type: 'text',
+      autoComplete: 'off',
+    },
   ]
 
   return (
