@@ -2,7 +2,7 @@ import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import type {
   AssessmentParticipant,
-  AssessmentSettings,
+  AssessmentSettingsInput,
   MyAssessmentsResponse,
   OwnedAssessmentGroup,
   StudentAssessment,
@@ -34,7 +34,7 @@ export const getOwnedAssessmentGroupsAPI = async (): Promise<
 
 export const saveAssessmentSettingsAPI = async (
   groupId: number,
-  settings: AssessmentSettings
+  settings: AssessmentSettingsInput
 ): Promise<OwnedAssessmentGroup> =>
   await baseRequest<OwnedAssessmentGroup>({
     url: `api/assessments/owned/${groupId}/`,

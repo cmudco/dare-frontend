@@ -13,7 +13,7 @@ import { fetchFeatureFlags } from '../featureFlagsSlice'
 import type { RootState } from '../store'
 import type {
   AssessmentParticipant,
-  AssessmentSettings,
+  AssessmentSettingsInput,
   OwnedAssessmentGroup,
   StudentAssessment,
   TranscriptRow,
@@ -76,7 +76,7 @@ export const fetchOwnedAssessmentGroups = createAsyncThunk<
 
 export const saveAssessmentSettings = createAsyncThunk<
   OwnedAssessmentGroup,
-  { groupId: number; settings: AssessmentSettings },
+  { groupId: number; settings: AssessmentSettingsInput },
   { rejectValue: string }
 >('assessment/saveSettings', async ({ groupId, settings }, thunkAPI) => {
   try {

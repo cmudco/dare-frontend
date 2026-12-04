@@ -9,16 +9,13 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { getPrompts } from '@/redux/asyncThunks/prompt'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import type { Prompt } from '@/redux/types/prompt'
 
 interface SavedPromptPickerProps {
-  /** Receives the text of the prompt the instructor picked. */
-  onPick: (content: string) => void
+  onPick: (prompt: Prompt) => void
 }
 
-/**
- * Lets an instructor start the assessment prompt from one of their own. The
- * assessment keeps a copy of the text, not a link to the saved prompt.
- */
+/** Lets an instructor use one of their saved prompts as the assessment's prompt. */
 const SavedPromptPicker = ({ onPick }: SavedPromptPickerProps) => {
   const dispatch = useAppDispatch()
   const prompts = useAppSelector((state) => state.prompt.prompts)
@@ -42,10 +39,7 @@ const SavedPromptPicker = ({ onPick }: SavedPromptPickerProps) => {
         className='max-h-72 w-72 overflow-y-auto'
       >
         {prompts.map((prompt) => (
-          <DropdownMenuItem
-            key={prompt.id}
-            onSelect={() => onPick(prompt.content)}
-          >
+          <DropdownMenuItem key={prompt.id} onSelect={() => onPick(prompt)}>
             <span className='truncate'>{prompt.title}</span>
           </DropdownMenuItem>
         ))}

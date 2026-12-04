@@ -28,10 +28,20 @@ export interface AssessmentSettings {
   title: string
   startsAt: string
   endsAt: string
+  /** The prompt in force: written by hand, or copied from `savedPrompt`. */
   masterPrompt: string
+  /** The owner's saved prompt the master prompt was picked from, if any. */
+  savedPrompt: number | null
+  savedPromptTitle: string | null
   studentNote: string
   allowedFeatures: AssessmentFeature[]
 }
+
+/** What the owner sends to save the settings; the server fills in the title. */
+export type AssessmentSettingsInput = Omit<
+  AssessmentSettings,
+  'savedPromptTitle'
+>
 
 export interface OwnedAssessmentGroup {
   id: number

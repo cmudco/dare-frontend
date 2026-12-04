@@ -20,9 +20,11 @@ import {
   selectAssessmentSettingsStatus,
 } from '@/redux/assessmentSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import type { Prompt } from '@/redux/types/prompt'
 import {
   AssessmentFeature,
   type AssessmentSettings,
+  type AssessmentSettingsInput,
 } from '@/redux/types/assessment'
 import {
   ASSESSMENT_FEATURE_LABELS,
@@ -30,6 +32,7 @@ import {
   toDateTimeInput,
 } from '@/utils/assessment'
 import { toast } from '@/utils/toast'
+import { cn } from '@/lib/utils'
 import SavedPromptPicker from './SavedPromptPicker'
 
 const TITLE_MAX = 160
@@ -44,7 +47,18 @@ const FEATURE_HINTS: Record<AssessmentFeature, string> = {
 }
 
 /** The form's shape: the two moments are local `yyyy-MM-ddTHH:mm` values. */
-type AssessmentFormValues = AssessmentSettings
+type AssessmentFormValues = AssessmentSettingsInput
+
+const toFormValues = (settings: AssessmentSettings): AssessmentFormValues => ({
+  isActive: settings.isActive,
+  title: settings.title,
+  startsAt: toDateTimeInput(settings.startsAt),
+  endsAt: toDateTimeInput(settings.endsAt),
+  masterPrompt: settings.masterPrompt,
+  savedPrompt: settings.savedPrompt,
+  studentNote: settings.studentNote,
+  allowedFeatures: settings.allowedFeatures,
+})
 
 const NEW_ASSESSMENT: AssessmentFormValues = {
   isActive: false,
@@ -52,6 +66,7 @@ const NEW_ASSESSMENT: AssessmentFormValues = {
   startsAt: '',
   endsAt: '',
   masterPrompt: '',
+  savedPrompt: null,
   studentNote: '',
   allowedFeatures: [],
 }
@@ -83,13 +98,7 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
   const status = useAppSelector(selectAssessmentSettingsStatus)
 
   const formik = useFormik<AssessmentFormValues>({
-    initialValues: settings
-      ? {
-          ...settings,
-          startsAt: toDateTimeInput(settings.startsAt),
-          endsAt: toDateTimeInput(settings.endsAt),
-        }
-      : NEW_ASSESSMENT,
+    initialValues: settings ? toFormValues(settings) : NEW_ASSESSMENT,
     enableReinitialize: true,
     validationSchema,
     onSubmit: async (values) => {
@@ -117,6 +126,25 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
   const { values, errors, touched } = formik
   const fieldError = (field: keyof AssessmentFormValues) =>
     touched[field] && typeof errors[field] === 'string' ? errors[field] : null
+
+  // The prompt is either one of the owner's saved prompts, shown as it is,
+  // or text written here. Never both.
+  const usesSavedPrompt = values.savedPrompt !== null
+  // A prompt just picked is named by the owner's list; one saved earlier, and
+  // since deleted, by the name the server kept.
+  const savedPromptTitle =
+    useAppSelector(
+      (state) =>
+        state.prompt.prompts.find((prompt) => prompt.id === values.savedPrompt)
+          ?.title
+    ) ?? settings?.savedPromptTitle
+  const pickSavedPrompt = (prompt: Prompt) =>
+    formik.setValues({
+      ...values,
+      savedPrompt: prompt.id,
+      masterPrompt: prompt.content,
+    })
+  const writeOwnPrompt = () => formik.setFieldValue('savedPrompt', null)
 
   // The pickers have no blur to mark the field touched, so a change does.
   const setMoment = (field: 'startsAt' | 'endsAt') => (value: string) => {
@@ -228,23 +256,43 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
             <div>
               <div className='flex items-center justify-between gap-3'>
                 <Label htmlFor='assessmentMasterPrompt'>Prompt</Label>
-                <SavedPromptPicker
-                  onPick={(content) =>
-                    formik.setFieldValue('masterPrompt', content)
-                  }
-                />
+                <SavedPromptPicker onPick={pickSavedPrompt} />
               </div>
               <p className='mt-0.5 text-xs text-muted-foreground'>
                 The model follows this in every chat of the assessment. Students
-                never see it and cannot change it. Picking one of your prompts
-                copies its text here.
+                never see it and cannot change it.
               </p>
+              {usesSavedPrompt && (
+                <div className='mt-2 flex items-center justify-between gap-3 rounded-md border border-border bg-muted px-3 py-2'>
+                  <p className='min-w-0 text-sm'>
+                    Using your saved prompt{' '}
+                    <span className='font-medium'>{savedPromptTitle}</span>
+                    <span className='block text-xs text-muted-foreground'>
+                      The assessment keeps it as it reads now. To change the
+                      wording, write your own.
+                    </span>
+                  </p>
+                  <Button
+                    type='button'
+                    variant='outline'
+                    size='sm'
+                    className='h-8 shrink-0'
+                    onClick={writeOwnPrompt}
+                  >
+                    Write my own
+                  </Button>
+                </div>
+              )}
               <Textarea
                 id='assessmentMasterPrompt'
                 rows={6}
                 maxLength={MASTER_PROMPT_MAX}
+                readOnly={usesSavedPrompt}
                 placeholder='You are a tutor for this exam. Guide the student with questions and never write the answer for them.'
-                className='mt-1'
+                className={cn(
+                  'mt-2',
+                  usesSavedPrompt && 'bg-muted text-muted-foreground'
+                )}
                 {...formik.getFieldProps('masterPrompt')}
               />
             </div>
