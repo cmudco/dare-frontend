@@ -1,12 +1,12 @@
 import { useEffect } from 'react'
 import { Badge } from '@/components/ui/badge'
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog'
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fetchAssessmentTranscript } from '@/redux/asyncThunks/assessment'
 import {
@@ -22,7 +22,7 @@ import {
 import { formatMoment } from '@/utils/assessment'
 import { cn } from '@/lib/utils'
 
-interface AssessmentTranscriptDialogProps {
+interface AssessmentTranscriptSheetProps {
   groupId: number
   student: AssessmentParticipant
   onClose: () => void
@@ -85,12 +85,12 @@ const TranscriptMessage = ({ message }: { message: TranscriptRow }) => {
   )
 }
 
-/** One student's assessment chats, read-only. */
-const AssessmentTranscriptDialog = ({
+/** One student's assessment chats, read-only, in a panel beside the record. */
+const AssessmentTranscriptSheet = ({
   groupId,
   student,
   onClose,
-}: AssessmentTranscriptDialogProps) => {
+}: AssessmentTranscriptSheetProps) => {
   const dispatch = useAppDispatch()
   const rows = useAppSelector(selectAssessmentTranscript)
   const status = useAppSelector(selectAssessmentTranscriptStatus)
@@ -100,15 +100,19 @@ const AssessmentTranscriptDialog = ({
   }, [dispatch, groupId, student.id])
 
   return (
-    <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className='flex max-h-[85vh] max-w-3xl flex-col'>
-        <DialogHeader>
-          <DialogTitle>{student.name || student.email}</DialogTitle>
-          <DialogDescription>
+    <Sheet open onOpenChange={(open) => !open && onClose()}>
+      <SheetContent
+        side='right'
+        className='flex w-full flex-col gap-0 p-0 sm:max-w-2xl'
+      >
+        <SheetHeader className='border-b border-border p-6'>
+          <SheetTitle>{student.name || student.email}</SheetTitle>
+          <SheetDescription>
+            {student.name && `${student.email} · `}
             Chats made inside the assessment. Read-only.
-          </DialogDescription>
-        </DialogHeader>
-        <div className='min-h-0 flex-1 space-y-6 overflow-y-auto pr-1'>
+          </SheetDescription>
+        </SheetHeader>
+        <div className='min-h-0 flex-1 space-y-6 overflow-y-auto p-6'>
           {status === 'loading' && <Skeleton className='h-40 w-full' />}
           {status === 'failed' && (
             <p role='alert' className='text-sm text-destructive'>
@@ -135,9 +139,9 @@ const AssessmentTranscriptDialog = ({
               </section>
             ))}
         </div>
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   )
 }
 
-export default AssessmentTranscriptDialog
+export default AssessmentTranscriptSheet

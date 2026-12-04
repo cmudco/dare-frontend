@@ -29,11 +29,11 @@ The countdown turns red for the last five minutes. When the time is up the lock 
 
 ### Run an assessment
 
-Only the owner of a group can run its assessment. Open [**Group Wallet**](/group-wallet), pick the group and find **Assessment mode**.
+Only the owner of a group can run its assessment. Open [**Group Wallet**](/group-wallet?view=assessment), pick the group and open the **Assessment** tab. The **Budget** tab holds the group's budget, refill policy and member balances.
 
 1. Switch **Assessment mode** on.
 2. Give it a name students will recognise, and set when it starts and ends.
-3. Write the **Prompt**. The model follows it in every chat of the assessment. Students never see it and cannot replace it.
+3. Write the **Prompt**, or choose **Use one of my prompts** to copy in a prompt you saved. The model follows it in every chat of the assessment. Students never see it and cannot replace it. The assessment keeps its own copy, so a later edit to the saved prompt does not change it.
 4. Add a **Note to students** if you want them to see instructions in the rules panel.
 5. Under **Students may also use**, allow web search, artifacts or image generation. Plain chat is always on. Sources, projects, templates, workflows, research, agents and memory stay locked.
 6. Choose **Save assessment**.
@@ -44,7 +44,7 @@ Students can use the models your group offers. A change you save while the asses
 
 ### Read what students did
 
-**Assessment record**, under the settings, lists each student with their chats and messages. **Read chats** opens one student's chats. Edited and regenerated messages keep their first version, and deleted messages are marked and still shown. **Export CSV** downloads every message of the assessment.
+**Assessment record**, under the settings, lists each student with their chats and messages. **Read chats** opens one student's chats in a panel at the side. Edited and regenerated messages keep their first version, and deleted messages are marked and still shown. **Export CSV** downloads every message of the assessment.
 
 Only chats made inside the assessment appear. A student's other chats are never shown.
 

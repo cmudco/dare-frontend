@@ -30,7 +30,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { AssessmentParticipant } from '@/redux/types/assessment'
 import { formatMoment } from '@/utils/assessment'
 import { toast } from '@/utils/toast'
-import AssessmentTranscriptDialog from './AssessmentTranscriptDialog'
+import AssessmentTranscriptSheet from './AssessmentTranscriptSheet'
 
 interface AssessmentRecordProps {
   groupId: number
@@ -163,7 +163,7 @@ const AssessmentRecord = ({ groupId }: AssessmentRecordProps) => {
         )}
       </CardContent>
       {reading && (
-        <AssessmentTranscriptDialog
+        <AssessmentTranscriptSheet
           groupId={groupId}
           student={reading}
           onClose={() => setReading(null)}

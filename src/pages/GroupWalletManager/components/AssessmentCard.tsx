@@ -8,6 +8,7 @@ import {
   CardTitle,
 } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
+import { DateTimePicker } from '@/components/ui/date-time-picker'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -29,6 +30,7 @@ import {
   toDateTimeInput,
 } from '@/utils/assessment'
 import { toast } from '@/utils/toast'
+import SavedPromptPicker from './SavedPromptPicker'
 
 const TITLE_MAX = 160
 const MASTER_PROMPT_MAX = 20000
@@ -41,7 +43,7 @@ const FEATURE_HINTS: Record<AssessmentFeature, string> = {
   [AssessmentFeature.IMAGE_GENERATION]: 'Students may generate images.',
 }
 
-/** The form's shape: the two moments are `datetime-local` input values. */
+/** The form's shape: the two moments are local `yyyy-MM-ddTHH:mm` values. */
 type AssessmentFormValues = AssessmentSettings
 
 const NEW_ASSESSMENT: AssessmentFormValues = {
@@ -116,6 +118,12 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
   const fieldError = (field: keyof AssessmentFormValues) =>
     touched[field] && typeof errors[field] === 'string' ? errors[field] : null
 
+  // The pickers have no blur to mark the field touched, so a change does.
+  const setMoment = (field: 'startsAt' | 'endsAt') => (value: string) => {
+    formik.setFieldTouched(field, true, false)
+    formik.setFieldValue(field, value)
+  }
+
   const toggleFeature = (feature: AssessmentFeature, allowed: boolean) =>
     formik.setFieldValue(
       'allowedFeatures',
@@ -125,7 +133,7 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
     )
 
   return (
-    <Card data-tour='group-wallet-assessment'>
+    <Card>
       <CardHeader>
         <div className='flex items-start justify-between gap-4'>
           <div className='space-y-1.5'>
@@ -181,15 +189,17 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
               )}
             </div>
 
-            <div className='grid grid-cols-1 gap-4 md:grid-cols-2'>
+            <div className='grid grid-cols-1 gap-4 xl:grid-cols-2'>
               <div>
                 <Label htmlFor='assessmentStartsAt'>Starts</Label>
-                <Input
-                  id='assessmentStartsAt'
-                  type='datetime-local'
-                  className='mt-1 h-10'
-                  {...formik.getFieldProps('startsAt')}
-                />
+                <div className='mt-1'>
+                  <DateTimePicker
+                    id='assessmentStartsAt'
+                    timeLabel='Start time'
+                    value={values.startsAt}
+                    onChange={setMoment('startsAt')}
+                  />
+                </div>
                 {fieldError('startsAt') && (
                   <p className='mt-1 text-xs text-destructive'>
                     {fieldError('startsAt')}
@@ -198,13 +208,15 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
               </div>
               <div>
                 <Label htmlFor='assessmentEndsAt'>Ends</Label>
-                <Input
-                  id='assessmentEndsAt'
-                  type='datetime-local'
-                  min={values.startsAt}
-                  className='mt-1 h-10'
-                  {...formik.getFieldProps('endsAt')}
-                />
+                <div className='mt-1'>
+                  <DateTimePicker
+                    id='assessmentEndsAt'
+                    timeLabel='End time'
+                    minDate={values.startsAt.slice(0, 10) || undefined}
+                    value={values.endsAt}
+                    onChange={setMoment('endsAt')}
+                  />
+                </div>
                 {fieldError('endsAt') && (
                   <p className='mt-1 text-xs text-destructive'>
                     {fieldError('endsAt')}
@@ -214,10 +226,18 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
             </div>
 
             <div>
-              <Label htmlFor='assessmentMasterPrompt'>Prompt</Label>
+              <div className='flex items-center justify-between gap-3'>
+                <Label htmlFor='assessmentMasterPrompt'>Prompt</Label>
+                <SavedPromptPicker
+                  onPick={(content) =>
+                    formik.setFieldValue('masterPrompt', content)
+                  }
+                />
+              </div>
               <p className='mt-0.5 text-xs text-muted-foreground'>
                 The model follows this in every chat of the assessment. Students
-                never see it and cannot change it.
+                never see it and cannot change it. Picking one of your prompts
+                copies its text here.
               </p>
               <Textarea
                 id='assessmentMasterPrompt'

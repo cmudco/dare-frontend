@@ -1,49 +1,37 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Navigate } from 'react-router-dom'
+import { Navigate, useSearchParams } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { Users } from 'lucide-react'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  CardDescription,
-} from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import {
-  clearUserOverride,
-  fetchOwnedGroups,
-  refreshGroupMembers,
-} from '@/redux/asyncThunks/billing'
-import { OwnedGroupMember } from '@/redux/types/billing'
+import { fetchOwnedGroups } from '@/redux/asyncThunks/billing'
 import { fetchOwnedAssessmentGroups } from '@/redux/asyncThunks/assessment'
-import { toast } from '@/utils/toast'
 import {
-  AllocateModal,
-  AssessmentCard,
-  AssessmentRecord,
-  BudgetCard,
-  GatewayAllowanceCard,
-  GroupPolicyCard,
-  MemberBalancesTable,
+  GroupAssessmentView,
+  GroupBudgetView,
   OwnedGroupsList,
-  UserOverrideModal,
 } from './components'
+
+enum GroupView {
+  BUDGET = 'budget',
+  ASSESSMENT = 'assessment',
+}
+
+const VIEW_PARAM = 'view'
 
 const GroupWalletManager = () => {
   const dispatch = useAppDispatch()
   const { ownedGroups, ownedGroupsLoading, ownedGroupsLoaded } = useAppSelector(
     (state) => state.billing
   )
+  const [searchParams, setSearchParams] = useSearchParams()
+  const view =
+    searchParams.get(VIEW_PARAM) === GroupView.ASSESSMENT
+      ? GroupView.ASSESSMENT
+      : GroupView.BUDGET
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
-  const [allocateMember, setAllocateMember] = useState<OwnedGroupMember | null>(
-    null
-  )
-  const [overrideMember, setOverrideMember] = useState<OwnedGroupMember | null>(
-    null
-  )
 
   useEffect(() => {
     dispatch(fetchOwnedGroups())
@@ -83,40 +71,22 @@ const GroupWalletManager = () => {
     return <Navigate to='/billing/' replace />
   }
 
-  const handleClearOverride = async (member: OwnedGroupMember) => {
-    if (!selectedGroup?.groupWallet) return
-    const groupWalletId = selectedGroup.groupWallet.id
-    try {
-      await dispatch(
-        clearUserOverride({ groupWalletId, userId: member.id })
-      ).unwrap()
-      // Re-fetch so effectivePolicy badge reflects the group/system fallthrough
-      dispatch(refreshGroupMembers(groupWalletId))
-      toast.success('Override cleared.')
-    } catch {
-      toast.error('Could not clear override.')
-    }
-  }
-
   return (
     <div className='container mx-auto space-y-6 p-6'>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.3 }}
-        className='flex flex-col space-y-1'
+        className='flex items-center gap-3'
       >
-        <div className='flex items-center gap-3'>
-          <div className='rounded-lg bg-indigo-50 p-2 dark:bg-indigo-900/20'>
-            <Users className='h-6 w-6 text-indigo-600 dark:text-indigo-400' />
-          </div>
-          <div>
-            <h1 className='text-3xl font-bold tracking-tight'>Group Wallet</h1>
-            <p className='text-sm text-muted-foreground'>
-              Manage the budget, refill policy, and per-member overrides for the
-              groups you own.
-            </p>
-          </div>
+        <div className='rounded-lg bg-muted p-2'>
+          <Users className='h-6 w-6 text-foreground' />
+        </div>
+        <div>
+          <h1 className='text-3xl font-bold tracking-tight'>Group Wallet</h1>
+          <p className='text-sm text-muted-foreground'>
+            Manage the budget and run assessments for the groups you own.
+          </p>
         </div>
       </motion.div>
 
@@ -129,88 +99,39 @@ const GroupWalletManager = () => {
           />
         </div>
 
-        <div className='space-y-4'>
-          {selectedGroup ? (
-            <>
-              <div data-tour='group-wallet-budget'>
-                <BudgetCard
-                  groupWallet={selectedGroup.groupWallet}
-                  accessCode={selectedGroup.accessCode}
-                />
-              </div>
-
-              {selectedGroup.groupWallet ? (
-                <>
-                  <GroupPolicyCard groupWallet={selectedGroup.groupWallet} />
-                  <GatewayAllowanceCard
-                    groupWallet={selectedGroup.groupWallet}
-                  />
-                </>
-              ) : (
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Refill policy</CardTitle>
-                    <CardDescription>
-                      This group has no wallet yet. Ask a platform admin to
-                      initialise one.
-                    </CardDescription>
-                  </CardHeader>
-                </Card>
-              )}
-
-              <Card data-tour='group-wallet-members'>
-                <CardHeader>
-                  <CardTitle>Members</CardTitle>
-                  <CardDescription>
-                    Balances, refill policies and gateway allowance use for
-                    everyone in{' '}
-                    <span className='font-medium'>
-                      {selectedGroup.accessCode}
-                    </span>
-                    .
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <MemberBalancesTable
-                    members={selectedGroup.members}
-                    onAllocate={setAllocateMember}
-                    onEditOverride={setOverrideMember}
-                    onClearOverride={handleClearOverride}
-                  />
-                </CardContent>
-              </Card>
-
-              <AssessmentCard
+        {selectedGroup && (
+          <Tabs
+            value={view}
+            onValueChange={(next) =>
+              setSearchParams({ [VIEW_PARAM]: next }, { replace: true })
+            }
+            className='min-w-0'
+          >
+            <TabsList>
+              <TabsTrigger value={GroupView.BUDGET}>Budget</TabsTrigger>
+              <TabsTrigger value={GroupView.ASSESSMENT}>Assessment</TabsTrigger>
+            </TabsList>
+            {/* Both stay mounted so a half-written form survives a tab switch. */}
+            <TabsContent
+              value={GroupView.BUDGET}
+              forceMount
+              className='mt-4 data-[state=inactive]:hidden'
+            >
+              <GroupBudgetView key={selectedGroup.id} group={selectedGroup} />
+            </TabsContent>
+            <TabsContent
+              value={GroupView.ASSESSMENT}
+              forceMount
+              className='mt-4 data-[state=inactive]:hidden'
+            >
+              <GroupAssessmentView
                 key={selectedGroup.id}
-                groupId={selectedGroup.id}
-                accessCode={selectedGroup.accessCode}
+                group={selectedGroup}
               />
-              <AssessmentRecord
-                key={`record-${selectedGroup.id}`}
-                groupId={selectedGroup.id}
-              />
-            </>
-          ) : null}
-        </div>
+            </TabsContent>
+          </Tabs>
+        )}
       </div>
-
-      {selectedGroup?.groupWallet && (
-        <>
-          <AllocateModal
-            open={allocateMember !== null}
-            onOpenChange={(open) => !open && setAllocateMember(null)}
-            member={allocateMember}
-            groupWalletId={selectedGroup.groupWallet.id}
-            budgetBalance={selectedGroup.groupWallet.budgetBalance}
-          />
-          <UserOverrideModal
-            open={overrideMember !== null}
-            onOpenChange={(open) => !open && setOverrideMember(null)}
-            member={overrideMember}
-            groupWalletId={selectedGroup.groupWallet.id}
-          />
-        </>
-      )}
     </div>
   )
 }
