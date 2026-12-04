@@ -1,7 +1,7 @@
 import * as React from 'react'
 
 import { DatePicker } from '@/components/ui/date-picker'
-import { Input } from '@/components/ui/input'
+import { TimePicker } from '@/components/ui/time-picker'
 
 /** The time a newly picked day starts with. */
 const DEFAULT_TIME = '09:00'
@@ -38,15 +38,12 @@ export const DateTimePicker: React.FC<DateTimePickerProps> = ({
         }
         className='min-w-0 flex-1'
       />
-      <Input
-        type='time'
-        aria-label={timeLabel}
+      <TimePicker
+        label={timeLabel}
         value={time}
         disabled={!date}
-        onChange={(event) =>
-          event.target.value && onChange(`${date}T${event.target.value}`)
-        }
-        className='h-10 w-[8.5rem] shrink-0'
+        onChange={(next) => onChange(`${date}T${next}`)}
+        className='w-[8.5rem] shrink-0'
       />
     </div>
   )

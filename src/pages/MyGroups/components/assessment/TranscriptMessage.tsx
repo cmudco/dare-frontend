@@ -2,6 +2,7 @@ import { Badge } from '@/components/ui/badge'
 import { TranscriptRole, type TranscriptRow } from '@/redux/types/assessment'
 import { formatMoment } from '@/utils/assessment'
 import { cn } from '@/lib/utils'
+import TranscriptText from './TranscriptText'
 
 interface TranscriptMessageProps {
   message: TranscriptRow
@@ -26,15 +27,16 @@ const TranscriptMessage = ({ message }: TranscriptMessageProps) => {
         {message.isRegenerated && <Badge variant='outline'>Regenerated</Badge>}
         {message.isDeleted && <Badge variant='destructive'>Deleted</Badge>}
       </div>
-      <p className='text-sm break-words whitespace-pre-wrap'>{message.text}</p>
+      <TranscriptText text={message.text} />
       {message.originalText && (
         <details className='mt-2 text-sm'>
           <summary className='cursor-pointer text-xs text-muted-foreground'>
             First version
           </summary>
-          <p className='mt-1 break-words whitespace-pre-wrap text-muted-foreground'>
-            {message.originalText}
-          </p>
+          <TranscriptText
+            text={message.originalText}
+            className='mt-1 text-muted-foreground'
+          />
         </details>
       )}
     </li>

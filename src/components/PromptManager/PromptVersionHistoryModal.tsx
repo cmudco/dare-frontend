@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react'
-import MDEditor from '@uiw/react-md-editor'
 import { Prompt } from '@/redux/types/prompt'
 import { formatDate } from '../../utils/constants/prompts'
 import {
@@ -10,8 +9,7 @@ import {
   DialogDescription,
 } from '../ui/dialog'
 import { Label } from '../ui/label'
-import { useColorMode } from '@/hooks/useColorMode'
-import { isHtmlContent, isPlainTextContent } from '@/utils/contentUtils'
+import PromptContent from './PromptContent'
 
 interface PromptVersionHistoryModalProps {
   versions: Prompt[]
@@ -25,7 +23,6 @@ const PromptVersionHistoryModal: React.FC<PromptVersionHistoryModalProps> = ({
   onClose,
 }) => {
   const [selectedVersion, setSelectedVersion] = useState<Prompt | null>(null)
-  const colorMode = useColorMode()
 
   useEffect(() => {
     if (isOpen && versions.length > 0) {
@@ -91,22 +88,7 @@ const PromptVersionHistoryModal: React.FC<PromptVersionHistoryModalProps> = ({
                 <Label>Content</Label>
                 <div className='max-h-[50vh] overflow-y-auto rounded-md border bg-muted p-2'>
                   {selectedVersion.content ? (
-                    isHtmlContent(selectedVersion.content) ? (
-                      <div
-                        className='prose prose-sm max-w-none wrap-anywhere [&_pre]:whitespace-pre-wrap'
-                        dangerouslySetInnerHTML={{
-                          __html: selectedVersion.content,
-                        }}
-                      />
-                    ) : isPlainTextContent(selectedVersion.content) ? (
-                      <pre className='font-mono text-sm break-all whitespace-pre-wrap text-foreground'>
-                        {selectedVersion.content}
-                      </pre>
-                    ) : (
-                      <div data-color-mode={colorMode}>
-                        <MDEditor.Markdown source={selectedVersion.content} />
-                      </div>
-                    )
+                    <PromptContent content={selectedVersion.content} />
                   ) : (
                     <span className='text-sm text-muted-foreground'>
                       No content
