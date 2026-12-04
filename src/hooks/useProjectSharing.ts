@@ -17,8 +17,8 @@ export function useProjectSharing() {
         type: ShareableEntityType.Project,
         id: project.id,
         title: project.name,
-        isPublished: false,
-        canPublish: false,
+        isPublished: project.isPublished,
+        canPublish: !project.isForked,
         isForked: project.isForked,
       })
     )

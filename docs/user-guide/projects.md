@@ -13,9 +13,11 @@ A project keeps the chats, sources, instructions and default model for one piece
 ### Share a project
 
 1. Open [Projects](/projects), then choose **Share** from a project's **⋯** menu.
-2. Add people by email, or share with everyone who joined with your access code.
+2. Add people by email, share with everyone who joined with your access code, or turn on **Share with everyone** to offer the project to every DARE user.
 
-Sharing does not copy anything and gives no one access to your chats. Each person you share with sees the project under **Shared with me** and can make their own copy.
+The dialog lists what a copy will include: the instructions, files, pinned workflows, model and settings. Share only files you are allowed to pass on.
+
+Sharing does not copy anything and gives no one access to your chats. Each person you share with, or every user when **Share with everyone** is on, sees the project under **Shared with me** and can make their own copy.
 
 ### Copy a project shared with you
 

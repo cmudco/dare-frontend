@@ -36,6 +36,7 @@ import {
   toggleEntityVisibility,
 } from '@/redux/asyncThunks/sharing'
 import { ShareableEntityType } from '@/redux/types/sharing'
+import ProjectShareNotice from '../Projects/ProjectShareNotice'
 import { toast } from '@/utils/toast'
 
 const SharingDialog: React.FC = () => {
@@ -216,34 +217,40 @@ const SharingDialog: React.FC = () => {
 
         <div className='space-y-4 py-4'>
           {/* ── Tier 1: General Access ── */}
-          {!isProject && (
-            <div className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'>
-              <div className='flex items-center gap-3'>
-                <div className='rounded-full bg-background p-2'>
-                  {entity.isPublished ? (
-                    <Globe className='h-5 w-5 text-blue-500' />
-                  ) : (
-                    <Lock className='h-5 w-5 text-muted-foreground' />
-                  )}
-                </div>
-                <div>
-                  <p className='text-sm font-semibold'>General Access</p>
-                  <p className='text-xs text-muted-foreground'>
-                    {entity.isPublished
+          <div className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'>
+            <div className='flex items-center gap-3'>
+              <div className='rounded-full bg-background p-2'>
+                {entity.isPublished ? (
+                  <Globe className='h-5 w-5 text-blue-500' />
+                ) : (
+                  <Lock className='h-5 w-5 text-muted-foreground' />
+                )}
+              </div>
+              <div>
+                <p className='text-sm font-semibold'>
+                  {isProject ? 'Share with everyone' : 'General Access'}
+                </p>
+                <p className='text-xs text-muted-foreground'>
+                  {isProject
+                    ? entity.isPublished
+                      ? 'Everyone on DARE can find this project and make their own copy.'
+                      : 'Only people you invite below can make a copy.'
+                    : entity.isPublished
                       ? 'Anyone in the library can find and use this.'
                       : 'Only you and invited collaborators can access.'}
-                  </p>
-                </div>
+                </p>
               </div>
-              {entity.canPublish !== false && (
-                <Switch
-                  checked={entity.isPublished}
-                  onCheckedChange={handleToggleVisibility}
-                  disabled={loading}
-                />
-              )}
             </div>
-          )}
+            {entity.canPublish !== false && (
+              <Switch
+                checked={entity.isPublished}
+                onCheckedChange={handleToggleVisibility}
+                disabled={loading}
+              />
+            )}
+          </div>
+
+          {isProject && <ProjectShareNotice projectId={Number(entity.id)} />}
 
           {/* ── Tier 2: Access Code Group ── */}
           <div className='rounded-lg border border-border bg-muted/30'>
@@ -407,11 +414,9 @@ const SharingDialog: React.FC = () => {
                     className='min-w-[180px] flex-1 border-0 p-0 shadow-none focus-visible:ring-0'
                   />
                 </div>
-                {!isProject && (
-                  <p className='mt-1 text-xs text-muted-foreground'>
-                    Individual access grants permission even if not published.
-                  </p>
-                )}
+                <p className='mt-1 text-xs text-muted-foreground'>
+                  Individual access grants permission even if not published.
+                </p>
               </div>
 
               {/* Optional message */}

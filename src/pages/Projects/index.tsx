@@ -20,6 +20,7 @@ import CreateProjectDialog from '@/components/Projects/CreateProjectDialog'
 import DeleteProjectDialog from '@/components/Projects/DeleteProjectDialog'
 import ProjectIcon from '@/components/Projects/ProjectIcon'
 import SharedProjectList from '@/components/Projects/SharedProjectList'
+import { getPublishedProjectsAPI } from '@/api/projects'
 import { getSharedWithMeAPI } from '@/api/sharing'
 import { useProjectSharing } from '@/hooks/useProjectSharing'
 import { useProjects } from '@/hooks/useProjects'
@@ -30,8 +31,8 @@ import {
   fetchProjects,
 } from '@/redux/asyncThunks/project'
 import { selectProjectsError } from '@/redux/projectSlice'
-import type { Project, ProjectDraft } from '@/redux/types/project'
-import { ShareableEntityType, type SharedItem } from '@/redux/types/sharing'
+import type { Project, ProjectDraft, ProjectOffer } from '@/redux/types/project'
+import { ShareableEntityType } from '@/redux/types/sharing'
 import { cn } from '@/lib/utils'
 import { ProjectIconKey } from '@/utils/constants/project'
 import { formatRelativeDate } from '@/utils/dateUtils'
@@ -57,6 +58,38 @@ const sortProjects = (projects: Project[], sort: ProjectSort) => {
   )
 }
 
+/** Invites first; a project that is both invited and public is listed once. */
+const loadProjectOffers = async (): Promise<ProjectOffer[]> => {
+  const [invites, published] = await Promise.all([
+    getSharedWithMeAPI(ShareableEntityType.Project),
+    getPublishedProjectsAPI(),
+  ])
+  const invited: ProjectOffer[] = invites.results.map((item) => ({
+    projectId: Number(item.objectId),
+    name: item.entityTitle,
+    description: item.entityDescription,
+    ownerEmail: item.sharedByEmail,
+    sharedAt: item.createdAt,
+    message: item.message,
+    isPublic: false,
+  }))
+  const invitedIds = new Set(invited.map((offer) => offer.projectId))
+  return [
+    ...invited,
+    ...published
+      .filter((project) => !invitedIds.has(project.id))
+      .map((project) => ({
+        projectId: project.id,
+        name: project.name,
+        description: project.description,
+        ownerEmail: project.ownerEmail,
+        sharedAt: project.updatedAt,
+        message: '',
+        isPublic: true,
+      })),
+  ]
+}
+
 const ProjectsPage = () => {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
@@ -68,12 +101,12 @@ const ProjectsPage = () => {
   const [deleting, setDeleting] = useState<Project | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [tab, setTab] = useState(ProjectsTab.MINE)
-  const [shares, setShares] = useState<SharedItem[]>([])
+  const [offers, setOffers] = useState<ProjectOffer[]>([])
   const { share, copy } = useProjectSharing()
 
   useEffect(() => {
-    getSharedWithMeAPI(ShareableEntityType.Project)
-      .then((response) => setShares(response.results))
+    loadProjectOffers()
+      .then(setOffers)
       .catch(() => toast.error('Could not load projects shared with you.'))
   }, [])
 
@@ -82,7 +115,7 @@ const ProjectsPage = () => {
     {
       value: ProjectsTab.SHARED,
       label: 'Shared with me',
-      count: shares.length,
+      count: offers.length,
     },
   ]
 
@@ -165,7 +198,7 @@ const ProjectsPage = () => {
         </div>
 
         {tab === ProjectsTab.SHARED ? (
-          <SharedProjectList shares={shares} />
+          <SharedProjectList offers={offers} />
         ) : (
           <>
             <div className='mt-4 flex items-center justify-between border-b border-border pb-2 text-sm text-muted-foreground'>
