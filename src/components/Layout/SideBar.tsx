@@ -24,7 +24,7 @@ import {
   openPageTour,
 } from '@/redux/conversationTourSlice'
 import { openFeedback } from '@/redux/feedbackSlice'
-import { SETTINGS_PATH, TEMPLATES_PATH } from '@/routes/paths'
+import { MY_GROUPS_PATH, SETTINGS_PATH, TEMPLATES_PATH } from '@/routes/paths'
 import { UsersIcon } from '@heroicons/react/24/outline'
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
 import {
@@ -167,7 +167,7 @@ const Sidebar = () => {
   const bottomItems = [
     { name: 'Cost Tracking', icon: CreditCardIcon, path: '/billing/' },
     ...(hasOwnedGroups
-      ? [{ name: 'Group Wallet', icon: UsersIcon, path: '/group-wallet' }]
+      ? [{ name: 'My Groups', icon: UsersIcon, path: MY_GROUPS_PATH }]
       : []),
     { name: 'Help', icon: QuestionMarkCircleIcon, path: '/help' },
     { name: 'Settings', icon: Cog8ToothIcon, path: SETTINGS_PATH },

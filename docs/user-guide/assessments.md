@@ -29,7 +29,7 @@ The countdown turns red for the last five minutes. When the time is up the lock 
 
 ### Run an assessment
 
-Only the owner of a group can run its assessment. Open [**Group Wallet**](/group-wallet?view=assessment), pick the group and open the **Assessment** tab. The **Budget** tab holds the group's budget, refill policy and member balances.
+Only the owner of a group can run its assessment. Open [**My Groups**](/groups?view=assessment), pick the group and open the **Assessment** tab. The **Wallet** tab holds the group's budget, refill policy and member balances.
 
 1. Switch **Assessment mode** on.
 2. Give it a name students will recognise, and set when it starts and ends.

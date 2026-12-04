@@ -23,12 +23,12 @@ import GroupPolicyCard from './GroupPolicyCard'
 import MemberBalancesTable from './MemberBalancesTable'
 import UserOverrideModal from './UserOverrideModal'
 
-interface GroupBudgetViewProps {
+interface GroupWalletViewProps {
   group: OwnedGroupResponse
 }
 
 /** A group's money: its budget, refill policy and each member's balance. */
-const GroupBudgetView = ({ group }: GroupBudgetViewProps) => {
+const GroupWalletView = ({ group }: GroupWalletViewProps) => {
   const dispatch = useAppDispatch()
   const { groupWallet } = group
   const [allocateMember, setAllocateMember] = useState<OwnedGroupMember | null>(
@@ -114,4 +114,4 @@ const GroupBudgetView = ({ group }: GroupBudgetViewProps) => {
   )
 }
 
-export default GroupBudgetView
+export default GroupWalletView

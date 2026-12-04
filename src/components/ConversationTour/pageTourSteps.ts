@@ -577,9 +577,9 @@ const GROUP_WALLET_STEPS: PageTourStep[] = [
   {
     id: 'welcome',
     target: null,
-    title: 'Welcome to Group Wallet',
+    title: 'Welcome to My Groups',
     description:
-      'Manage the shared budget for groups you own and how it is handed out to members.',
+      'Manage the groups you own: each one has a wallet tab for its budget and members, and an assessment tab.',
     icon: Users,
     placement: 'center',
   },
@@ -587,7 +587,7 @@ const GROUP_WALLET_STEPS: PageTourStep[] = [
     id: 'group-wallet-groups',
     target: '[data-tour="group-wallet-groups"]',
     title: 'Your Groups',
-    description: 'Pick a group to manage its wallet.',
+    description: 'Pick a group to manage.',
     icon: Users,
     placement: 'right',
   },

@@ -9,18 +9,18 @@ import { fetchOwnedGroups } from '@/redux/asyncThunks/billing'
 import { fetchOwnedAssessmentGroups } from '@/redux/asyncThunks/assessment'
 import {
   GroupAssessmentView,
-  GroupBudgetView,
+  GroupWalletView,
   OwnedGroupsList,
 } from './components'
 
 enum GroupView {
-  BUDGET = 'budget',
+  WALLET = 'wallet',
   ASSESSMENT = 'assessment',
 }
 
 const VIEW_PARAM = 'view'
 
-const GroupWalletManager = () => {
+const MyGroups = () => {
   const dispatch = useAppDispatch()
   const { ownedGroups, ownedGroupsLoading, ownedGroupsLoaded } = useAppSelector(
     (state) => state.billing
@@ -29,7 +29,7 @@ const GroupWalletManager = () => {
   const view =
     searchParams.get(VIEW_PARAM) === GroupView.ASSESSMENT
       ? GroupView.ASSESSMENT
-      : GroupView.BUDGET
+      : GroupView.WALLET
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
 
@@ -83,9 +83,9 @@ const GroupWalletManager = () => {
           <Users className='h-6 w-6 text-foreground' />
         </div>
         <div>
-          <h1 className='text-3xl font-bold tracking-tight'>Group Wallet</h1>
+          <h1 className='text-3xl font-bold tracking-tight'>My Groups</h1>
           <p className='text-sm text-muted-foreground'>
-            Manage the budget and run assessments for the groups you own.
+            Manage the wallet, members and assessment of each group you own.
           </p>
         </div>
       </motion.div>
@@ -108,16 +108,16 @@ const GroupWalletManager = () => {
             className='min-w-0'
           >
             <TabsList>
-              <TabsTrigger value={GroupView.BUDGET}>Budget</TabsTrigger>
+              <TabsTrigger value={GroupView.WALLET}>Wallet</TabsTrigger>
               <TabsTrigger value={GroupView.ASSESSMENT}>Assessment</TabsTrigger>
             </TabsList>
             {/* Both stay mounted so a half-written form survives a tab switch. */}
             <TabsContent
-              value={GroupView.BUDGET}
+              value={GroupView.WALLET}
               forceMount
               className='mt-4 data-[state=inactive]:hidden'
             >
-              <GroupBudgetView key={selectedGroup.id} group={selectedGroup} />
+              <GroupWalletView key={selectedGroup.id} group={selectedGroup} />
             </TabsContent>
             <TabsContent
               value={GroupView.ASSESSMENT}
@@ -136,4 +136,4 @@ const GroupWalletManager = () => {
   )
 }
 
-export default GroupWalletManager
+export default MyGroups
