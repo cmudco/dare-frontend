@@ -93,9 +93,15 @@ const SourcesForm = ({
           id: file.id,
           label: file.name,
           date: file.createdAt,
-          meta: file.status === FileStatus.PROCESSING ? 'Processing…' : '',
+          meta:
+            file.status === FileStatus.PROCESSING
+              ? 'Processing…'
+              : file.status === FileStatus.STORED &&
+                  selection.sourceMode === ProjectSourceMode.SEARCH
+                ? 'Not indexed, read in full'
+                : '',
         })),
-    [files, vectorDb]
+    [files, vectorDb, selection.sourceMode]
   )
   const folderRows = useMemo<SourceRow[]>(
     () =>

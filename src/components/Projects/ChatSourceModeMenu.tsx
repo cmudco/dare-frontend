@@ -74,7 +74,9 @@ const ChatSourceModeMenu = () => {
         >
           <DropdownMenuRadioItem value={ProjectSourceMode.SEARCH}>
             <span className='flex flex-col gap-0.5'>
-              <span>Search relevant passages</span>
+              <span>
+                {PROJECT_SOURCE_MODE_LABELS[ProjectSourceMode.SEARCH]}
+              </span>
               <span className='text-xs text-muted-foreground'>
                 Best for many or large files.
               </span>
@@ -85,7 +87,7 @@ const ChatSourceModeMenu = () => {
             disabled={!fullAllowed && mode !== ProjectSourceMode.FULL}
           >
             <span className='flex flex-col gap-0.5'>
-              <span>Read full files</span>
+              <span>{PROJECT_SOURCE_MODE_LABELS[ProjectSourceMode.FULL]}</span>
               <span className='text-xs text-muted-foreground'>{fullNote}</span>
             </span>
           </DropdownMenuRadioItem>

@@ -98,7 +98,9 @@ const GraphFilesDialog = ({
           (file) =>
             !file.isMedia &&
             file.vectorDbSource === vectorDb &&
-            file.status !== FileStatus.FAILED
+            file.status !== FileStatus.FAILED &&
+            // A graph is built from the search index.
+            file.status !== FileStatus.STORED
         )
         .map((file) => ({
           id: file.id,

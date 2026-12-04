@@ -1,4 +1,5 @@
 import {
+  AttachChatFilesResponse,
   Conversation,
   ConversationSummaryResponse,
   CreateConversationRequest,
@@ -56,6 +57,21 @@ export const updateConversationAPI = async (
     url: `api/conversations/${conversationId}/`,
     method: METHOD.PATCH,
     data: updates,
+  })
+}
+
+/** Store documents unindexed in the chat's folder and read them in full. */
+export const attachChatFilesAPI = async (
+  conversationId: string,
+  files: File[]
+): Promise<AttachChatFilesResponse> => {
+  const data = new FormData()
+  files.forEach((file) => data.append('files', file))
+  return baseRequest<AttachChatFilesResponse>({
+    url: `api/conversations/${conversationId}/files/`,
+    method: METHOD.POST,
+    data,
+    headers: { 'Content-Type': 'multipart/form-data' },
   })
 }
 

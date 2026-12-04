@@ -65,6 +65,7 @@ import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
 import { Link } from 'react-router-dom'
 import { supportsCodeSandbox } from '@/utils/modelConfigUtils'
 import { isSpreadsheetFile } from '@/utils/spreadsheet/protocol'
+import { isReadableInFull } from '@/utils/files'
 import { useSourceSize } from '@/hooks/useSourceSize'
 import { formatTokenCount } from '../Projects/projectSources'
 
@@ -94,11 +95,16 @@ const unreadyNote = (file: MyFile): string | null => {
       'Scanned pages with no text to search. Run OCR to use it.'
     )
   }
+  if (file.status === FileStatus.STORED) {
+    return 'Not indexed yet, so it can only be read in full.'
+  }
   return null
 }
 
 type PickerFileRowProps = {
   file: MyFile
+  /** Whether this tab can use the file: searching needs an index. */
+  ready: boolean
   checked: boolean
   highlight?: boolean
   icon: React.ReactNode
@@ -109,6 +115,7 @@ type PickerFileRowProps = {
 
 const PickerFileRow: React.FC<PickerFileRowProps> = ({
   file,
+  ready,
   checked,
   highlight = false,
   icon,
@@ -116,10 +123,10 @@ const PickerFileRow: React.FC<PickerFileRowProps> = ({
   extra,
   onToggle,
 }) => {
-  const ready = file.status === FileStatus.PROCESSED
   // A ticked file that later failed must still be untickable.
   const clickable = ready || checked
-  const note = unreadyNote(file)
+  const note = ready ? null : unreadyNote(file)
+  const stored = file.status === FileStatus.STORED
   return (
     <div
       onClick={() => clickable && onToggle(file)}
@@ -151,11 +158,11 @@ const PickerFileRow: React.FC<PickerFileRowProps> = ({
           <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
             {note}{' '}
             <Link
-              to='/files?in=attention'
+              to={stored ? '/files' : '/files?in=attention'}
               onClick={(event) => event.stopPropagation()}
               className='text-primary underline-offset-2 hover:underline'
             >
-              Fix in Sources
+              {stored ? 'Index in Sources' : 'Fix in Sources'}
             </Link>
           </p>
         )}
@@ -727,6 +734,7 @@ const ConversationFileSelect: React.FC = () => {
                       <PickerFileRow
                         key={file.id}
                         file={file}
+                        ready={file.status === FileStatus.PROCESSED}
                         checked={selectedEmbeddings.some(
                           (f) => f.id === file.id
                         )}
@@ -758,6 +766,7 @@ const ConversationFileSelect: React.FC = () => {
                         <PickerFileRow
                           key={file.id}
                           file={file}
+                          ready={isReadableInFull(file)}
                           checked={checked}
                           highlight={checked}
                           icon={
@@ -786,6 +795,7 @@ const ConversationFileSelect: React.FC = () => {
                         <PickerFileRow
                           key={file.id}
                           file={file}
+                          ready={file.status === FileStatus.PROCESSED}
                           checked={checked}
                           highlight={checked}
                           icon={

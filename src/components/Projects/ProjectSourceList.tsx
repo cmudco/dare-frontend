@@ -146,10 +146,10 @@ const ProjectSourceList = ({
         <div className='flex items-center gap-3 px-3 pb-2 text-xs text-muted-foreground'>
           <p className='min-w-0 flex-1'>
             {tooLargeTokens !== null
-              ? `Too large to read in full (${formatTokenEstimate(tooLargeTokens)}), so new chats search instead.`
+              ? `Too large to read in full (${formatTokenEstimate(tooLargeTokens)}), so new chats use embedding search instead.`
               : effectiveMode === ProjectSourceMode.FULL
                 ? 'New chats read these files in full.'
-                : 'New chats search these sources for relevant passages.'}
+                : 'New chats use embedding search on these sources.'}
           </p>
           <button
             type='button'
