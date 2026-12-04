@@ -26,6 +26,10 @@ export interface Project {
   folderIds: number[]
   libraryIds: number[]
   workflowIds: number[]
+  /** Copied from a project someone shared; such copies cannot be shared again. */
+  isForked: boolean
+  /** Everyone on the platform can find this project and copy it. */
+  isPublished: boolean
   conversationCount: number
   lastActivityAt: string
   createdAt: string
@@ -55,6 +59,7 @@ export type ProjectUpdate = Partial<
     | 'folderIds'
     | 'libraryIds'
     | 'workflowIds'
+    | 'isPublished'
   >
 >
 
@@ -88,4 +93,24 @@ export interface SourceSize {
   fitsFullFiles: boolean
   /** Some files could not be counted by the model's own tokenizer. */
   estimated: boolean
+}
+
+/** A project someone shared, by invite or with everyone, offered for copying. */
+export interface ProjectOffer {
+  projectId: number
+  name: string
+  description: string
+  ownerEmail: string
+  sharedAt: string
+  message: string
+  /** Open to everyone on the platform, not an invite to this user. */
+  isPublic: boolean
+}
+
+export interface PublishedProject {
+  id: number
+  name: string
+  description: string
+  ownerEmail: string
+  updatedAt: string
 }
