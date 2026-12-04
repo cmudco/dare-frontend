@@ -7,6 +7,7 @@ import {
 } from '@/redux/assessmentSlice'
 import { AssessmentFeature } from '@/redux/types/assessment'
 import { ASSESSMENT_FEATURE_LABELS, formatMoment } from '@/utils/assessment'
+import AssessmentRuleList from './AssessmentRuleList'
 
 const ALWAYS_ALLOWED = ['Chat, in as many chats as you need', 'Pasted images']
 const ALWAYS_LOCKED = [
@@ -14,30 +15,6 @@ const ALWAYS_LOCKED = [
   'Sources, projects and templates',
   'Workflows, research and agents',
 ]
-
-const RuleList = ({
-  title,
-  items,
-  icon: Icon,
-}: {
-  title: string
-  items: string[]
-  icon: typeof Check
-}) => (
-  <section>
-    <h3 className='mb-2 text-xs font-semibold tracking-wide text-muted-foreground uppercase'>
-      {title}
-    </h3>
-    <ul className='space-y-1.5'>
-      {items.map((item) => (
-        <li key={item} className='flex items-start gap-2 text-sm'>
-          <Icon className='mt-0.5 h-3.5 w-3.5 shrink-0' aria-hidden />
-          <span>{item}</span>
-        </li>
-      ))}
-    </ul>
-  </section>
-)
 
 /** Takes the chat list's place to show what the running assessment allows. */
 const AssessmentRulesPanel = () => {
@@ -92,12 +69,12 @@ const AssessmentRulesPanel = () => {
             </p>
           </section>
         )}
-        <RuleList
+        <AssessmentRuleList
           title='You can use'
           icon={Check}
           items={[...ALWAYS_ALLOWED, ...labelsOf(true)]}
         />
-        <RuleList
+        <AssessmentRuleList
           title='Locked until it ends'
           icon={Lock}
           items={[...labelsOf(false), ...ALWAYS_LOCKED]}

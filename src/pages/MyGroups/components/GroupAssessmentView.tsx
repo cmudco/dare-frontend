@@ -1,6 +1,6 @@
 import type { OwnedGroupResponse } from '@/redux/types/billing'
-import AssessmentCard from './AssessmentCard'
-import AssessmentRecord from './AssessmentRecord'
+import AssessmentCard from './assessment/AssessmentCard'
+import AssessmentRecord from './assessment/AssessmentRecord'
 
 interface GroupAssessmentViewProps {
   group: OwnedGroupResponse

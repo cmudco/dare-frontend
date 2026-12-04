@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { Badge } from '@/components/ui/badge'
 import {
   Sheet,
   SheetContent,
@@ -14,13 +13,11 @@ import {
   selectAssessmentTranscriptStatus,
 } from '@/redux/assessmentSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import {
-  TranscriptRole,
-  type AssessmentParticipant,
-  type TranscriptRow,
+import type {
+  AssessmentParticipant,
+  TranscriptRow,
 } from '@/redux/types/assessment'
-import { formatMoment } from '@/utils/assessment'
-import { cn } from '@/lib/utils'
+import TranscriptMessage from './TranscriptMessage'
 
 interface AssessmentTranscriptSheetProps {
   groupId: number
@@ -50,39 +47,6 @@ const groupByChat = (rows: TranscriptRow[]): TranscriptChat[] => {
     }
   }
   return chats
-}
-
-const TranscriptMessage = ({ message }: { message: TranscriptRow }) => {
-  const fromStudent = message.role === TranscriptRole.STUDENT
-  return (
-    <li
-      className={cn(
-        'rounded-lg border border-border p-3',
-        fromStudent ? 'bg-muted' : 'bg-background'
-      )}
-    >
-      <div className='mb-1.5 flex flex-wrap items-center gap-2 text-xs text-muted-foreground'>
-        <span className='font-semibold text-foreground'>
-          {fromStudent ? 'Student' : message.model || 'Assistant'}
-        </span>
-        <span>{formatMoment(message.sentAt)}</span>
-        {message.isEdited && <Badge variant='outline'>Edited</Badge>}
-        {message.isRegenerated && <Badge variant='outline'>Regenerated</Badge>}
-        {message.isDeleted && <Badge variant='destructive'>Deleted</Badge>}
-      </div>
-      <p className='text-sm break-words whitespace-pre-wrap'>{message.text}</p>
-      {message.originalText && (
-        <details className='mt-2 text-sm'>
-          <summary className='cursor-pointer text-xs text-muted-foreground'>
-            First version
-          </summary>
-          <p className='mt-1 break-words whitespace-pre-wrap text-muted-foreground'>
-            {message.originalText}
-          </p>
-        </details>
-      )}
-    </li>
-  )
 }
 
 /** One student's assessment chats, read-only, in a panel beside the record. */
