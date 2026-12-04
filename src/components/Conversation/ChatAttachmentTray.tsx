@@ -20,7 +20,7 @@ const ChatAttachmentTray: React.FC = () => {
       .catch(() => toast.error(`Couldn't remove “${name}”. Try again.`))
 
   return (
-    <ul className='mb-3 flex flex-wrap gap-2 px-4' aria-label='Attached files'>
+    <ul className='flex flex-wrap gap-2 px-6 pt-3' aria-label='Attached files'>
       {attachments.map(({ key, name, fileId }) => (
         <li
           key={key}
