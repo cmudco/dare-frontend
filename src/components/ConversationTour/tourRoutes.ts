@@ -3,6 +3,7 @@ import {
   AGENT_TEMPLATES_PATH,
   INTEGRATIONS_PATH,
   MEMORY_PATH,
+  MY_GROUPS_PATH,
   PROMPT_TEMPLATES_PATH,
   SETTINGS_PATH,
   TEMPLATES_PATH,
@@ -24,7 +25,7 @@ export function getTourPageKeyFromPath(pathname: string): TourPageKey | null {
   if (pathname.startsWith(AGENT_TEMPLATES_PATH)) return 'agents'
   if (pathname.startsWith(TEMPLATES_PATH)) return 'prompts'
   if (/^\/research\/?$/.test(pathname)) return 'research'
-  if (pathname.startsWith('/group-wallet')) return 'group_wallet'
+  if (pathname.startsWith(MY_GROUPS_PATH)) return 'group_wallet'
   return null
 }
 
@@ -41,7 +42,7 @@ const TOUR_PAGE_PATHS: Record<string, string> = {
   memory: MEMORY_PATH,
   mcp: INTEGRATIONS_PATH,
   billing: '/billing',
-  group_wallet: '/group-wallet',
+  group_wallet: MY_GROUPS_PATH,
   settings: SETTINGS_PATH,
   help: '/help',
 }

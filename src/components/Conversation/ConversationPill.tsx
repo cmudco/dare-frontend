@@ -47,6 +47,7 @@ import {
   type QueuedMessage,
 } from '@/redux/messageQueueSlice'
 import { editQueuedMessage } from '@/redux/asyncThunks/messageQueue'
+import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 
 const QUILLMARK_SERVER_SLUG = 'quillmark'
 
@@ -82,6 +83,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   const enableMcp = useFeatureFlag('enableMcp')
   const enableRag = useFeatureFlag('enableRag', true)
   const enableArtifacts = useFeatureFlag('enableArtifacts')
+  // An assessment leaves the model picker and the settings it allows.
+  const assessmentLocked = useSelector(selectIsAssessmentLocked)
   const activeConversation = useSelector(
     (state: RootState) => state.conversation.activeConversation
   )
@@ -485,9 +488,13 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
         >
           <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
             {enableRag && <ConversationFileSelect />}
-            <PromptSet />
-            <div className='h-8 w-[2px] shrink-0 rounded-lg bg-border'></div>
-            <ConversationReferenceSelect />
+            {!assessmentLocked && (
+              <>
+                <PromptSet />
+                <div className='h-8 w-[2px] shrink-0 rounded-lg bg-border'></div>
+                <ConversationReferenceSelect />
+              </>
+            )}
 
             <ModelPicker openRequest={modelPickerRequest} />
             {enableMcp && (
@@ -514,7 +521,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
                 disabled={!activeConversation}
               />
             )}
-            {enableArtifacts && (
+            {enableArtifacts && !assessmentLocked && (
               <DareToolSelector
                 selectedSlugs={activeConversation?.selectedDareToolSlugs || []}
                 onChange={(slugs) => {
@@ -539,7 +546,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             <div className={clsx(!audioTranscriptionEnabled && 'hidden')}>
               <AudioTranscriptionPanel />
             </div>
-            <ExportButton />
+            {!assessmentLocked && <ExportButton />}
             <ModelConfigurationPanel />
           </div>
         </div>

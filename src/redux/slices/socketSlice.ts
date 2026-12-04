@@ -24,6 +24,8 @@ export enum SendRefusalCode {
   INSUFFICIENT_BALANCE = 'insufficient_balance',
   SPEND_LIMIT_REACHED = 'spend_limit_reached',
   PROVIDER_NOT_CONFIGURED = 'provider_not_configured',
+  ASSESSMENT_LOCKED = 'assessment_locked',
+  ASSESSMENT_ENDED = 'assessment_ended',
 }
 
 /** A chat send the backend refused, with a reason the user can act on. */

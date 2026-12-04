@@ -29,6 +29,7 @@ import libraryReducer from './librarySlice'
 import projectReducer from './projectSlice'
 import assistantReducer from './assistantSlice'
 import releaseNotesReducer from './releaseNotesSlice'
+import assessmentReducer from './assessmentSlice'
 import { socketMiddleware } from './middleware/socketMiddleware'
 import { workflowSocketMiddleware } from './middleware/workflowSocketMiddleware'
 import { assistantSocketMiddleware } from './middleware/assistantSocketMiddleware'
@@ -71,6 +72,7 @@ export const store = configureStore({
     ensemble: ensembleReducer,
     assistant: assistantReducer,
     releaseNotes: releaseNotesReducer,
+    assessment: assessmentReducer,
     messageQueue: messageQueueReducer,
   },
   middleware: (getDefaultMiddleware) => {

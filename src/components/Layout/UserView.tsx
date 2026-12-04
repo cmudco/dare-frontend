@@ -9,6 +9,7 @@ import { fetchOwnedGroups } from '@/redux/asyncThunks/billing'
 import { fetchUnseenReleaseNotes } from '@/redux/asyncThunks/releaseNotes'
 import { selectUnseenReleaseNotesStatus } from '@/redux/releaseNotesSlice'
 import { WhatsNewDialog } from '@/components/ReleaseNotes/WhatsNewDialog'
+import AssessmentBar from '@/components/Assessment/AssessmentBar'
 
 const UserView: React.FC = () => {
   const dispatch = useAppDispatch()
@@ -34,6 +35,7 @@ const UserView: React.FC = () => {
   return (
     <div className='flex h-screen flex-col print:h-auto'>
       <div className='contents print:hidden'>
+        <AssessmentBar />
         <Header />
       </div>
       <div className='contents print:hidden'>

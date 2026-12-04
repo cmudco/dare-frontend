@@ -29,7 +29,7 @@ import VerifyEmailScreen from '@/components/Auth/VerifyEmail.tsx'
 import Workflows from '@/pages/Workflows/index.tsx'
 import WorkflowEditPage from '@/pages/Workflows/WorkflowEditPage.tsx'
 import BillingScreen from '@/pages/Billing/index.tsx'
-import GroupWalletManager from '@/pages/GroupWalletManager/index.tsx'
+import MyGroups from '@/pages/MyGroups/index.tsx'
 import OnboardingScreen from '@/pages/Onboarding/index.tsx'
 import WorkflowCreatePage from '@/pages/Workflows/WorkflowCreatePage.tsx'
 import Templates from '@/pages/Templates'
@@ -38,6 +38,7 @@ import LegacyIntegrationsRedirect from './LegacyIntegrationsRedirect'
 import {
   AGENT_TEMPLATES_PATH,
   MEMORY_PATH,
+  MY_GROUPS_PATH,
   PROMPT_TEMPLATES_PATH,
   SETTINGS_PATH,
   TEMPLATES_PATH,
@@ -62,6 +63,7 @@ import RunDetailPage from '../pages/Research/RunDetailPage'
 import CreateProject from '../pages/Research/CreateProject'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useCanAccessResearch } from '@/hooks/useCanAccessResearch'
+import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 
 const AppRoutes = () => {
   const { isAuthenticated } = useSelector((state: RootState) => state.user)
@@ -69,11 +71,12 @@ const AppRoutes = () => {
   const enableMemory = useFeatureFlag('enableMemory')
   const enableRag = useFeatureFlag('enableRag', true)
   const canAccessResearch = useCanAccessResearch()
+  const assessmentLocked = useSelector(selectIsAssessmentLocked)
 
   return (
     <BrowserRouter>
       <RouteListener>
-        {isAuthenticated && <FeedbackWidget />}
+        {isAuthenticated && !assessmentLocked && <FeedbackWidget />}
         <Routes>
           <Route path='/login' element={<LoginScreen />} />
           <Route path='/sso/callback' element={<SsoCallbackScreen />} />
@@ -257,7 +260,12 @@ const AppRoutes = () => {
               element={<Navigate to={MEMORY_PATH} replace />}
             />
             <Route path='/billing/' element={<BillingScreen />} />
-            <Route path='/group-wallet' element={<GroupWalletManager />} />
+            <Route path={MY_GROUPS_PATH} element={<MyGroups />} />
+            {/* The page's address before it covered more than the wallet. */}
+            <Route
+              path='/group-wallet'
+              element={<Navigate to={MY_GROUPS_PATH} replace />}
+            />
           </Route>
           <Route path='/models/:slug' element={<ModelCards />} />
           <Route path='*' element={<div>404 - Page Not Found</div>} />

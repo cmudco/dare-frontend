@@ -82,6 +82,7 @@ export interface Conversation {
   feedbackLastPromptTimestamp?: string // When last shown (ISO datetime string)
   isFavorite?: boolean
   project: number | null // Personal project the conversation is filed under
+  assessment?: number | null // Assessment the chat was made in
   // Sharing fields
   isPublished?: boolean
   publishedAt?: string | null

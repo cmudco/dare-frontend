@@ -100,7 +100,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     },
   ],
   [
-    /^\/billing|^\/group-wallet/,
+    /^\/billing|^\/groups/,
     {
       title: 'Questions about billing?',
       suggestions: [

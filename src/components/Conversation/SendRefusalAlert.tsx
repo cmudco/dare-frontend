@@ -1,9 +1,10 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Gauge, Unplug, WalletMinimal, X } from 'lucide-react'
+import { Gauge, Lock, Unplug, WalletMinimal, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { fetchMyAssessments } from '@/redux/asyncThunks/assessment'
 import { getWallets } from '@/redux/asyncThunks/billing'
 import { SendRefusalCode, clearSendRefusal } from '@/redux/slices/socketSlice'
 
@@ -12,7 +13,14 @@ const TITLES: Record<SendRefusalCode, string> = {
   [SendRefusalCode.INSUFFICIENT_BALANCE]: 'Not enough balance',
   [SendRefusalCode.SPEND_LIMIT_REACHED]: 'Allowance used up',
   [SendRefusalCode.PROVIDER_NOT_CONFIGURED]: 'Model not available',
+  [SendRefusalCode.ASSESSMENT_LOCKED]: 'Locked during your assessment',
+  [SendRefusalCode.ASSESSMENT_ENDED]: 'Assessment closed',
 }
+
+const ASSESSMENT_CODES: ReadonlySet<SendRefusalCode> = new Set([
+  SendRefusalCode.ASSESSMENT_LOCKED,
+  SendRefusalCode.ASSESSMENT_ENDED,
+])
 
 const SendRefusalAlert = () => {
   const dispatch = useAppDispatch()
@@ -22,13 +30,27 @@ const SendRefusalAlert = () => {
     sendRefusal?.code === SendRefusalCode.PROVIDER_NOT_CONFIGURED
   // A member cannot fund an allowance; only their instructor can raise it.
   const isAllowance = sendRefusal?.code === SendRefusalCode.SPEND_LIMIT_REACHED
+  const isAssessment =
+    sendRefusal !== null && ASSESSMENT_CODES.has(sendRefusal.code)
+  const isWallet = sendRefusal !== null && !isProvider && !isAssessment
 
   useEffect(() => {
-    if (sendRefusal && !isProvider) dispatch(getWallets())
-  }, [sendRefusal, isProvider, dispatch])
+    if (isWallet) dispatch(getWallets())
+  }, [isWallet, dispatch])
+
+  // The server refused on a window this page had not caught up with.
+  useEffect(() => {
+    if (isAssessment) dispatch(fetchMyAssessments())
+  }, [isAssessment, dispatch])
 
   const dismiss = () => dispatch(clearSendRefusal())
-  const Icon = isProvider ? Unplug : isAllowance ? Gauge : WalletMinimal
+  const Icon = isAssessment
+    ? Lock
+    : isProvider
+      ? Unplug
+      : isAllowance
+        ? Gauge
+        : WalletMinimal
 
   return (
     <AnimatePresence>
@@ -54,7 +76,7 @@ const SendRefusalAlert = () => {
                 {sendRefusal.message}
               </p>
               <div className='flex gap-2 pt-2'>
-                {!isAllowance && !isProvider && (
+                {isWallet && !isAllowance && (
                   <Button asChild size='sm' onClick={dismiss}>
                     <Link to='/billing/'>Add funds</Link>
                   </Button>
