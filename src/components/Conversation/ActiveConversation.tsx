@@ -30,6 +30,8 @@ import MessageList from './MessageList'
 import { ArtifactSidecar } from '../Artifacts'
 import { useConversationFiles } from '@/hooks/useConversationFiles'
 import ProjectContextBar from '../Projects/ProjectContextBar'
+import AssessmentClosedNotice from '../Assessment/AssessmentClosedNotice'
+import { selectActiveChatClosedByAssessment } from '@/redux/assessmentSlice'
 
 // ════════════════════════════════════════════════════════════════════════════
 // HELPERS
@@ -104,6 +106,7 @@ const ActiveConversation: React.FC = () => {
   const autoSaveEnabled = useSelector(
     (state: RootState) => state.conversation.autoSaveEnabled
   )
+  const closedByAssessment = useSelector(selectActiveChatClosedByAssessment)
 
   // Local state
   const [editMessageId, setEditMessageId] = useState<string | null>(null)
@@ -358,14 +361,18 @@ const ActiveConversation: React.FC = () => {
                     </button>
                   </div>
                 )}
-              <ConversationPill
-                editMessageId={editMessageId}
-                onCancelEdit={handleCancelEdit}
-                onMessageSent={handleMessageSent}
-                disabled={
-                  !activeConversation || activeConversation.isOwner === false
-                }
-              />
+              {closedByAssessment ? (
+                <AssessmentClosedNotice />
+              ) : (
+                <ConversationPill
+                  editMessageId={editMessageId}
+                  onCancelEdit={handleCancelEdit}
+                  onMessageSent={handleMessageSent}
+                  disabled={
+                    !activeConversation || activeConversation.isOwner === false
+                  }
+                />
+              )}
             </div>
           </div>
         </Card>

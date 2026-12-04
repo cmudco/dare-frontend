@@ -75,6 +75,7 @@ import {
   syncPickerEntriesWithMode,
 } from './utils/modelSyncHelpers'
 import { userLogin, userLogout } from './asyncThunks/user'
+import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
 
 const isTextMode = (state: ConversationState) =>
@@ -620,6 +621,22 @@ const conversationSlice = createSlice({
       })
       .addCase(userLogin.pending, (state) => {
         state.ensemble = initialState.ensemble
+      })
+      // A running assessment shows only its own chats; drop the rest at once
+      // instead of waiting for the list to reload.
+      .addCase(fetchMyAssessments.fulfilled, (state, action) => {
+        const running = action.payload.running
+        if (!running) return
+        state.conversations = state.conversations.filter(
+          (conversation) => conversation.assessment === running.id
+        )
+        if (
+          state.activeConversation &&
+          state.activeConversation.assessment !== running.id
+        ) {
+          state.activeConversation = null
+          state.activeConversationMessages = []
+        }
       })
     builder
       .addCase(getConversations.pending, (state) => {

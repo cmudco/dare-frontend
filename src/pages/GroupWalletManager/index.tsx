@@ -17,9 +17,12 @@ import {
   refreshGroupMembers,
 } from '@/redux/asyncThunks/billing'
 import { OwnedGroupMember } from '@/redux/types/billing'
+import { fetchOwnedAssessmentGroups } from '@/redux/asyncThunks/assessment'
 import { toast } from '@/utils/toast'
 import {
   AllocateModal,
+  AssessmentCard,
+  AssessmentRecord,
   BudgetCard,
   GatewayAllowanceCard,
   GroupPolicyCard,
@@ -44,6 +47,7 @@ const GroupWalletManager = () => {
 
   useEffect(() => {
     dispatch(fetchOwnedGroups())
+    dispatch(fetchOwnedAssessmentGroups())
   }, [dispatch])
 
   useEffect(() => {
@@ -175,6 +179,16 @@ const GroupWalletManager = () => {
                   />
                 </CardContent>
               </Card>
+
+              <AssessmentCard
+                key={selectedGroup.id}
+                groupId={selectedGroup.id}
+                accessCode={selectedGroup.accessCode}
+              />
+              <AssessmentRecord
+                key={`record-${selectedGroup.id}`}
+                groupId={selectedGroup.id}
+              />
             </>
           ) : null}
         </div>

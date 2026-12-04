@@ -62,6 +62,7 @@ import RunDetailPage from '../pages/Research/RunDetailPage'
 import CreateProject from '../pages/Research/CreateProject'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useCanAccessResearch } from '@/hooks/useCanAccessResearch'
+import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 
 const AppRoutes = () => {
   const { isAuthenticated } = useSelector((state: RootState) => state.user)
@@ -69,11 +70,12 @@ const AppRoutes = () => {
   const enableMemory = useFeatureFlag('enableMemory')
   const enableRag = useFeatureFlag('enableRag', true)
   const canAccessResearch = useCanAccessResearch()
+  const assessmentLocked = useSelector(selectIsAssessmentLocked)
 
   return (
     <BrowserRouter>
       <RouteListener>
-        {isAuthenticated && <FeedbackWidget />}
+        {isAuthenticated && !assessmentLocked && <FeedbackWidget />}
         <Routes>
           <Route path='/login' element={<LoginScreen />} />
           <Route path='/sso/callback' element={<SsoCallbackScreen />} />

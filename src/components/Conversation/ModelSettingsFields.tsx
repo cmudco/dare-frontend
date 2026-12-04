@@ -6,6 +6,12 @@ import { TOOLTIP_CONTENT } from '@/constants/tooltipContent'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { cn } from '@/lib/utils'
 import {
+  selectAssessmentAllows,
+  selectIsAssessmentLocked,
+} from '@/redux/assessmentSlice'
+import { useAppSelector } from '@/redux/hooks'
+import { AssessmentFeature } from '@/redux/types/assessment'
+import {
   ModelSettings,
   PickerModel,
   WalletMeta,
@@ -224,10 +230,15 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
   extraToggles,
 }) => {
   const enableArtifacts = useFeatureFlag('enableArtifacts')
+  const assessmentLocked = useAppSelector(selectIsAssessmentLocked)
+  const assessmentAllowsWebSearch = useAppSelector(
+    selectAssessmentAllows(AssessmentFeature.WEB_SEARCH)
+  )
 
   const showTemperature = model?.supportsTemperature ?? true
   // Legacy wallets send no capability flags; treat that as fully capable.
   const showWebSearch =
+    assessmentAllowsWebSearch &&
     (walletMeta?.supportsWebSearch ?? true) &&
     (model?.supportsWebSearch ?? true)
   const provider = model?.provider?.toLowerCase()
@@ -270,20 +281,22 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
             }
           />
         )}
-        <ToggleRow
-          title='Code sandbox'
-          description='Let the AI run Python on your full-text files (OpenAI and Claude models)'
-          tip="Files are copied into a temporary container at the model's provider instead of being pasted into the prompt."
-          checked={settings.codeSandboxEnabled}
-          onCheckedChange={(checked) =>
-            onChange({ codeSandboxEnabled: checked })
-          }
-          disabledReason={
-            sandboxAvailable
-              ? undefined
-              : 'Pick an OpenAI or Claude model to use it.'
-          }
-        />
+        {!assessmentLocked && (
+          <ToggleRow
+            title='Code sandbox'
+            description='Let the AI run Python on your full-text files (OpenAI and Claude models)'
+            tip="Files are copied into a temporary container at the model's provider instead of being pasted into the prompt."
+            checked={settings.codeSandboxEnabled}
+            onCheckedChange={(checked) =>
+              onChange({ codeSandboxEnabled: checked })
+            }
+            disabledReason={
+              sandboxAvailable
+                ? undefined
+                : 'Pick an OpenAI or Claude model to use it.'
+            }
+          />
+        )}
         {extraToggles}
         {enableArtifacts && (
           <ToggleRow

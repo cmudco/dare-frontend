@@ -1,6 +1,7 @@
 import {
   BookOpen,
   Bot,
+  ClipboardCheck,
   Compass,
   FileText,
   Files,
@@ -43,6 +44,7 @@ export interface ManualTopic {
 const ICONS: Record<string, LucideIcon> = {
   BookOpen,
   Bot,
+  ClipboardCheck,
   Compass,
   FileText,
   Files,
