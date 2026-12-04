@@ -1,8 +1,11 @@
+import type { AttachedImage } from '@/redux/types/conversation'
 import type { MyFile } from '@/redux/types/files'
 import {
   ALLOWED_FILE_EXTENSIONS,
   ALLOWED_FILE_TYPES,
   FileStatus,
+  MAX_FILE_SIZE,
+  MAX_FILE_SIZE_MB,
   TAG_COLORS,
 } from './constants/file'
 import { formatDurationSeconds } from './dateUtils'
@@ -66,6 +69,41 @@ export function isAllowedFileType(file: File): boolean {
   }
 
   return hasValidExtension || hasValidMimeType
+}
+
+/** An image as a composer attachment: a data-URL preview, never the File. */
+export const readAttachedImage = (
+  file: File,
+  name = file.name
+): Promise<AttachedImage> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () =>
+      resolve({
+        id: `${Date.now()}-${Math.random()}`,
+        // readAsDataURL always yields a string.
+        preview: reader.result as string,
+        name,
+        size: file.size,
+        type: file.type,
+      })
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+
+/** Has text a chat can read in full, whether or not it is indexed. */
+export const isReadableInFull = (file: MyFile): boolean =>
+  file.status === FileStatus.PROCESSED || file.status === FileStatus.STORED
+
+export const MEDIA_MIME = /^(image|video|audio)\//
+
+/** Why a dropped file cannot be uploaded as a document, or null when it can. */
+export const documentUploadProblem = (file: File): string | null => {
+  if (file.size === 0) return `“${file.name}” is empty.`
+  if (file.size > MAX_FILE_SIZE)
+    return `“${file.name}” is over ${MAX_FILE_SIZE_MB} MB.`
+  if (!isAllowedFileType(file)) return `“${file.name}” is not a supported type.`
+  return null
 }
 
 /** Files the user has to act on: failed, scanned pages waiting on OCR, or

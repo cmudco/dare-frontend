@@ -182,7 +182,9 @@ const SourceRow = ({
               onClick={() => onAction('reprocess', file)}
             >
               <RefreshCw className='mr-2 h-4 w-4' />
-              Reprocess document
+              {file.status === FileStatus.STORED
+                ? 'Index for search'
+                : 'Reprocess document'}
             </DropdownMenuItem>
             {canRemoveFromFolder && (
               <DropdownMenuItem

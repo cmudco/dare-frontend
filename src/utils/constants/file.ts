@@ -107,6 +107,8 @@ export enum FileStatus {
   // text to embed. Nothing went wrong, and the file still cannot answer
   // questions — which is why it is neither PROCESSED nor FAILED.
   NEEDS_OCR = 3,
+  // Saved with its text for full-file reading, never indexed for search.
+  STORED = 4,
 }
 
 export const FILE_TABLE_HEADER_TO_KEY = {

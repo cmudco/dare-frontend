@@ -1,5 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
+  AttachChatFilesResponse,
   Conversation,
   ConversationSummary,
   CreateConversationRequest,
@@ -27,7 +28,9 @@ import {
   publishConversationAPI,
   forkConversationAPI,
   getConversationMessagesAPI,
+  attachChatFilesAPI,
 } from '../../api/conversation'
+import { getFolders } from './file'
 import { AppDispatch, RootState } from '../store'
 import { selectLibraries } from '../librarySlice'
 import { Agent } from '../types/agent'
@@ -315,6 +318,50 @@ export const switchChatSourceMode = createAsyncThunk<
       selectedEmbeddingIds: conversation.selectedEmbeddings.map(
         (file) => file.id
       ),
+    })
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
+export interface AttachChatFilesRequest {
+  conversationId: string
+  files: File[]
+}
+
+/** Drop documents into a chat: saved to the user's files, read in full here. */
+export const attachChatFiles = createAsyncThunk<
+  AttachChatFilesResponse,
+  AttachChatFilesRequest,
+  { dispatch: AppDispatch; rejectValue: string }
+>(
+  'conversation/attachChatFiles',
+  async ({ conversationId, files }, { dispatch, rejectWithValue }) => {
+    try {
+      const attached = await attachChatFilesAPI(conversationId, files)
+      // The server may have created the chat's folder.
+      dispatch(getFolders())
+      return attached
+    } catch (error) {
+      return rejectWithValue((error as Error).message)
+    }
+  }
+)
+
+/** Stop reading a dropped document in this chat; the file itself stays. */
+export const detachChatFile = createAsyncThunk<
+  Conversation,
+  number,
+  { state: RootState; rejectValue: string }
+>('conversation/detachChatFile', async (fileId, thunkAPI) => {
+  const { conversation } = thunkAPI.getState()
+  const active = conversation.activeConversation
+  if (!active) return thunkAPI.rejectWithValue('No active chat.')
+  try {
+    return await updateConversationAPI(active.conversationId, {
+      selectedFileIds: conversation.selectedFiles
+        .map((file) => file.id)
+        .filter((id) => id !== fileId),
     })
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)

@@ -18,6 +18,16 @@ order: 4
 
 Check the status badge beside the file name. It shows the current processing stage and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
 
+### Drop a file into a conversation
+
+You can skip the upload form: drag a file onto an open conversation.
+
+1. Drop an image, and it goes to the model with your next message, as a pasted image does.
+2. Drop a document (the same types and 100 MB limit as above), and it uploads while a chip above the message box shows **Uploading…**. **Send** waits until the upload finishes.
+3. When the chip reads **Read in full**, the model receives the whole document from your next message on. No processing wait applies. Choose the chip's **×** to stop sending it in this conversation; the file stays in Sources.
+
+Dropped documents are saved to [**Sources**](/files) in a folder named after the conversation, or in **Misc files** while the conversation has no title yet. They are **Not indexed**, so the **Embeddings** tab can't search them. To search one, open its **Actions** menu in Sources and choose **Index for search**. Until then, a project set to **Embedding search** reads a not-indexed document in full instead.
+
 ### Organize and inspect your files
 
 1. Open the file's three-dot **Actions** menu in **Sources**, then choose **Add Tags** or **Edit Tags**.
@@ -37,11 +47,11 @@ The upload form's gear opens chunk settings. **Chunk size** is the number of cha
 
 Open the folder icon in the conversation toolbar. It contains separate **Embeddings** and **Files** tabs.
 
-| Selection | What the model receives | Use it for |
-| --- | --- | --- |
-| **Embeddings** | Retrieved passages from the selected documents. | A specific question in a longer document. |
-| **Files** | The selected document's full text, subject to model limits. | A short document, an overall summary or a question about structure. |
-| Both tabs | Retrieved passages and full document text. | A task that needs both; expect more context and possible extra usage. |
+| Selection      | What the model receives                                     | Use it for                                                            |
+| -------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
+| **Embeddings** | Retrieved passages from the selected documents.             | A specific question in a longer document.                             |
+| **Files**      | The selected document's full text, subject to model limits. | A short document, an overall summary or a question about structure.   |
+| Both tabs      | Retrieved passages and full document text.                  | A task that needs both; expect more context and possible extra usage. |
 
 Under **Files**, a note shows how many tokens the selected files take when the model can read them in full. If they are too long for the model, the context meter next to the send button turns red and its card shows the count against the model's limit. You can still send; to stay within the limit, untick some files, pick a model with a larger context window, or select them under **Embeddings** so the conversation searches them instead.
 
@@ -62,9 +72,9 @@ To change retrieval behavior, open the gear inside the file-selection panel. In 
 
 These are retrieval choices, separate from **Basic** and **Advanced** upload processing.
 
-| Retrieval control | What it changes |
-| --- | --- |
-| **Context snippets** | Limits the number of passages retained for context. More passages can increase token usage; they do not necessarily improve the answer. |
+| Retrieval control        | What it changes                                                                                                                                                                                                              |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Context snippets**     | Limits the number of passages retained for context. More passages can increase token usage; they do not necessarily improve the answer.                                                                                      |
 | **Similarity threshold** | In **Fast** mode, drops passages below the selected score. A higher threshold can remove useful matches. Setting it to **0** keeps the top passages without the score filter. This control is not shown for the other modes. |
 
 Start with the current values, then change one setting at a time. If a response offers **Show Matched Snippets**, open it and check the passages against your question. The control appears only when snippets were returned. A high score describes a match, not whether the model's claim is correct.

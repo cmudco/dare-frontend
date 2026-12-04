@@ -52,6 +52,7 @@ export const initialState: ConversationState = {
   conversationDrafts: loadDraftsFromLocalStorage(),
   autoSaveEnabled: true,
   attachedImages: [],
+  chatAttachments: [],
   webSearchEnabled: false,
   webFetchEnabled: false,
   codeSandboxEnabled: false,

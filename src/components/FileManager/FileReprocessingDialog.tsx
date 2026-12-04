@@ -5,6 +5,7 @@ import { MyFile } from '@/redux/types/files'
 import {
   DocumentProcessingMode,
   DocumentReprocessingAction,
+  FileStatus,
 } from '@/utils/constants/file'
 import { Button } from '@/components/ui/button'
 import {
@@ -24,6 +25,22 @@ interface Props {
   file: MyFile
   onClose: () => void
 }
+
+const runCopy = (file: MyFile) =>
+  // A document dropped into a chat has no index yet: this run creates it.
+  file.status === FileStatus.STORED
+    ? {
+        title: 'Index for search',
+        description: `Index ${file.name} so chats can search it, not only read it in full.`,
+        cost: 'Indexing generates embeddings.',
+        action: 'Index document',
+      }
+    : {
+        title: 'Reprocess document',
+        description: `Use the stored original of ${file.name}. Its existing search index stays available until a replacement is ready.`,
+        cost: 'Reprocessing generates embeddings again.',
+        action: 'Reprocess document',
+      }
 
 export default function FileReprocessingDialog({ file, onClose }: Props) {
   const dispatch = useAppDispatch()
@@ -46,6 +63,7 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
     (state) => state.files.reprocessingRequests[file.id]
   )
   const busy = request?.pending ?? false
+  const copy = runCopy(file)
   const error = request?.error
   const submit = async (action: DocumentReprocessingAction) => {
     const result = await dispatch(
@@ -73,11 +91,8 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
     >
       <DialogContent className='max-h-[90vh] overflow-y-auto'>
         <DialogHeader>
-          <DialogTitle>Reprocess document</DialogTitle>
-          <DialogDescription>
-            Use the stored original of {file.name}. Its existing search index
-            stays available until a replacement is ready.
-          </DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <DocumentProcessingSelect
           legend='Processing mode'
@@ -127,9 +142,8 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
             </div>
           )}
         <p className='text-sm text-muted-foreground'>
-          Reprocessing generates embeddings again. Advanced may also use paid
-          vision calls through your selected wallet. Scanned-page approval
-          limits still apply.
+          {copy.cost} Advanced may also use paid vision calls through your
+          selected wallet. Scanned-page approval limits still apply.
         </p>
         {enableOcr && !!file.failedImageCount && (
           <div className='space-y-2 rounded-md border p-3'>
@@ -165,7 +179,7 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
             }
             onClick={() => submit(DocumentReprocessingAction.Reparse)}
           >
-            {busy ? 'Starting…' : 'Reprocess document'}
+            {busy ? 'Starting…' : copy.action}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -5,9 +5,13 @@ import {
   clearDraftForConversation,
   addAttachedImage,
   clearAttachedImages,
+  clearChatAttachments,
+  selectAttachmentsUploading,
   updateSelectedMcpServers,
   updateSelectedDareTools,
 } from '../../redux/conversationSlice'
+import ChatAttachmentTray from './ChatAttachmentTray'
+import { readAttachedImage } from '@/utils/files'
 import { AppDispatch, RootState } from '../../redux/store'
 import ModelPicker from './ModelPicker/index'
 import { selectProjectById } from '@/redux/projectSlice'
@@ -74,6 +78,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   const hasAttachedImages = attachedImages.length > 0
   const hasMessageContent =
     conversationInput.trim().length > 0 || hasAttachedImages
+  const attachmentsUploading = useSelector(selectAttachmentsUploading)
+  const canSend = hasMessageContent && !attachmentsUploading
   const { stopGeneration } = useSocket()
   const streamingMessageId = useSelector((state: RootState) => {
     const messages = state.conversation.activeConversationMessages || []
@@ -247,8 +253,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   }
 
   const handleSendMessage = () => {
-    if (disabled || !activeConversation || !hasMessageContent || !isJoined)
-      return
+    if (disabled || !activeConversation || !canSend || !isJoined) return
 
     if (!hasModelChoice) {
       setShowModelWarning(true)
@@ -283,6 +288,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     dispatch(updateConversationInput(''))
     dispatch(clearDraftForConversation(activeConversation.conversationId))
     dispatch(clearAttachedImages())
+    dispatch(clearChatAttachments())
     if (editMessageId && onCancelEdit) {
       onCancelEdit()
     }
@@ -320,22 +326,9 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
         event.preventDefault()
         const file = item.getAsFile()
         if (file) {
-          const reader = new FileReader()
-          reader.onload = (e) => {
-            const preview = e.target?.result as string
-            const id = `${Date.now()}-${Math.random()}`
-            // Only store serializable data in Redux (no File object)
-            dispatch(
-              addAttachedImage({
-                id,
-                preview,
-                name: file.name || 'pasted-image.png',
-                size: file.size,
-                type: file.type,
-              })
-            )
-          }
-          reader.readAsDataURL(file)
+          readAttachedImage(file, file.name || 'pasted-image.png')
+            .then((image) => dispatch(addAttachedImage(image)))
+            .catch(() => toast.error("Couldn't read the pasted image."))
         }
       }
     }
@@ -406,6 +399,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
           }
         />
         <ImagePreview />
+        <ChatAttachmentTray />
         <div className='relative flex w-full items-center rounded-md px-4'>
           <textarea
             ref={textareaRef}
@@ -457,17 +451,19 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             {(!streamingMessageId || disabled || hasMessageContent) && (
               <button
                 type='button'
-                disabled={disabled || !hasMessageContent || !isJoined}
+                disabled={disabled || !canSend || !isJoined}
                 title={
                   !isJoined
                     ? 'Connecting to the chat…'
-                    : willQueue
-                      ? 'Add to queue'
-                      : undefined
+                    : attachmentsUploading
+                      ? 'Waiting for files to upload…'
+                      : willQueue
+                        ? 'Add to queue'
+                        : undefined
                 }
                 className={clsx(
                   'flex h-8 w-8 items-center justify-center rounded-full transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none',
-                  disabled || !hasMessageContent || !isJoined
+                  disabled || !canSend || !isJoined
                     ? 'cursor-not-allowed bg-muted text-muted-foreground'
                     : 'cursor-pointer bg-secondary text-secondary-foreground hover:bg-secondary/80'
                 )}

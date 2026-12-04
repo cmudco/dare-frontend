@@ -667,6 +667,22 @@ export interface AttachedImage {
   type: string
 }
 
+export interface AttachChatFilesResponse {
+  files: MyFile[]
+  /** The chat's full-text files as saved, the newly attached ones included. */
+  selectedFileIds: number[]
+}
+
+/** A document dropped into the composer, shown until the message is sent. */
+export interface ChatAttachment {
+  key: string
+  /** The upload this document arrived in. */
+  requestId: string
+  name: string
+  /** Null while the upload is still in flight. */
+  fileId: number | null
+}
+
 export interface ImageGenerationSettings {
   size: ImageSizeType
   quality: ImageQualityType
@@ -728,6 +744,7 @@ export interface ConversationState {
   conversationDrafts: ConversationDraft[]
   autoSaveEnabled: boolean
   attachedImages: AttachedImage[]
+  chatAttachments: ChatAttachment[]
   webSearchEnabled: boolean
   webFetchEnabled: boolean
   codeSandboxEnabled: boolean

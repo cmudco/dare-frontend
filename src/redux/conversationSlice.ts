@@ -25,6 +25,8 @@ import {
   fetchConversationMessages,
   applyAgentToConversation,
   switchChatSourceMode,
+  attachChatFiles,
+  detachChatFile,
 } from './asyncThunks/conversation'
 import {
   deleteProject,
@@ -77,6 +79,7 @@ import {
 import { userLogin, userLogout } from './asyncThunks/user'
 import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
+import { FileStatus } from '@/utils/constants/file'
 
 const isTextMode = (state: ConversationState) =>
   !state.imageGenerationEnabled && !state.audioTranscriptionEnabled
@@ -100,6 +103,7 @@ function setActiveConversation(
   // Later saves echo the chat back; only a switch may replace local picks.
   if (left?.conversationId !== conversation?.conversationId) {
     state.selectedGraphIds = conversation?.selectedGraphIds ?? []
+    state.chatAttachments = []
   }
   if (conversation) {
     // Update toggle states from conversation
@@ -188,8 +192,12 @@ const moveFilesToSourceMode = (
   const embeddings = state.selectedEmbeddings.filter(
     (file) => !ids.has(file.id)
   )
-  if (mode === ProjectSourceMode.FULL) files.push(...moving.values())
-  else embeddings.push(...moving.values())
+  moving.forEach((file) => {
+    // A file with no search index can only be read in full.
+    const full =
+      mode === ProjectSourceMode.FULL || file.status === FileStatus.STORED
+    ;(full ? files : embeddings).push(file)
+  })
   state.selectedFiles = files
   state.selectedEmbeddings = embeddings
 }
@@ -600,6 +608,9 @@ const conversationSlice = createSlice({
     clearAttachedImages(state) {
       state.attachedImages = []
     },
+    clearChatAttachments(state) {
+      state.chatAttachments = []
+    },
     setHistorySidebarCollapsed(state, action: PayloadAction<boolean>) {
       state.historySidebarCollapsed = action.payload
     },
@@ -958,6 +969,53 @@ const conversationSlice = createSlice({
           mode === ProjectSourceMode.FULL
             ? ProjectSourceMode.SEARCH
             : ProjectSourceMode.FULL
+        )
+      })
+      .addCase(attachChatFiles.pending, (state, action) => {
+        const { requestId, arg } = action.meta
+        state.chatAttachments.push(
+          ...arg.files.map((file, index) => ({
+            key: `${requestId}-${index}`,
+            requestId,
+            name: file.name,
+            fileId: null,
+          }))
+        )
+      })
+      .addCase(attachChatFiles.fulfilled, (state, action) => {
+        const { requestId, arg } = action.meta
+        // A reply for a chat the user has since left belongs to that chat.
+        if (state.activeConversation?.conversationId !== arg.conversationId) {
+          return
+        }
+        const { files, selectedFileIds } = action.payload
+        state.activeConversation.selectedFileIds = selectedFileIds
+        state.chatAttachments
+          .filter((item) => item.requestId === requestId)
+          .forEach((item, index) => {
+            item.fileId = files[index].id
+          })
+        const known = new Set(state.selectedFiles.map((file) => file.id))
+        state.selectedFiles.push(...files.filter((file) => !known.has(file.id)))
+      })
+      .addCase(attachChatFiles.rejected, (state, action) => {
+        state.chatAttachments = state.chatAttachments.filter(
+          (item) => item.requestId !== action.meta.requestId
+        )
+      })
+      .addCase(detachChatFile.fulfilled, (state, action) => {
+        const fileId = action.meta.arg
+        if (
+          state.activeConversation?.conversationId ===
+          action.payload.conversationId
+        ) {
+          state.activeConversation = action.payload
+        }
+        state.selectedFiles = state.selectedFiles.filter(
+          (file) => file.id !== fileId
+        )
+        state.chatAttachments = state.chatAttachments.filter(
+          (item) => item.fileId !== fileId
         )
       })
       .addCase(updateConversationSelectedIds.pending, (state) => {
@@ -1558,6 +1616,7 @@ export const {
   addAttachedImage,
   removeAttachedImage,
   clearAttachedImages,
+  clearChatAttachments,
   setHistorySidebarCollapsed,
   setImageGenerating,
   updateSelectedMcpServers,
@@ -1597,5 +1656,9 @@ export const selectChatTokenTotals = createSelector(
   (replies) =>
     replies.map(tokenTotals).reduce(addTokenTotals, EMPTY_TOKEN_TOTALS)
 )
+
+/** A dropped document still uploading; sending now would leave it out. */
+export const selectAttachmentsUploading = (state: RootState) =>
+  state.conversation.chatAttachments.some((item) => item.fileId === null)
 
 export default conversationSlice.reducer

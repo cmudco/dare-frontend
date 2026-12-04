@@ -15,7 +15,7 @@ import {
   fetchConversationMessages,
 } from '@/redux/asyncThunks/conversation'
 import { useSocketSubscription } from '@/hooks/useSocketSubscription'
-import { useImageDragAndDrop } from '../../hooks/useImageDragAndDrop'
+import { useChatFileDrop } from '../../hooks/useChatFileDrop'
 import { FEEDBACK_AUTO_TRIGGER_CONFIG } from '@/config/feedback'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { Conversation, isSenderMessage } from '@/redux/types/conversation'
@@ -25,7 +25,7 @@ import ForkConfirmDialog from '../shared/ForkConfirmDialog'
 import NewConversation from './NewConversation'
 import EmptyConversation from './EmptyConversation'
 import SendRefusalAlert from './SendRefusalAlert'
-import ImageDropOverlay from './ImageDropOverlay'
+import FileDropOverlay from './FileDropOverlay'
 import MessageList from './MessageList'
 import { ArtifactSidecar } from '../Artifacts'
 import { useConversationFiles } from '@/hooks/useConversationFiles'
@@ -129,7 +129,7 @@ const ActiveConversation: React.FC = () => {
     handleDragLeave,
     handleDragOver,
     handleDrop,
-  } = useImageDragAndDrop()
+  } = useChatFileDrop()
 
   // Socket subscription
   useSocketSubscription(activeConversation?.conversationId)
@@ -329,7 +329,7 @@ const ActiveConversation: React.FC = () => {
           onDragOver={handleDragOver}
           onDrop={handleDrop}
         >
-          <ImageDropOverlay isVisible={isDragging} />
+          <FileDropOverlay isVisible={isDragging} />
           <div className='flex min-h-0 min-w-0 flex-1 flex-col justify-between'>
             <ProjectContextBar />
             {!activeConversation && <NewConversation />}

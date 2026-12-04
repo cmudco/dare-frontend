@@ -29,6 +29,7 @@ import {
   restoreDeletedFiles,
 } from './asyncThunks/file'
 import { removeTag } from './asyncThunks/tag'
+import { attachChatFiles } from './asyncThunks/conversation'
 import { initialState } from './initialState/files'
 import { needsAttention } from '@/utils/files'
 import type { RootState } from './store'
@@ -236,6 +237,9 @@ const fileSlice = createSlice({
             jobId: file.jobId,
           }
         })
+      })
+      .addCase(attachChatFiles.fulfilled, (state, action) => {
+        state.files.push(...action.payload.files)
       })
       .addCase(uploadNewFile.rejected, (state, action) => {
         state.loading = false
