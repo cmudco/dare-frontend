@@ -12,6 +12,7 @@ interface InputField {
   name: string
   label: string
   type: string
+  autoComplete?: string
 }
 
 interface AuthCardProps<T extends FormikValues> {
@@ -98,6 +99,7 @@ const AuthCard = <T extends FormikValues>({
                   name={input.name}
                   label={input.label}
                   type={input.type}
+                  autoComplete={input.autoComplete}
                   value={values[input.name] || ''}
                   onChange={handleChange}
                   onBlur={handleBlur}

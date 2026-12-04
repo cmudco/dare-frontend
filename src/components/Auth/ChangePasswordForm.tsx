@@ -73,6 +73,7 @@ export const ChangePasswordForm: React.FC = () => {
               }`}
               id='currentPassword'
               type='password'
+              autoComplete='current-password'
               placeholder='Enter your current password'
               {...passwordFormik.getFieldProps('currentPassword')}
             />
@@ -97,6 +98,7 @@ export const ChangePasswordForm: React.FC = () => {
               }`}
               id='newPassword'
               type='password'
+              autoComplete='new-password'
               placeholder='Enter your new password'
               {...passwordFormik.getFieldProps('newPassword')}
             />
@@ -121,6 +123,7 @@ export const ChangePasswordForm: React.FC = () => {
               }`}
               id='confirmPassword'
               type='password'
+              autoComplete='new-password'
               placeholder='Confirm your new password'
               {...passwordFormik.getFieldProps('confirmPassword')}
             />

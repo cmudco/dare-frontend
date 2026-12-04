@@ -130,8 +130,18 @@ const LoginScreen: React.FC = () => {
   }
 
   const inputs = [
-    { name: 'email', label: 'Email', type: 'email' },
-    { name: 'password', label: 'Password', type: 'password' },
+    {
+      name: 'email',
+      label: 'Email',
+      type: 'email',
+      autoComplete: 'username',
+    },
+    {
+      name: 'password',
+      label: 'Password',
+      type: 'password',
+      autoComplete: 'current-password',
+    },
   ]
 
   return (
