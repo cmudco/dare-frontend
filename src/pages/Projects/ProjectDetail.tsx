@@ -65,6 +65,7 @@ import { selectProjectById, selectProjectChats } from '@/redux/projectSlice'
 import type { Conversation } from '@/redux/types/conversation'
 import type { ProjectUpdate } from '@/redux/types/project'
 import { toast } from '@/utils/toast'
+import { useProjectSharing } from '@/hooks/useProjectSharing'
 
 enum ProjectTab {
   CHATS = 'chats',
@@ -111,6 +112,7 @@ const ProjectDetail = () => {
   const [chatSort, setChatSort] = useState(ChatSort.NEWEST)
   const [uploading, setUploading] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const { share, copy } = useProjectSharing()
   const [settingsSection, setSettingsSection] =
     useState<ProjectSettingsSection>()
   const openSettings = (section?: ProjectSettingsSection) => {
@@ -325,6 +327,14 @@ const ProjectDetail = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setWorkflowsOpen(true)}>
                     Pin workflows
+                  </DropdownMenuItem>
+                  {!project.isForked && (
+                    <DropdownMenuItem onSelect={() => share(project)}>
+                      Share
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={() => copy(project.id)}>
+                    Duplicate
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

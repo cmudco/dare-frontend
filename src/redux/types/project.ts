@@ -26,6 +26,8 @@ export interface Project {
   folderIds: number[]
   libraryIds: number[]
   workflowIds: number[]
+  /** Copied from a project someone shared; such copies cannot be shared again. */
+  isForked: boolean
   conversationCount: number
   lastActivityAt: string
   createdAt: string

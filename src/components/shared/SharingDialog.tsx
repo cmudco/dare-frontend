@@ -35,6 +35,7 @@ import {
   revokeShare,
   toggleEntityVisibility,
 } from '@/redux/asyncThunks/sharing'
+import { ShareableEntityType } from '@/redux/types/sharing'
 import { toast } from '@/utils/toast'
 
 const SharingDialog: React.FC = () => {
@@ -196,6 +197,7 @@ const SharingDialog: React.FC = () => {
   if (!entity) return null
 
   const entityLabel = entity.type.charAt(0).toUpperCase() + entity.type.slice(1)
+  const isProject = entity.type === ShareableEntityType.Project
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -206,38 +208,42 @@ const SharingDialog: React.FC = () => {
             Access for {entity.title || 'Untitled'}
           </DialogTitle>
           <DialogDescription>
-            Manage who can view and edit this {entity.type}.
+            {isProject
+              ? 'People you share with can make their own copy. Changes made afterwards stay separate.'
+              : `Manage who can view and edit this ${entity.type}.`}
           </DialogDescription>
         </DialogHeader>
 
         <div className='space-y-4 py-4'>
           {/* ── Tier 1: General Access ── */}
-          <div className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'>
-            <div className='flex items-center gap-3'>
-              <div className='rounded-full bg-background p-2'>
-                {entity.isPublished ? (
-                  <Globe className='h-5 w-5 text-blue-500' />
-                ) : (
-                  <Lock className='h-5 w-5 text-muted-foreground' />
-                )}
+          {!isProject && (
+            <div className='flex items-center justify-between rounded-lg border border-border bg-muted/30 p-4'>
+              <div className='flex items-center gap-3'>
+                <div className='rounded-full bg-background p-2'>
+                  {entity.isPublished ? (
+                    <Globe className='h-5 w-5 text-blue-500' />
+                  ) : (
+                    <Lock className='h-5 w-5 text-muted-foreground' />
+                  )}
+                </div>
+                <div>
+                  <p className='text-sm font-semibold'>General Access</p>
+                  <p className='text-xs text-muted-foreground'>
+                    {entity.isPublished
+                      ? 'Anyone in the library can find and use this.'
+                      : 'Only you and invited collaborators can access.'}
+                  </p>
+                </div>
               </div>
-              <div>
-                <p className='text-sm font-semibold'>General Access</p>
-                <p className='text-xs text-muted-foreground'>
-                  {entity.isPublished
-                    ? 'Anyone in the library can find and use this.'
-                    : 'Only you and invited collaborators can access.'}
-                </p>
-              </div>
+              {entity.canPublish !== false && (
+                <Switch
+                  checked={entity.isPublished}
+                  onCheckedChange={handleToggleVisibility}
+                  disabled={loading}
+                />
+              )}
             </div>
-            {entity.canPublish !== false && (
-              <Switch
-                checked={entity.isPublished}
-                onCheckedChange={handleToggleVisibility}
-                disabled={loading}
-              />
-            )}
-          </div>
+          )}
 
           {/* ── Tier 2: Access Code Group ── */}
           <div className='rounded-lg border border-border bg-muted/30'>
@@ -305,7 +311,7 @@ const SharingDialog: React.FC = () => {
 
             {/* Expandable member list */}
             {hasGroup && groupExpanded && (
-              <div className='border-t border-border px-4 pb-3 pt-2'>
+              <div className='border-t border-border px-4 pt-2 pb-3'>
                 <p className='mb-2 text-xs font-medium text-muted-foreground'>
                   Group Members
                 </p>
@@ -346,7 +352,7 @@ const SharingDialog: React.FC = () => {
           <div className='flex border-b border-border'>
             <button
               onClick={() => setActiveTab('share')}
-              className={`pb-2 pr-4 text-sm font-medium transition-colors ${
+              className={`pr-4 pb-2 text-sm font-medium transition-colors ${
                 activeTab === 'share'
                   ? 'border-b-2 border-primary text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
@@ -401,9 +407,11 @@ const SharingDialog: React.FC = () => {
                     className='min-w-[180px] flex-1 border-0 p-0 shadow-none focus-visible:ring-0'
                   />
                 </div>
-                <p className='mt-1 text-xs text-muted-foreground'>
-                  Individual access grants permission even if not published.
-                </p>
+                {!isProject && (
+                  <p className='mt-1 text-xs text-muted-foreground'>
+                    Individual access grants permission even if not published.
+                  </p>
+                )}
               </div>
 
               {/* Optional message */}

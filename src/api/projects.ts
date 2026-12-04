@@ -28,6 +28,12 @@ export const updateProjectAPI = async (
     data: update,
   })
 
+export const cloneProjectAPI = async (projectId: number): Promise<Project> =>
+  baseRequest<Project>({
+    url: `api/projects/${projectId}/clone/`,
+    method: METHOD.POST,
+  })
+
 export const getSourceSizeAPI = async (
   request: SourceSizeRequest
 ): Promise<SourceSize> =>
