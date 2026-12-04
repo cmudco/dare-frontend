@@ -20,6 +20,7 @@ import {
   DatabaseZap,
   Download,
   ExternalLink,
+  FileText,
 } from 'lucide-react'
 import clsx from 'clsx'
 import { resolveMediaUrl } from '@/utils/files'
@@ -265,6 +266,10 @@ const Message: React.FC<MessageProps> = ({
         onShowCode={card.onShowCode}
       />
     ) : null
+
+  const generatedDocuments = (message.files ?? []).filter(
+    (file) => file.isGenerated && !file.isMedia
+  )
 
   const downloadFile = async (file: { id: number; name: string }) => {
     const { blob } = await fetchFileBlobAPI(file.id)
@@ -524,6 +529,27 @@ const Message: React.FC<MessageProps> = ({
 
                 return null
               })()}
+
+              {/* Sandbox files that are not charts: Markdown, CSV, Excel, PDF. */}
+              {generatedDocuments.length > 0 && (
+                <div className='not-prose mt-4 flex flex-wrap gap-2'>
+                  {generatedDocuments.map((file) => (
+                    <button
+                      key={file.id}
+                      type='button'
+                      onClick={() => downloadFile(file)}
+                      aria-label={`Download ${file.name}`}
+                      className='flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm hover:bg-accent'
+                    >
+                      <FileText className='h-4 w-4 text-muted-foreground' />
+                      <span className='max-w-[16rem] truncate'>
+                        {file.name}
+                      </span>
+                      <Download className='h-3.5 w-3.5 text-muted-foreground' />
+                    </button>
+                  ))}
+                </div>
+              )}
 
               {/* One card per artifact; singular artifactId remains a legacy fallback. */}
               {enableArtifacts &&
