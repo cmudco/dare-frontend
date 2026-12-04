@@ -134,8 +134,8 @@ export const selectRunningAssessment = (state: RootState) =>
   state.assessment.running
 export const selectIsAssessmentLocked = (state: RootState) =>
   state.assessment.running !== null
-export const selectNextAssessment = (state: RootState) =>
-  state.assessment.upcoming[0] ?? null
+export const selectUpcomingAssessments = (state: RootState) =>
+  state.assessment.upcoming
 export const selectAssessmentsLoaded = (state: RootState) =>
   state.assessment.loaded
 export const selectClockOffsetMs = (state: RootState) =>

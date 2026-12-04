@@ -12,7 +12,7 @@ import { Logo } from '@/components/Logo'
 import { ReleaseHistoryDialog } from '@/components/ReleaseNotes/ReleaseHistoryDialog'
 import { fetchReleaseNoteHistory } from '@/redux/asyncThunks/releaseNotes'
 import { JoinAssessmentDialog } from '@/components/Assessment/JoinAssessmentDialog'
-import UpcomingAssessmentChip from '@/components/Assessment/UpcomingAssessmentChip'
+import UpcomingAssessments from '@/components/Assessment/UpcomingAssessments'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 
 import {
@@ -54,7 +54,7 @@ const Header: React.FC = () => {
       </div>
 
       <div className='mr-1 flex shrink-0 items-center gap-1 sm:mr-3 sm:gap-4'>
-        <UpcomingAssessmentChip />
+        <UpcomingAssessments />
 
         <WalletPopover />
 
