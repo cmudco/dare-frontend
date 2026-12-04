@@ -1,10 +1,11 @@
 import { useFormikContext } from 'formik'
+import PromptContent from '@/components/PromptManager/PromptContent'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { useAppSelector } from '@/redux/hooks'
 import type { Prompt } from '@/redux/types/prompt'
-import { cn } from '@/lib/utils'
+import { htmlToPlainText, isHtmlContent } from '@/utils/contentUtils'
 import { MASTER_PROMPT_MAX, type AssessmentFormValues } from './assessmentForm'
 import SavedPromptPicker from './SavedPromptPicker'
 
@@ -20,7 +21,7 @@ interface AssessmentPromptFieldProps {
 const AssessmentPromptField = ({
   storedPromptTitle,
 }: AssessmentPromptFieldProps) => {
-  const { values, setValues, setFieldValue, getFieldProps } =
+  const { values, setValues, getFieldProps } =
     useFormikContext<AssessmentFormValues>()
   const usesSavedPrompt = values.savedPrompt !== null
   // A prompt just picked is named by the owner's list; one saved earlier, and
@@ -37,6 +38,16 @@ const AssessmentPromptField = ({
       ...values,
       savedPrompt: prompt.id,
       masterPrompt: prompt.content,
+    })
+
+  // Older saved prompts are stored as HTML; the text box takes their words.
+  const writeOwnPrompt = () =>
+    setValues({
+      ...values,
+      savedPrompt: null,
+      masterPrompt: isHtmlContent(values.masterPrompt)
+        ? htmlToPlainText(values.masterPrompt)
+        : values.masterPrompt,
     })
 
   return (
@@ -64,24 +75,26 @@ const AssessmentPromptField = ({
             variant='outline'
             size='sm'
             className='h-8 shrink-0'
-            onClick={() => setFieldValue('savedPrompt', null)}
+            onClick={writeOwnPrompt}
           >
             Write my own
           </Button>
         </div>
       )}
-      <Textarea
-        id='assessmentMasterPrompt'
-        rows={6}
-        maxLength={MASTER_PROMPT_MAX}
-        readOnly={usesSavedPrompt}
-        placeholder='You are a tutor for this exam. Guide the student with questions and never write the answer for them.'
-        className={cn(
-          'mt-2',
-          usesSavedPrompt && 'bg-muted text-muted-foreground'
-        )}
-        {...getFieldProps('masterPrompt')}
-      />
+      {usesSavedPrompt ? (
+        <div className='mt-2 max-h-64 overflow-y-auto rounded-md border border-border bg-muted p-3'>
+          <PromptContent content={values.masterPrompt} />
+        </div>
+      ) : (
+        <Textarea
+          id='assessmentMasterPrompt'
+          rows={6}
+          maxLength={MASTER_PROMPT_MAX}
+          placeholder='You are a tutor for this exam. Guide the student with questions and never write the answer for them.'
+          className='mt-2'
+          {...getFieldProps('masterPrompt')}
+        />
+      )}
     </div>
   )
 }
