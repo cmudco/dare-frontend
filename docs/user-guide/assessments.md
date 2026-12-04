@@ -13,7 +13,7 @@ An assessment is a timed session an instructor runs on DARE. For its length your
 ### Take an assessment
 
 1. If your instructor gave you a code, open the account menu in the header and choose **Enter assessment code**. Members of the instructor's group are included without a code.
-2. Before the start, the header shows when the assessment begins. Nothing is locked yet.
+2. Before the start, the header shows when your next assessment begins. Click it to see every assessment you are due to sit, with its times and instructor. Nothing is locked yet.
 3. At the start a bar appears across the top with the assessment's name and a countdown. The **Assessment rules** panel opens beside the chat and lists what you can use and what your instructor wrote for you.
 4. Close the panel with **×** to see your chats. Open it again with **Rules** in the top bar.
 5. Create as many chats as you need. Each one belongs to the assessment.
