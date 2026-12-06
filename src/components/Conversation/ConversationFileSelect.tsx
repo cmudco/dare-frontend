@@ -1,4 +1,3 @@
-import { DOCUMENT_PARSER_LABELS } from '@/utils/constants/file'
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
@@ -9,7 +8,6 @@ import {
   Settings,
   Folder,
   Image,
-  Users,
   Library,
 } from 'lucide-react'
 import type { RootState, AppDispatch } from '@/redux/store'
@@ -60,125 +58,16 @@ import GraphSourceList from './GraphSourceList'
 import SourceCheck from './SourceCheck'
 import ModelContextSettings from './ModelContextSettings'
 import { FileStatus } from '@/utils/constants/file'
-import { getStatusDisplay } from '@/utils/constants/files'
 import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
-import { Link } from 'react-router-dom'
 import { supportsCodeSandbox } from '@/utils/modelConfigUtils'
 import { isSpreadsheetFile } from '@/utils/spreadsheet/protocol'
 import { isReadableInFull } from '@/utils/files'
 import { useSourceSize } from '@/hooks/useSourceSize'
 import { formatTokenCount } from '../Projects/projectSources'
-
-// Tables are searched by a summary card, so their parser is not the story.
-const sourceLabel = (
-  name: string,
-  parserName: keyof typeof DOCUMENT_PARSER_LABELS
-): string =>
-  isSpreadsheetFile(name) ? 'Table' : DOCUMENT_PARSER_LABELS[parserName]
+import PickerFileRow from './SourcePicker/PickerFileRow'
+import { byReadiness } from './SourcePicker/pickerUtils'
 
 const NO_FOLDERS: number[] = []
-
-// New uploads sort last alphabetically; pin them on top so they are seen.
-const byReadiness = (files: MyFile[]): MyFile[] => [
-  ...files.filter((file) => file.status !== FileStatus.PROCESSED),
-  ...files.filter((file) => file.status === FileStatus.PROCESSED),
-]
-
-// Why a file can't be picked yet, and where the user fixes it.
-const unreadyNote = (file: MyFile): string | null => {
-  if (file.status === FileStatus.FAILED) {
-    return file.errorMessage?.trim() || "This file couldn't be processed."
-  }
-  if (file.status === FileStatus.NEEDS_OCR) {
-    return (
-      file.errorMessage?.trim() ||
-      'Scanned pages with no text to search. Run OCR to use it.'
-    )
-  }
-  if (file.status === FileStatus.STORED) {
-    return 'Not indexed yet, so it can only be read in full.'
-  }
-  return null
-}
-
-type PickerFileRowProps = {
-  file: MyFile
-  /** Whether this tab can use the file: searching needs an index. */
-  ready: boolean
-  checked: boolean
-  highlight?: boolean
-  icon: React.ReactNode
-  shared: boolean
-  extra?: React.ReactNode
-  onToggle: (file: MyFile) => void
-}
-
-const PickerFileRow: React.FC<PickerFileRowProps> = ({
-  file,
-  ready,
-  checked,
-  highlight = false,
-  icon,
-  shared,
-  extra,
-  onToggle,
-}) => {
-  // A ticked file that later failed must still be untickable.
-  const clickable = ready || checked
-  const note = ready ? null : unreadyNote(file)
-  const stored = file.status === FileStatus.STORED
-  return (
-    <div
-      onClick={() => clickable && onToggle(file)}
-      aria-disabled={!clickable}
-      className={`flex items-center rounded-md p-2 ${
-        clickable
-          ? 'cursor-pointer hover:bg-accent hover:text-accent-foreground'
-          : 'cursor-not-allowed'
-      }`}
-    >
-      <span
-        className={`flex shrink-0 items-center ${ready ? '' : 'opacity-50'}`}
-      >
-        <SourceCheck checked={checked} />
-        {icon}
-      </span>
-      <div className='min-w-0 flex-1'>
-        <span
-          className={`text-sm ${!ready ? 'text-muted-foreground' : highlight ? 'text-primary' : 'text-foreground'}`}
-        >
-          {file.name}
-          {ready && file.parserName && (
-            <span className='ml-2 rounded bg-muted px-1.5 py-0.5 text-xs text-muted-foreground'>
-              {sourceLabel(file.name ?? '', file.parserName)}
-            </span>
-          )}
-        </span>
-        {note && (
-          <p className='mt-0.5 line-clamp-2 text-xs text-muted-foreground'>
-            {note}{' '}
-            <Link
-              to={stored ? '/files' : '/files?in=attention'}
-              onClick={(event) => event.stopPropagation()}
-              className='text-primary underline-offset-2 hover:underline'
-            >
-              {stored ? 'Index in Sources' : 'Fix in Sources'}
-            </Link>
-          </p>
-        )}
-      </div>
-      {extra}
-      {!ready && (
-        <span className='ml-2 shrink-0'>
-          {getStatusDisplay(file.status, undefined, file.processingStage)}
-        </span>
-      )}
-      {shared && (
-        <Users className='ml-2 h-3.5 w-3.5 text-amber-600 dark:text-amber-400' />
-      )}
-    </div>
-  )
-}
 
 type SourceTab =
   | 'files'
