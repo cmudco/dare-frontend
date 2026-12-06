@@ -31,3 +31,12 @@ export const unreadyNote = (file: MyFile): string | null => {
   }
   return null
 }
+
+// Ticking a picked source unpicks it; ticking a new one adds it.
+export const toggleById = <T extends { id: number }>(
+  items: T[],
+  item: T
+): T[] =>
+  items.some((entry) => entry.id === item.id)
+    ? items.filter((entry) => entry.id !== item.id)
+    : [...items, item]

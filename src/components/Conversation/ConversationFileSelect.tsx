@@ -1,6 +1,7 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
+import type { UnknownAction } from '@reduxjs/toolkit'
 import {
   FileIcon,
   Search,
@@ -65,7 +66,7 @@ import { isReadableInFull } from '@/utils/files'
 import { useSourceSize } from '@/hooks/useSourceSize'
 import { formatTokenCount } from '../Projects/projectSources'
 import PickerFileRow from './SourcePicker/PickerFileRow'
-import { byReadiness } from './SourcePicker/pickerUtils'
+import { byReadiness, toggleById } from './SourcePicker/pickerUtils'
 
 const NO_FOLDERS: number[] = []
 
@@ -305,59 +306,34 @@ const ConversationFileSelect: React.FC = () => {
     )
   }, [addedLibraries, searchQuery, scope, selectedLibraries])
 
-  const handleToggleFile = (file: MyFile) => {
-    const newSelectedFiles = selectedFiles.some((f) => f.id === file.id)
-      ? selectedFiles.filter((f) => f.id !== file.id)
-      : [...selectedFiles, file]
+  const updateSelection = (action: UnknownAction) => {
     setSelectionDirty(true)
-    dispatch(updateSelectedFiles(newSelectedFiles))
+    dispatch(action)
   }
 
-  const handleToggleEmbedding = (file: MyFile) => {
-    const newSelectedEmbeddings = selectedEmbeddings.some(
-      (f) => f.id === file.id
+  const handleToggleFile = (file: MyFile) =>
+    updateSelection(updateSelectedFiles(toggleById(selectedFiles, file)))
+
+  const handleToggleEmbedding = (file: MyFile) =>
+    updateSelection(
+      updateSelectedEmbeddings(toggleById(selectedEmbeddings, file))
     )
-      ? selectedEmbeddings.filter((f) => f.id !== file.id)
-      : [...selectedEmbeddings, file]
-    setSelectionDirty(true)
-    dispatch(updateSelectedEmbeddings(newSelectedEmbeddings))
-  }
 
-  const handleToggleMedia = (file: MyFile) => {
-    const newSelectedMediaFiles = selectedMediaFiles.some(
-      (f) => f.id === file.id
+  const handleToggleMedia = (file: MyFile) =>
+    updateSelection(
+      updateSelectedMediaFiles(toggleById(selectedMediaFiles, file))
     )
-      ? selectedMediaFiles.filter((f) => f.id !== file.id)
-      : [...selectedMediaFiles, file]
-    setSelectionDirty(true)
-    dispatch(updateSelectedMediaFiles(newSelectedMediaFiles))
-  }
 
-  const handleToggleTag = (tag: Tag) => {
-    const newSelectedTags = selectedTags.some((t) => t.id === tag.id)
-      ? selectedTags.filter((t) => t.id !== tag.id)
-      : [...selectedTags, tag]
-    setSelectionDirty(true)
-    dispatch(updateSelectedTags(newSelectedTags))
-  }
+  const handleToggleTag = (tag: Tag) =>
+    updateSelection(updateSelectedTags(toggleById(selectedTags, tag)))
 
-  const handleToggleFolder = (folder: MyFolder) => {
-    const newSelectedFolders = selectedFolders.some((f) => f.id === folder.id)
-      ? selectedFolders.filter((f) => f.id !== folder.id)
-      : [...selectedFolders, folder]
-    setSelectionDirty(true)
-    dispatch(updateSelectedFolders(newSelectedFolders))
-  }
+  const handleToggleFolder = (folder: MyFolder) =>
+    updateSelection(updateSelectedFolders(toggleById(selectedFolders, folder)))
 
-  const handleToggleLibrary = (library: SharedLibrary) => {
-    const newSelectedLibraries = selectedLibraries.some(
-      (l) => l.id === library.id
+  const handleToggleLibrary = (library: SharedLibrary) =>
+    updateSelection(
+      updateSelectedLibraries(toggleById(selectedLibraries, library))
     )
-      ? selectedLibraries.filter((l) => l.id !== library.id)
-      : [...selectedLibraries, library]
-    setSelectionDirty(true)
-    dispatch(updateSelectedLibraries(newSelectedLibraries))
-  }
 
   // A graph is a set of documents, so picking one ticks its embeddings.
   const graphFiles = useCallback(
@@ -489,14 +465,13 @@ const ConversationFileSelect: React.FC = () => {
   ].filter((note): note is { key: string; text: string } => Boolean(note.text))
 
   const clearSelections = () => {
-    setSelectionDirty(true)
-    dispatch(updateSelectedFiles([]))
-    dispatch(updateSelectedEmbeddings([]))
-    dispatch(updateSelectedMediaFiles([]))
-    dispatch(updateSelectedTags([]))
-    dispatch(updateSelectedFolders([]))
-    dispatch(updateSelectedLibraries([]))
-    dispatch(updateSelectedGraphIds([]))
+    updateSelection(updateSelectedFiles([]))
+    updateSelection(updateSelectedEmbeddings([]))
+    updateSelection(updateSelectedMediaFiles([]))
+    updateSelection(updateSelectedTags([]))
+    updateSelection(updateSelectedFolders([]))
+    updateSelection(updateSelectedLibraries([]))
+    updateSelection(updateSelectedGraphIds([]))
   }
 
   return (
