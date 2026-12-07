@@ -1,7 +1,6 @@
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import type { UnknownAction } from '@reduxjs/toolkit'
 import {
   FileIcon,
   Search,
@@ -12,34 +11,13 @@ import {
   Library,
 } from 'lucide-react'
 import type { RootState, AppDispatch } from '@/redux/store'
-import {
-  updateSelectedFiles,
-  updateSelectedEmbeddings,
-  updateSelectedMediaFiles,
-  updateSelectedTags,
-  updateSelectedFolders,
-  updateSelectedLibraries,
-  updateSelectedGraphIds,
-  updateRagMode,
-  setSourcePickerOpen,
-} from '@/redux/conversationSlice'
+import { setSourcePickerOpen } from '@/redux/conversationSlice'
+import type { MyFile } from '@/redux/types/files'
 import {
   selectAddedLibraries,
   selectLibrariesLoaded,
 } from '@/redux/librarySlice'
 import { getSharedLibraries } from '@/redux/asyncThunks/library'
-import {
-  updateConversation,
-  updateConversationSelectedIds,
-} from '@/redux/asyncThunks/conversation'
-import { listGraphsAPI } from '@/api/knowledgeGraph'
-import type { KnowledgeGraphSummary } from '@/redux/types/knowledgeGraph'
-import { RagMode } from '@/utils/constants/conversation'
-import { toast } from '@/utils/toast'
-import type { MyFile, MyFolder } from '@/redux/types/files'
-import type { Tag } from '@/redux/types/tags'
-import type { SharedLibrary } from '@/redux/types/library'
-import { useDebounce } from '@/utils/debounce'
 import { useOwnerFiles } from '@/hooks/useOwnerFiles'
 import { getConversationFileOwnerId } from '@/hooks/useConversationFiles'
 import { selectProjectById } from '@/redux/projectSlice'
@@ -67,8 +45,9 @@ import { formatTokenCount } from '../Projects/projectSources'
 import PickerFileRow from './SourcePicker/PickerFileRow'
 import SourceGroupRow from './SourcePicker/SourceGroupRow'
 import SourceList from './SourcePicker/SourceList'
-import { toggleById } from './SourcePicker/pickerUtils'
 import useFilteredSources from './SourcePicker/useFilteredSources'
+import useGraphSelection from './SourcePicker/useGraphSelection'
+import useSourceSelection from './SourcePicker/useSourceSelection'
 import type { ProjectScope } from './SourcePicker/useFilteredSources'
 
 const NO_FOLDERS: number[] = []
@@ -87,12 +66,6 @@ const ConversationFileSelect: React.FC = () => {
   const files = useSelector((state: RootState) => state.files.files)
   const folders = useSelector((state: RootState) => state.files.folders)
   const tags = useSelector((state: RootState) => state.tags?.tags || [])
-  const selectedFiles = useSelector(
-    (state: RootState) => state.conversation.selectedFiles
-  )
-  const selectedEmbeddings = useSelector(
-    (state: RootState) => state.conversation.selectedEmbeddings
-  )
   const sandboxOn = useSelector(
     (state: RootState) =>
       state.conversation.activeConversation?.codeSandboxEnabled ??
@@ -108,21 +81,6 @@ const ConversationFileSelect: React.FC = () => {
   )
   const selectedModel = useSelector(
     (state: RootState) => state.conversation.selectedModel
-  )
-  const selectedMediaFiles = useSelector(
-    (state: RootState) => state.conversation.selectedMediaFiles
-  )
-  const selectedTags = useSelector(
-    (state: RootState) => state.conversation.selectedTags
-  )
-  const selectedFolders = useSelector(
-    (state: RootState) => state.conversation.selectedFolders
-  )
-  const selectedLibraries = useSelector(
-    (state: RootState) => state.conversation.selectedLibraries
-  )
-  const selectedGraphIds = useSelector(
-    (state: RootState) => state.conversation.selectedGraphIds
   )
   const addedLibraries = useSelector(selectAddedLibraries)
   const librariesLoaded = useSelector(selectLibrariesLoaded)
@@ -143,20 +101,27 @@ const ConversationFileSelect: React.FC = () => {
   )
   const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
-  const [selectionDirty, setSelectionDirty] = useState(false)
   const [showAllSources, setShowAllSources] = useState(false)
   const [activeTab, setActiveTab] = useState<SourceTab>('embeddings')
-  const [graphs, setGraphs] = useState<KnowledgeGraphSummary[] | null>(null)
 
-  useEffect(() => {
-    if (!open) return
-    listGraphsAPI()
-      .then(setGraphs)
-      .catch(() => {
-        setGraphs([])
-        toast.error("Couldn't load your knowledge graphs.")
-      })
-  }, [open])
+  const {
+    selectedFiles,
+    selectedEmbeddings,
+    selectedMediaFiles,
+    selectedTags,
+    selectedFolders,
+    selectedLibraries,
+    selectedGraphIds,
+    totalSelected,
+    updateSelection,
+    handleToggleFile,
+    handleToggleEmbedding,
+    handleToggleMedia,
+    handleToggleTag,
+    handleToggleFolder,
+    handleToggleLibrary,
+    clearSelections,
+  } = useSourceSelection()
 
   useEffect(() => {
     if (open && !librariesLoaded) {
@@ -165,7 +130,6 @@ const ConversationFileSelect: React.FC = () => {
   }, [open, librariesLoaded, dispatch])
 
   useEffect(() => {
-    setSelectionDirty(false)
     setShowAllSources(false)
     setOpen(false)
   }, [activeConversation?.conversationId, setOpen])
@@ -198,50 +162,13 @@ const ConversationFileSelect: React.FC = () => {
     [ownerFiles]
   )
 
-  const saveSelectedIds = useCallback(() => {
-    if (!selectionDirty) {
-      return
-    }
-
-    // Only save selected IDs if user owns the conversation
-    // Skip for shared conversations viewed from library (before forking)
-    if (activeConversation && activeConversation.isOwner !== false) {
-      const selectedFileIds = selectedFiles.map((file) => file.id)
-      const selectedEmbeddingIds = selectedEmbeddings.map((file) => file.id)
-      const selectedMediaIds = selectedMediaFiles.map((file) => file.id)
-      const selectedLibraryIds = selectedLibraries.map((library) => library.id)
-
-      dispatch(
-        updateConversationSelectedIds({
-          conversationId: activeConversation.conversationId,
-          selectedFileIds,
-          selectedEmbeddingIds,
-          selectedMediaIds,
-          selectedLibraryIds,
-          selectedGraphIds,
-        })
-      )
-    }
-  }, [
-    dispatch,
-    activeConversation,
-    selectedFiles,
+  const { graphs, selectedGraphs, handleToggleGraph } = useGraphSelection({
+    open,
+    allFiles,
     selectedEmbeddings,
-    selectedMediaFiles,
-    selectedLibraries,
     selectedGraphIds,
-    selectionDirty,
-  ])
-
-  useDebounce(saveSelectedIds, 1000, [
-    selectedFiles,
-    selectedEmbeddings,
-    selectedMediaFiles,
-    selectedLibraries,
-    selectedGraphIds,
-    selectionDirty,
-    activeConversation?.conversationId,
-  ])
+    updateSelection,
+  })
 
   const {
     files: filteredFiles,
@@ -266,106 +193,6 @@ const ConversationFileSelect: React.FC = () => {
     selectedLibraries,
   })
 
-  const updateSelection = (action: UnknownAction) => {
-    setSelectionDirty(true)
-    dispatch(action)
-  }
-
-  const handleToggleFile = (file: MyFile) =>
-    updateSelection(updateSelectedFiles(toggleById(selectedFiles, file)))
-
-  const handleToggleEmbedding = (file: MyFile) =>
-    updateSelection(
-      updateSelectedEmbeddings(toggleById(selectedEmbeddings, file))
-    )
-
-  const handleToggleMedia = (file: MyFile) =>
-    updateSelection(
-      updateSelectedMediaFiles(toggleById(selectedMediaFiles, file))
-    )
-
-  const handleToggleTag = (tag: Tag) =>
-    updateSelection(updateSelectedTags(toggleById(selectedTags, tag)))
-
-  const handleToggleFolder = (folder: MyFolder) =>
-    updateSelection(updateSelectedFolders(toggleById(selectedFolders, folder)))
-
-  const handleToggleLibrary = (library: SharedLibrary) =>
-    updateSelection(
-      updateSelectedLibraries(toggleById(selectedLibraries, library))
-    )
-
-  // A graph is a set of documents, so picking one ticks its embeddings.
-  const graphFiles = useCallback(
-    (graph: KnowledgeGraphSummary) => {
-      const ids = new Set(graph.fileIds)
-      return allFiles.filter(
-        (file) =>
-          ids.has(file.id) &&
-          file.status === FileStatus.PROCESSED &&
-          !file.isMedia
-      )
-    },
-    [allFiles]
-  )
-  // The chat remembers the graph itself: two graphs on the same files differ.
-  const selectedGraphs = useMemo(
-    () => (graphs ?? []).filter((graph) => selectedGraphIds.includes(graph.id)),
-    [graphs, selectedGraphIds]
-  )
-
-  const setRagMode = (mode: RagMode) => {
-    if (!activeConversation || activeConversation.ragMode === mode) return
-    dispatch(updateRagMode(mode))
-    if (activeConversation.isOwner !== false) {
-      dispatch(
-        updateConversation({
-          conversationId: activeConversation.conversationId,
-          updates: { ragMode: mode },
-        })
-      )
-    }
-  }
-
-  const handleToggleGraph = (graph: KnowledgeGraphSummary) => {
-    const members = graphFiles(graph)
-    if (members.length === 0) {
-      toast.error("This graph's documents are still processing.")
-      return
-    }
-    const wasSelected = selectedGraphIds.includes(graph.id)
-    const nextGraphIds = wasSelected
-      ? selectedGraphIds.filter((id) => id !== graph.id)
-      : [...selectedGraphIds, graph.id]
-    // Unpicking a graph keeps the files another picked graph still covers.
-    const stillPicked = new Set(
-      selectedGraphs
-        .filter((item) => item.id !== graph.id)
-        .flatMap((item) => item.fileIds)
-    )
-    const memberIds = new Set(members.map((file) => file.id))
-    const others = selectedEmbeddings.filter((file) => !memberIds.has(file.id))
-    setSelectionDirty(true)
-    dispatch(updateSelectedGraphIds(nextGraphIds))
-    dispatch(
-      updateSelectedEmbeddings(
-        wasSelected
-          ? selectedEmbeddings.filter(
-              (file) => !memberIds.has(file.id) || stillPicked.has(file.id)
-            )
-          : [...others, ...members]
-      )
-    )
-    if (!wasSelected) {
-      setRagMode(RagMode.GRAPH)
-    } else if (
-      nextGraphIds.length === 0 &&
-      activeConversation?.ragMode === RagMode.GRAPH
-    ) {
-      setRagMode(RagMode.ADVANCED)
-    }
-  }
-
   const sourceTabs: { value: SourceTab; label: string; count: number }[] = [
     {
       value: 'embeddings',
@@ -379,13 +206,6 @@ const ConversationFileSelect: React.FC = () => {
     { value: 'libraries', label: 'Libraries', count: selectedLibraries.length },
     { value: 'graphs', label: 'Graphs', count: selectedGraphs.length },
   ]
-  const totalSelected =
-    selectedEmbeddings.length +
-    selectedFiles.length +
-    selectedMediaFiles.length +
-    selectedTags.length +
-    selectedFolders.length +
-    selectedLibraries.length
   // Tables ticked under either tab are sent to the sandbox.
   const isTable = (file: MyFile) => isSpreadsheetFile(file.name ?? '')
   const tableInFiles = selectedFiles.some(isTable)
@@ -416,16 +236,6 @@ const ConversationFileSelect: React.FC = () => {
     { key: 'read', text: readNote },
     { key: 'table', text: tableHint },
   ].filter((note): note is { key: string; text: string } => Boolean(note.text))
-
-  const clearSelections = () => {
-    updateSelection(updateSelectedFiles([]))
-    updateSelection(updateSelectedEmbeddings([]))
-    updateSelection(updateSelectedMediaFiles([]))
-    updateSelection(updateSelectedTags([]))
-    updateSelection(updateSelectedFolders([]))
-    updateSelection(updateSelectedLibraries([]))
-    updateSelection(updateSelectedGraphIds([]))
-  }
 
   return (
     <div data-tour='file-select' className='left-3 flex h-full items-center'>
