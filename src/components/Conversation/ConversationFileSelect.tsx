@@ -56,7 +56,6 @@ import {
 } from '../ui/popover'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs'
 import GraphSourceList from './GraphSourceList'
-import SourceCheck from './SourceCheck'
 import ModelContextSettings from './ModelContextSettings'
 import { FileStatus } from '@/utils/constants/file'
 import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
@@ -66,6 +65,8 @@ import { isReadableInFull } from '@/utils/files'
 import { useSourceSize } from '@/hooks/useSourceSize'
 import { formatTokenCount } from '../Projects/projectSources'
 import PickerFileRow from './SourcePicker/PickerFileRow'
+import SourceGroupRow from './SourcePicker/SourceGroupRow'
+import SourceList from './SourcePicker/SourceList'
 import { toggleById } from './SourcePicker/pickerUtils'
 import useFilteredSources from './SourcePicker/useFilteredSources'
 import type { ProjectScope } from './SourcePicker/useFilteredSources'
@@ -545,7 +546,10 @@ const ConversationFileSelect: React.FC = () => {
                     Searches these files and gives the AI only the most relevant
                     passages.
                   </p>
-                  <div className='max-h-[300px] space-y-1 overflow-y-auto'>
+                  <SourceList
+                    isEmpty={filteredFiles.length === 0}
+                    emptyMessage='No files found'
+                  >
                     {filteredFiles.map((file) => (
                       <PickerFileRow
                         key={file.id}
@@ -561,19 +565,17 @@ const ConversationFileSelect: React.FC = () => {
                         onToggle={handleToggleEmbedding}
                       />
                     ))}
-                    {filteredFiles.length === 0 && (
-                      <p className='py-4 text-center text-muted-foreground'>
-                        No files found
-                      </p>
-                    )}
-                  </div>
+                  </SourceList>
                 </TabsContent>
 
                 <TabsContent value='files' className='mt-4'>
                   <p className='mb-2 px-1 text-xs text-muted-foreground'>
                     Gives the AI the whole file.
                   </p>
-                  <div className='max-h-[300px] space-y-1 overflow-y-auto'>
+                  <SourceList
+                    isEmpty={filteredFiles.length === 0}
+                    emptyMessage='No files found'
+                  >
                     {filteredFiles.map((file) => {
                       const checked = selectedFiles.some(
                         (f) => f.id === file.id
@@ -593,16 +595,14 @@ const ConversationFileSelect: React.FC = () => {
                         />
                       )
                     })}
-                    {filteredFiles.length === 0 && (
-                      <p className='py-4 text-center text-muted-foreground'>
-                        No files found
-                      </p>
-                    )}
-                  </div>
+                  </SourceList>
                 </TabsContent>
 
                 <TabsContent value='media' className='mt-4'>
-                  <div className='max-h-[300px] space-y-1 overflow-y-auto'>
+                  <SourceList
+                    isEmpty={filteredMediaFiles.length === 0}
+                    emptyMessage='No media files found'
+                  >
                     {filteredMediaFiles.map((file) => {
                       const checked = selectedMediaFiles.some(
                         (f) => f.id === file.id
@@ -627,129 +627,74 @@ const ConversationFileSelect: React.FC = () => {
                         />
                       )
                     })}
-                    {filteredMediaFiles.length === 0 && (
-                      <p className='py-4 text-center text-muted-foreground'>
-                        No media files found
-                      </p>
-                    )}
-                  </div>
+                  </SourceList>
                 </TabsContent>
 
                 <TabsContent value='tags' className='mt-4'>
-                  <div className='max-h-[300px] space-y-1 overflow-y-auto'>
-                    {filteredTags.map((tag) => {
-                      const isSelected = selectedTags.some(
-                        (t) => t.id === tag.id
-                      )
-                      const hasFiles = (tag.fileCount || 0) > 0
-                      return (
-                        <div
-                          key={tag.id}
-                          onClick={() => hasFiles && handleToggleTag(tag)}
-                          className={`flex items-center rounded-md p-2 transition-colors ${
-                            hasFiles
-                              ? isSelected
-                                ? 'cursor-pointer bg-accent text-accent-foreground'
-                                : 'cursor-pointer text-foreground hover:bg-accent hover:text-accent-foreground'
-                              : 'cursor-not-allowed opacity-50'
-                          }`}
-                        >
-                          <SourceCheck checked={isSelected} />
+                  <SourceList
+                    isEmpty={filteredTags.length === 0}
+                    emptyMessage='No tags found'
+                  >
+                    {filteredTags.map((tag) => (
+                      <SourceGroupRow
+                        key={tag.id}
+                        icon={
                           <TagIcon className='mr-2 h-4 w-4 text-muted-foreground' />
-                          <span
-                            className={`text-sm ${isSelected ? 'text-primary' : 'text-foreground'}`}
-                          >
-                            {tag.label}
-                          </span>
-                          <span className='ml-2 text-xs text-muted-foreground'>
-                            ({tag.fileCount || 0})
-                          </span>
-                        </div>
-                      )
-                    })}
-                    {filteredTags.length === 0 && (
-                      <p className='py-4 text-center text-muted-foreground'>
-                        No tags found
-                      </p>
-                    )}
-                  </div>
+                        }
+                        label={tag.label}
+                        meta={<>({tag.fileCount || 0})</>}
+                        checked={selectedTags.some((t) => t.id === tag.id)}
+                        disabled={!((tag.fileCount || 0) > 0)}
+                        onToggle={() => handleToggleTag(tag)}
+                      />
+                    ))}
+                  </SourceList>
                 </TabsContent>
 
                 <TabsContent value='folders' className='mt-4'>
-                  <div className='max-h-[300px] space-y-1 overflow-y-auto'>
-                    {filteredFolders.map((folder) => {
-                      const isSelected = selectedFolders.some(
-                        (f) => f.id === folder.id
-                      )
-                      const hasFiles = folder.fileCount > 0
-                      return (
-                        <div
-                          key={folder.id}
-                          onClick={() => hasFiles && handleToggleFolder(folder)}
-                          className={`flex items-center rounded-md p-2 transition-colors ${
-                            hasFiles
-                              ? isSelected
-                                ? 'cursor-pointer bg-accent text-accent-foreground'
-                                : 'cursor-pointer text-foreground hover:bg-accent hover:text-accent-foreground'
-                              : 'cursor-not-allowed opacity-50'
-                          }`}
-                        >
-                          <SourceCheck checked={isSelected} />
+                  <SourceList
+                    isEmpty={filteredFolders.length === 0}
+                    emptyMessage='No folders found'
+                  >
+                    {filteredFolders.map((folder) => (
+                      <SourceGroupRow
+                        key={folder.id}
+                        icon={
                           <Folder className='mr-2 h-4 w-4 text-muted-foreground' />
-                          <span
-                            className={`text-sm ${isSelected ? 'text-primary' : 'text-foreground'}`}
-                          >
-                            {folder.name}
-                          </span>
-                          <span className='ml-2 text-xs text-muted-foreground'>
-                            ({folder.fileCount})
-                          </span>
-                        </div>
-                      )
-                    })}
-                    {filteredFolders.length === 0 && (
-                      <p className='py-4 text-center text-muted-foreground'>
-                        No folders found
-                      </p>
-                    )}
-                  </div>
+                        }
+                        label={folder.name}
+                        meta={<>({folder.fileCount})</>}
+                        checked={selectedFolders.some(
+                          (f) => f.id === folder.id
+                        )}
+                        disabled={!(folder.fileCount > 0)}
+                        onToggle={() => handleToggleFolder(folder)}
+                      />
+                    ))}
+                  </SourceList>
                 </TabsContent>
 
                 <TabsContent value='libraries' className='mt-4'>
-                  <div className='max-h-[300px] space-y-1 overflow-y-auto'>
-                    {filteredLibraries.map((library) => {
-                      const isSelected = selectedLibraries.some(
-                        (l) => l.id === library.id
-                      )
-                      return (
-                        <div
-                          key={library.id}
-                          onClick={() => handleToggleLibrary(library)}
-                          className={`flex items-center rounded-md p-2 transition-colors ${
-                            isSelected
-                              ? 'cursor-pointer bg-accent text-accent-foreground'
-                              : 'cursor-pointer text-foreground hover:bg-accent hover:text-accent-foreground'
-                          }`}
-                        >
-                          <SourceCheck checked={isSelected} />
+                  <SourceList
+                    isEmpty={filteredLibraries.length === 0}
+                    emptyMessage='No libraries added yet'
+                  >
+                    {filteredLibraries.map((library) => (
+                      <SourceGroupRow
+                        key={library.id}
+                        icon={
                           <Library className='mr-2 h-4 w-4 text-muted-foreground' />
-                          <span
-                            className={`flex-1 text-sm ${isSelected ? 'text-primary' : 'text-foreground'}`}
-                          >
-                            {library.name}
-                          </span>
-                          <span className='ml-2 text-xs text-muted-foreground'>
-                            {library.curator}
-                          </span>
-                        </div>
-                      )
-                    })}
-                    {filteredLibraries.length === 0 && (
-                      <p className='py-4 text-center text-muted-foreground'>
-                        No libraries added yet
-                      </p>
-                    )}
-                  </div>
+                        }
+                        label={library.name}
+                        meta={library.curator}
+                        checked={selectedLibraries.some(
+                          (l) => l.id === library.id
+                        )}
+                        fillLabel
+                        onToggle={() => handleToggleLibrary(library)}
+                      />
+                    ))}
+                  </SourceList>
                 </TabsContent>
 
                 <TabsContent value='graphs' className='mt-4'>
