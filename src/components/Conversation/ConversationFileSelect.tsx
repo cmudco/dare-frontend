@@ -1,57 +1,61 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react'
+import { FolderIcon } from '@heroicons/react/24/outline'
 import { MotionConfig } from 'framer-motion'
-import React, { useState, useMemo, useCallback, useEffect } from 'react'
-import { useDispatch, useSelector } from 'react-redux'
-import { FileIcon, Tag as TagIcon, Folder, Image, Library } from 'lucide-react'
-import type { RootState, AppDispatch } from '@/redux/store'
+import { FileIcon, Folder, Image, Library, Tag as TagIcon } from 'lucide-react'
+import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
+import { Button } from '@/components/ui/button'
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover'
+import { Separator } from '@/components/ui/separator'
+import { Tabs, TabsContent } from '@/components/ui/tabs'
+import { getConversationFileOwnerId } from '@/hooks/useConversationFiles'
+import { useOwnerFiles } from '@/hooks/useOwnerFiles'
+import { getSharedLibraries } from '@/redux/asyncThunks/library'
 import { setSourcePickerOpen } from '@/redux/conversationSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   selectAddedLibraries,
   selectLibrariesLoaded,
 } from '@/redux/librarySlice'
-import { getSharedLibraries } from '@/redux/asyncThunks/library'
-import { useOwnerFiles } from '@/hooks/useOwnerFiles'
-import { getConversationFileOwnerId } from '@/hooks/useConversationFiles'
 import { selectProjectById } from '@/redux/projectSlice'
-
-import { Button } from '../ui/button'
-import { FolderIcon } from '@heroicons/react/24/outline'
-import { Separator } from '../ui/separator'
-import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import { Tabs, TabsContent } from '../ui/tabs'
-import GraphSourceList from './GraphSourceList'
+import type { Tag } from '@/redux/types/tags'
 import { FileStatus } from '@/utils/constants/file'
-import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
 import { isReadableInFull } from '@/utils/files'
+
+import GraphSourceList from './GraphSourceList'
 import PickerFileRow from './SourcePicker/PickerFileRow'
 import PickerFooter from './SourcePicker/PickerFooter'
 import PickerSearchBar from './SourcePicker/PickerSearchBar'
 import SourceGroupRow from './SourcePicker/SourceGroupRow'
 import SourceList from './SourcePicker/SourceList'
-import SourceTabsList from './SourcePicker/SourceTabsList'
-import type { SourceTab } from './SourcePicker/SourceTabsList'
-import useFilteredSources from './SourcePicker/useFilteredSources'
+import SourceTabsList, { type SourceTab } from './SourcePicker/SourceTabsList'
+import useFilteredSources, {
+  type ProjectScope,
+} from './SourcePicker/useFilteredSources'
 import useGraphSelection from './SourcePicker/useGraphSelection'
 import useSourceSelection from './SourcePicker/useSourceSelection'
-import type { ProjectScope } from './SourcePicker/useFilteredSources'
+
+const NO_TAGS: Tag[] = []
 
 const ConversationFileSelect: React.FC = () => {
-  const dispatch = useDispatch<AppDispatch>()
-  const files = useSelector((state: RootState) => state.files.files)
-  const folders = useSelector((state: RootState) => state.files.folders)
-  const tags = useSelector((state: RootState) => state.tags?.tags || [])
-  const addedLibraries = useSelector(selectAddedLibraries)
-  const librariesLoaded = useSelector(selectLibrariesLoaded)
-  const activeConversation = useSelector(
-    (state: RootState) => state.conversation.activeConversation
+  const dispatch = useAppDispatch()
+  const files = useAppSelector((state) => state.files.files)
+  const folders = useAppSelector((state) => state.files.folders)
+  const tags = useAppSelector((state) => state.tags?.tags || NO_TAGS)
+  const addedLibraries = useAppSelector(selectAddedLibraries)
+  const librariesLoaded = useAppSelector(selectLibrariesLoaded)
+  const activeConversation = useAppSelector(
+    (state) => state.conversation.activeConversation
   )
-  const user = useSelector((state: RootState) => state.user.user)
-  const project = useSelector((state: RootState) =>
+  const user = useAppSelector((state) => state.user.user)
+  const project = useAppSelector((state) =>
     selectProjectById(state, activeConversation?.project)
   )
 
-  const open = useSelector(
-    (state: RootState) => state.conversation.sourcePickerOpen
-  )
+  const open = useAppSelector((state) => state.conversation.sourcePickerOpen)
   const setOpen = useCallback(
     (next: boolean) => dispatch(setSourcePickerOpen(next)),
     [dispatch]
@@ -113,18 +117,23 @@ const ConversationFileSelect: React.FC = () => {
   const { allFiles, ownerFiles } = useOwnerFiles(files, effectiveOwnerId)
 
   // Helper to check if a file is from the owner (shared)
-  const isOwnerFile = useCallback(
-    (fileId: number) => ownerFiles.some((f) => f.id === fileId),
+  const ownerFileIds = useMemo(
+    () => new Set(ownerFiles.map((file) => file.id)),
     [ownerFiles]
   )
+  const isOwnerFile = useCallback(
+    (fileId: number) => ownerFileIds.has(fileId),
+    [ownerFileIds]
+  )
 
-  const { graphs, selectedGraphs, handleToggleGraph } = useGraphSelection({
-    open,
-    allFiles,
-    selectedEmbeddings,
-    selectedGraphIds,
-    updateSelection,
-  })
+  const { graphs, selectedGraphs, selectedGraphIdSet, handleToggleGraph } =
+    useGraphSelection({
+      open,
+      allFiles,
+      selectedEmbeddings,
+      selectedGraphIds,
+      updateSelection,
+    })
 
   const {
     files: filteredFiles,
@@ -312,7 +321,7 @@ const ConversationFileSelect: React.FC = () => {
                         label={tag.label}
                         meta={<>({tag.fileCount || 0})</>}
                         checked={selectedTags.some((t) => t.id === tag.id)}
-                        disabled={!((tag.fileCount || 0) > 0)}
+                        disabled={!tag.fileCount}
                         onToggle={() => handleToggleTag(tag)}
                       />
                     ))}
@@ -335,7 +344,7 @@ const ConversationFileSelect: React.FC = () => {
                         checked={selectedFolders.some(
                           (f) => f.id === folder.id
                         )}
-                        disabled={!(folder.fileCount > 0)}
+                        disabled={!folder.fileCount}
                         onToggle={() => handleToggleFolder(folder)}
                       />
                     ))}
@@ -368,9 +377,7 @@ const ConversationFileSelect: React.FC = () => {
                 <TabsContent value='graphs' className='mt-4'>
                   <GraphSourceList
                     graphs={filteredGraphs}
-                    selectedIds={
-                      new Set(selectedGraphs.map((graph) => graph.id))
-                    }
+                    selectedIds={selectedGraphIdSet}
                     onToggle={handleToggleGraph}
                   />
                 </TabsContent>

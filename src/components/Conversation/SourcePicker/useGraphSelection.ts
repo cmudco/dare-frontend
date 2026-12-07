@@ -63,6 +63,10 @@ const useGraphSelection = ({
     () => (graphs ?? []).filter((graph) => selectedGraphIds.includes(graph.id)),
     [graphs, selectedGraphIds]
   )
+  const selectedGraphIdSet = useMemo(
+    () => new Set(selectedGraphs.map((graph) => graph.id)),
+    [selectedGraphs]
+  )
 
   const setRagMode = (mode: RagMode) => {
     if (!activeConversation || activeConversation.ragMode === mode) return
@@ -115,7 +119,7 @@ const useGraphSelection = ({
     }
   }
 
-  return { graphs, selectedGraphs, handleToggleGraph }
+  return { graphs, selectedGraphs, selectedGraphIdSet, handleToggleGraph }
 }
 
 export default useGraphSelection
