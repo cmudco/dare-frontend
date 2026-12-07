@@ -1,18 +1,9 @@
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { MotionConfig } from 'framer-motion'
 import React, { useState, useMemo, useCallback, useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
-import {
-  FileIcon,
-  Search,
-  Tag as TagIcon,
-  Settings,
-  Folder,
-  Image,
-  Library,
-} from 'lucide-react'
+import { FileIcon, Tag as TagIcon, Folder, Image, Library } from 'lucide-react'
 import type { RootState, AppDispatch } from '@/redux/store'
 import { setSourcePickerOpen } from '@/redux/conversationSlice'
-import type { MyFile } from '@/redux/types/files'
 import {
   selectAddedLibraries,
   selectLibrariesLoaded,
@@ -23,65 +14,31 @@ import { getConversationFileOwnerId } from '@/hooks/useConversationFiles'
 import { selectProjectById } from '@/redux/projectSlice'
 
 import { Button } from '../ui/button'
-import { Input } from '../ui/input'
 import { FolderIcon } from '@heroicons/react/24/outline'
 import { Separator } from '../ui/separator'
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover'
-import {
-  Popover as SettingsPopover,
-  PopoverContent as SettingsPopoverContent,
-  PopoverTrigger as SettingsPopoverTrigger,
-} from '../ui/popover'
-import { Tabs, TabsList, TabsTrigger, TabsContent } from '../ui/tabs'
+import { Tabs, TabsContent } from '../ui/tabs'
 import GraphSourceList from './GraphSourceList'
-import ModelContextSettings from './ModelContextSettings'
 import { FileStatus } from '@/utils/constants/file'
 import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
-import { supportsCodeSandbox } from '@/utils/modelConfigUtils'
-import { isSpreadsheetFile } from '@/utils/spreadsheet/protocol'
 import { isReadableInFull } from '@/utils/files'
-import { useSourceSize } from '@/hooks/useSourceSize'
-import { formatTokenCount } from '../Projects/projectSources'
 import PickerFileRow from './SourcePicker/PickerFileRow'
+import PickerFooter from './SourcePicker/PickerFooter'
+import PickerSearchBar from './SourcePicker/PickerSearchBar'
 import SourceGroupRow from './SourcePicker/SourceGroupRow'
 import SourceList from './SourcePicker/SourceList'
+import SourceTabsList from './SourcePicker/SourceTabsList'
+import type { SourceTab } from './SourcePicker/SourceTabsList'
 import useFilteredSources from './SourcePicker/useFilteredSources'
 import useGraphSelection from './SourcePicker/useGraphSelection'
 import useSourceSelection from './SourcePicker/useSourceSelection'
 import type { ProjectScope } from './SourcePicker/useFilteredSources'
-
-const NO_FOLDERS: number[] = []
-
-type SourceTab =
-  | 'files'
-  | 'embeddings'
-  | 'media'
-  | 'tags'
-  | 'folders'
-  | 'libraries'
-  | 'graphs'
 
 const ConversationFileSelect: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>()
   const files = useSelector((state: RootState) => state.files.files)
   const folders = useSelector((state: RootState) => state.files.folders)
   const tags = useSelector((state: RootState) => state.tags?.tags || [])
-  const sandboxOn = useSelector(
-    (state: RootState) =>
-      state.conversation.activeConversation?.codeSandboxEnabled ??
-      state.conversation.codeSandboxEnabled
-  )
-  const sandboxAvailable = useSelector((state: RootState) =>
-    supportsCodeSandbox(
-      state.conversation.pickerEntries.find(
-        (entry) => entry.id === state.conversation.selectedModel
-      ),
-      state.conversation.activeWalletMeta
-    )
-  )
-  const selectedModel = useSelector(
-    (state: RootState) => state.conversation.selectedModel
-  )
   const addedLibraries = useSelector(selectAddedLibraries)
   const librariesLoaded = useSelector(selectLibrariesLoaded)
   const activeConversation = useSelector(
@@ -99,7 +56,6 @@ const ConversationFileSelect: React.FC = () => {
     (next: boolean) => dispatch(setSourcePickerOpen(next)),
     [dispatch]
   )
-  const [settingsOpen, setSettingsOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [showAllSources, setShowAllSources] = useState(false)
   const [activeTab, setActiveTab] = useState<SourceTab>('embeddings')
@@ -206,37 +162,6 @@ const ConversationFileSelect: React.FC = () => {
     { value: 'libraries', label: 'Libraries', count: selectedLibraries.length },
     { value: 'graphs', label: 'Graphs', count: selectedGraphs.length },
   ]
-  // Tables ticked under either tab are sent to the sandbox.
-  const isTable = (file: MyFile) => isSpreadsheetFile(file.name ?? '')
-  const tableInFiles = selectedFiles.some(isTable)
-  const tableInEmbeddings = selectedEmbeddings.some(isTable)
-  const tableHint =
-    tableInFiles || tableInEmbeddings
-      ? sandboxOn && sandboxAvailable
-        ? 'Code sandbox is on: the AI will analyze the whole table.'
-        : sandboxAvailable
-          ? 'To process this file or run any calculations on it, turn on Code sandbox in chat settings.'
-          : "This model can't run code. To process this file or run any calculations on it, pick an OpenAI or Claude model and turn on Code sandbox."
-      : null
-  const readSize = useSourceSize(
-    selectedFiles.map((file) => file.id),
-    NO_FOLDERS,
-    selectedModel
-  )
-  const readNote =
-    readSize.status !== 'ready'
-      ? null
-      : readSize.refreshing
-        ? `Counting tokens for ${selectedFiles.length === 1 ? 'this file' : 'these files'} on this model…`
-        : readSize.size.fitsFullFiles
-          ? `The AI reads ${selectedFiles.length === 1 ? 'this file' : 'these files'} in full (${formatTokenCount(readSize.size.estimatedTokens, readSize.size.estimated)}).`
-          : null
-
-  const footerNotes = [
-    { key: 'read', text: readNote },
-    { key: 'table', text: tableHint },
-  ].filter((note): note is { key: string; text: string } => Boolean(note.text))
-
   return (
     <div data-tour='file-select' className='left-3 flex h-full items-center'>
       <FileStatusPoller />
@@ -254,39 +179,11 @@ const ConversationFileSelect: React.FC = () => {
         >
           <MotionConfig reducedMotion='user'>
             <div className='space-y-4 text-foreground'>
-              <div className='relative'>
-                <Search className='absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground' />
-                <Input
-                  placeholder={`Search ${activeTab}`}
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className='pr-10 pl-9'
-                />
-                <SettingsPopover
-                  open={settingsOpen}
-                  onOpenChange={setSettingsOpen}
-                >
-                  <SettingsPopoverTrigger asChild>
-                    <Button
-                      variant='ghost'
-                      className='absolute top-1/2 right-1 h-7 w-7 -translate-y-1/2 p-0 hover:bg-accent'
-                    >
-                      <Settings className='h-4 w-4 text-muted-foreground transition-colors hover:text-foreground' />
-                    </Button>
-                  </SettingsPopoverTrigger>
-                  <SettingsPopoverContent
-                    align='start'
-                    side='right'
-                    sideOffset={12}
-                    collisionPadding={20}
-                    className='mb-6 w-[24rem] max-w-[90vw] border border-border bg-popover p-4'
-                  >
-                    <ModelContextSettings
-                      onClose={() => setSettingsOpen(false)}
-                    />
-                  </SettingsPopoverContent>
-                </SettingsPopover>
-              </div>
+              <PickerSearchBar
+                value={searchQuery}
+                onChange={setSearchQuery}
+                placeholder={`Search ${activeTab}`}
+              />
 
               {projectScope && project && (
                 <div className='flex items-center justify-between gap-2 text-xs text-muted-foreground'>
@@ -310,46 +207,7 @@ const ConversationFileSelect: React.FC = () => {
                 value={activeTab}
                 onValueChange={(value) => setActiveTab(value as SourceTab)}
               >
-                <TabsList className='flex w-full overflow-x-auto border-border bg-muted/50'>
-                  {sourceTabs.map((tab) => (
-                    <TabsTrigger
-                      key={tab.value}
-                      value={tab.value}
-                      className='relative flex-auto px-1 text-xs text-muted-foreground hover:text-foreground data-[state=active]:bg-transparent data-[state=active]:text-foreground data-[state=active]:shadow-none'
-                    >
-                      {activeTab === tab.value && (
-                        <motion.span
-                          layoutId='source-tab-pill'
-                          className='absolute inset-0 rounded-sm bg-background shadow-xs'
-                          transition={{
-                            type: 'spring',
-                            stiffness: 500,
-                            damping: 34,
-                          }}
-                        />
-                      )}
-                      <span className='relative'>{tab.label}</span>
-                      <AnimatePresence initial={false}>
-                        {tab.count > 0 && (
-                          <motion.span
-                            key={tab.count}
-                            initial={{ scale: 0.4, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            exit={{ scale: 0.4, opacity: 0 }}
-                            transition={{
-                              type: 'spring',
-                              stiffness: 700,
-                              damping: 20,
-                            }}
-                            className='absolute -top-1 -right-0.5 min-w-4 rounded-full bg-primary px-1 text-center text-[10px] leading-4 font-medium text-primary-foreground tabular-nums'
-                          >
-                            {tab.count}
-                          </motion.span>
-                        )}
-                      </AnimatePresence>
-                    </TabsTrigger>
-                  ))}
-                </TabsList>
+                <SourceTabsList tabs={sourceTabs} activeTab={activeTab} />
 
                 <TabsContent value='embeddings' className='mt-4'>
                   <p className='mb-2 px-1 text-xs text-muted-foreground'>
@@ -520,43 +378,13 @@ const ConversationFileSelect: React.FC = () => {
 
               <Separator />
 
-              <div>
-                <AnimatePresence initial={false}>
-                  {footerNotes.map((note) => (
-                    <motion.div
-                      key={note.key}
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: 'auto' }}
-                      exit={{ opacity: 0, height: 0 }}
-                      transition={{ duration: 0.18, ease: 'easeOut' }}
-                      className='overflow-hidden'
-                    >
-                      <p
-                        className={`mb-2 text-xs text-muted-foreground ${note.key === 'table' ? 'rounded-md bg-muted px-2 py-1.5' : 'px-1'}`}
-                      >
-                        {note.text}
-                      </p>
-                    </motion.div>
-                  ))}
-                </AnimatePresence>
-                <div className='flex items-center justify-between'>
-                  <Button
-                    variant='ghost'
-                    size='sm'
-                    onClick={clearSelections}
-                    className='text-foreground hover:bg-accent'
-                  >
-                    Clear
-                  </Button>
-                  <Button
-                    size='sm'
-                    onClick={() => setOpen(false)}
-                    className='bg-primary text-primary-foreground hover:bg-primary/90'
-                  >
-                    Done{totalSelected > 0 ? ` (${totalSelected})` : ''}
-                  </Button>
-                </div>
-              </div>
+              <PickerFooter
+                selectedFiles={selectedFiles}
+                selectedEmbeddings={selectedEmbeddings}
+                totalSelected={totalSelected}
+                onClear={clearSelections}
+                onDone={() => setOpen(false)}
+              />
             </div>
           </MotionConfig>
         </PopoverContent>
