@@ -66,7 +66,9 @@ import { isReadableInFull } from '@/utils/files'
 import { useSourceSize } from '@/hooks/useSourceSize'
 import { formatTokenCount } from '../Projects/projectSources'
 import PickerFileRow from './SourcePicker/PickerFileRow'
-import { byReadiness, toggleById } from './SourcePicker/pickerUtils'
+import { toggleById } from './SourcePicker/pickerUtils'
+import useFilteredSources from './SourcePicker/useFilteredSources'
+import type { ProjectScope } from './SourcePicker/useFilteredSources'
 
 const NO_FOLDERS: number[] = []
 
@@ -169,7 +171,7 @@ const ConversationFileSelect: React.FC = () => {
 
   // A project chat lists only the project's sources, plus anything already
   // selected so it can still be unchecked. Media and tags are never scoped.
-  const projectScope = useMemo(() => {
+  const projectScope = useMemo((): ProjectScope | null => {
     if (!project) return null
     const { fileIds, folderIds, libraryIds } = project
     if (fileIds.length + folderIds.length + libraryIds.length === 0) return null
@@ -240,71 +242,28 @@ const ConversationFileSelect: React.FC = () => {
     activeConversation?.conversationId,
   ])
 
-  const filteredFiles = useMemo(() => {
-    if (!user || user.vectorDb === undefined) {
-      return []
-    }
-
-    return byReadiness(allFiles).filter((file) => {
-      const matchesSearch = file.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase())
-      // For owner files, allow all vector DB sources since they're already shared
-      const isOwnerFile = ownerFiles.some((f) => f.id === file.id)
-      const matchesVectorDb =
-        isOwnerFile || file.vectorDbSource === user.vectorDb
-      const isNotMedia = !file.isMedia // Exclude media files from document tabs
-      const inScope =
-        !scope ||
-        scope.fileIds.has(file.id) ||
-        selectedEmbeddings.some((f) => f.id === file.id) ||
-        selectedFiles.some((f) => f.id === file.id)
-      return matchesSearch && matchesVectorDb && isNotMedia && inScope
-    })
-  }, [
-    allFiles,
-    ownerFiles,
+  const {
+    files: filteredFiles,
+    mediaFiles: filteredMediaFiles,
+    tags: filteredTags,
+    folders: filteredFolders,
+    libraries: filteredLibraries,
+    graphs: filteredGraphs,
+  } = useFilteredSources({
     searchQuery,
     user,
+    allFiles,
+    ownerFiles,
     scope,
-    selectedEmbeddings,
+    tags,
+    folders,
+    addedLibraries,
+    graphs,
     selectedFiles,
-  ])
-
-  const filteredMediaFiles = useMemo(() => {
-    return byReadiness(allFiles).filter((file) => {
-      const matchesSearch = file.name
-        .toLowerCase()
-        .includes(searchQuery.toLowerCase())
-      return matchesSearch && file.isMedia === true
-    })
-  }, [allFiles, searchQuery])
-
-  const filteredTags = useMemo(() => {
-    return tags.filter((tag) =>
-      tag.label.toLowerCase().includes(searchQuery.toLowerCase())
-    )
-  }, [tags, searchQuery])
-
-  const filteredFolders = useMemo(() => {
-    return folders.filter(
-      (folder) =>
-        folder.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        (!scope ||
-          scope.folderIds.has(folder.id) ||
-          selectedFolders.some((f) => f.id === folder.id))
-    )
-  }, [folders, searchQuery, scope, selectedFolders])
-
-  const filteredLibraries = useMemo(() => {
-    return addedLibraries.filter(
-      (library) =>
-        library.name.toLowerCase().includes(searchQuery.toLowerCase()) &&
-        (!scope ||
-          scope.libraryIds.has(library.id) ||
-          selectedLibraries.some((l) => l.id === library.id))
-    )
-  }, [addedLibraries, searchQuery, scope, selectedLibraries])
+    selectedEmbeddings,
+    selectedFolders,
+    selectedLibraries,
+  })
 
   const updateSelection = (action: UnknownAction) => {
     setSelectionDirty(true)
@@ -352,13 +311,6 @@ const ConversationFileSelect: React.FC = () => {
   const selectedGraphs = useMemo(
     () => (graphs ?? []).filter((graph) => selectedGraphIds.includes(graph.id)),
     [graphs, selectedGraphIds]
-  )
-  const filteredGraphs = useMemo(
-    () =>
-      graphs?.filter((graph) =>
-        graph.name.toLowerCase().includes(searchQuery.toLowerCase())
-      ) ?? null,
-    [graphs, searchQuery]
   )
 
   const setRagMode = (mode: RagMode) => {

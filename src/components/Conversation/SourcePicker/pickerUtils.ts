@@ -40,3 +40,6 @@ export const toggleById = <T extends { id: number }>(
   items.some((entry) => entry.id === item.id)
     ? items.filter((entry) => entry.id !== item.id)
     : [...items, item]
+
+export const matchesQuery = (name: string, query: string): boolean =>
+  name.toLowerCase().includes(query.toLowerCase())
