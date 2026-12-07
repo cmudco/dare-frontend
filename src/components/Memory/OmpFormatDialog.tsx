@@ -85,12 +85,12 @@ const OmpFormatDialog = ({ open, onOpenChange, memoryId }: Props) => {
       <DialogContent className='max-h-[90vh] overflow-y-auto sm:max-w-5xl'>
         <DialogHeader>
           <p className='font-mono text-[11px] tracking-widest text-primary uppercase'>
-            Open Memory Protocol · draft 0.5 · experimental
+            Open Memory Protocol · draft 0.6 · experimental
           </p>
           <DialogTitle className='text-2xl'>One memory, two shapes</DialogTitle>
           <DialogDescription>
             DARE keeps memory its own way and shares it in one open shape that
-            other systems can read. Four fields are required; the rest travel
+            other systems can read. Five fields are required; the rest travel
             when DARE has them.
             {record && (
               <>

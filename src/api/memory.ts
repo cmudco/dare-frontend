@@ -195,14 +195,22 @@ export const getOmpRecordAPI = async (recordId: string): Promise<OmpRecord> => {
   })
 }
 
-/** Import an Open Memory Protocol archive; what is accepted waits as held */
+/**
+ * Import an Open Memory Protocol archive; what is accepted waits as held.
+ * A parsed file is sent as JSON, a zip or tar bundle as an upload.
+ */
 export const importOmpMemoryAPI = async (
-  archive: object
+  archive: object | File
 ): Promise<OmpImportRun> => {
+  let data = archive
+  if (archive instanceof File) {
+    data = new FormData()
+    ;(data as FormData).append('file', archive)
+  }
   return await baseRequest<OmpImportRun>({
     url: 'api/memory/v2/omp/import/',
     method: METHOD.POST,
-    data: archive,
+    data,
   })
 }
 

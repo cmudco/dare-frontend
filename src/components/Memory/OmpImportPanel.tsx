@@ -1,9 +1,9 @@
 /**
  * OmpImportPanel
  *
- * Import an Open Memory Protocol file and read its receipt. A file is a set
- * of claims by the system that wrote it, so whatever is accepted waits as
- * held, and the receipt says what happened to every memory, refusals included.
+ * Import an Open Memory Protocol file, pasted or as a zip or tar bundle, and
+ * read its receipt. A file is a set of claims by the system that wrote it, so
+ * whatever is accepted waits as held.
  */
 import { ChangeEvent, useMemo, useRef, useState } from 'react'
 import { Loader2 } from 'lucide-react'
@@ -19,6 +19,7 @@ import { toast } from '@/utils/toast'
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { Textarea } from '@/components/ui/textarea'
+import OmpImportReceipt from './OmpImportReceipt'
 
 interface FilePreview {
   memories: number
@@ -28,21 +29,16 @@ interface FilePreview {
 const memories = (count: number) =>
   `${count} ${count === 1 ? 'memory' : 'memories'}`
 
-/** Reasons from the receipt, most common first, each with how many it covers. */
-const reasonGroups = (run: OmpImportRun): [string, number][] => {
-  const groups = new Map<string, number>()
-  for (const entry of run.entries) {
-    if (entry.reason)
-      groups.set(entry.reason, (groups.get(entry.reason) ?? 0) + 1)
-  }
-  return [...groups.entries()].sort((a, b) => b[1] - a[1])
-}
+const isJsonFile = (file: File) =>
+  file.type === 'application/json' || file.name.endsWith('.json')
 
 const OmpImportPanel = ({ onDone }: { onDone: () => void }) => {
   const dispatch = useAppDispatch()
   const importing = useAppSelector((state) => state.memory.importing)
 
   const [raw, setRaw] = useState('')
+  // A zip or tar is sent as it is and read on the server.
+  const [bundle, setBundle] = useState<File | null>(null)
   const [failure, setFailure] = useState<string | null>(null)
   const [run, setRun] = useState<OmpImportRun | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -51,12 +47,14 @@ const OmpImportPanel = ({ onDone }: { onDone: () => void }) => {
     if (!raw.trim()) return null
     try {
       const data = JSON.parse(raw)
-      if (!data?.manifest || !Array.isArray(data.memories)) {
+      // Older drafts nested the header under "manifest".
+      const header = data?.manifest ?? data
+      if (!header?.protocol_version || !Array.isArray(data?.memories)) {
         return 'That is not an Open Memory Protocol file.'
       }
       return {
         memories: data.memories.length,
-        origin: String(data.manifest.origin ?? 'an unnamed system'),
+        origin: String(header.origin ?? 'an unnamed system'),
       }
     } catch {
       return 'That is not valid JSON.'
@@ -74,12 +72,18 @@ const OmpImportPanel = ({ onDone }: { onDone: () => void }) => {
   const handleFile = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0]
     if (!file) return
-    file.text().then(setRaw)
+    if (isJsonFile(file)) {
+      setBundle(null)
+      file.text().then(setRaw)
+    } else {
+      setRaw('')
+      setBundle(file)
+    }
   }
 
   const handleImport = async () => {
     setFailure(null)
-    const result = await dispatch(importOmpMemory(JSON.parse(raw)))
+    const result = await dispatch(importOmpMemory(bundle ?? JSON.parse(raw)))
     if (importOmpMemory.fulfilled.match(result)) {
       setRun(result.payload)
       refreshItems()
@@ -104,59 +108,13 @@ const OmpImportPanel = ({ onDone }: { onDone: () => void }) => {
   }
 
   if (run) {
-    const stored = run.counts.accepted + run.counts.transformed
-    const leftOut = run.counts.rejected + run.counts.omitted
-    const reasons = reasonGroups(run)
     return (
-      <div className='space-y-3' data-testid='omp-receipt'>
-        <div className='grid grid-cols-3 gap-2 text-center'>
-          {(
-            [
-              [stored, 'stored as held'],
-              [run.counts.unchanged, 'already here'],
-              [leftOut, 'left out'],
-            ] as const
-          ).map(([count, label]) => (
-            <div
-              key={label}
-              className='rounded-lg border border-border bg-muted/30 p-3'
-            >
-              <p className='text-lg font-medium'>{count}</p>
-              <p className='text-xs text-muted-foreground'>{label}</p>
-            </div>
-          ))}
-        </div>
-        {reasons.length > 0 && (
-          <ul className='max-h-40 space-y-1 overflow-y-auto text-xs text-muted-foreground'>
-            {reasons.map(([reason, count]) => (
-              <li key={reason} className='flex gap-2'>
-                <span className='shrink-0 font-medium text-foreground'>
-                  {count}
-                </span>
-                <span>{reason}</span>
-              </li>
-            ))}
-          </ul>
-        )}
-        {run.held > 0 && (
-          <p className='text-xs text-muted-foreground'>
-            Held memories are listed on this page but are not used in chat until
-            you release them. Ones labelled health or third-party are always
-            released one at a time.
-          </p>
-        )}
-        <DialogFooter>
-          <Button variant='outline' onClick={onDone}>
-            {run.held > 0 ? 'Review them first' : 'Done'}
-          </Button>
-          {run.held > 0 && (
-            <Button onClick={handleRelease} disabled={importing}>
-              {importing && <Loader2 className='h-4 w-4 animate-spin' />}
-              Release all {run.held}
-            </Button>
-          )}
-        </DialogFooter>
-      </div>
+      <OmpImportReceipt
+        run={run}
+        releasing={importing}
+        onDone={onDone}
+        onRelease={handleRelease}
+      />
     )
   }
 
@@ -173,18 +131,21 @@ const OmpImportPanel = ({ onDone }: { onDone: () => void }) => {
         <input
           ref={fileInput}
           type='file'
-          accept='.json,application/json'
+          accept='.json,.zip,.tar,.tgz,.gz,application/json,application/zip'
           onChange={handleFile}
           className='hidden'
         />
         <span className='text-xs text-muted-foreground'>
-          or paste the file below
+          a .json file or a .zip or .tar bundle, or paste below
         </span>
       </div>
       <Textarea
         value={raw}
-        onChange={(event) => setRaw(event.target.value)}
-        placeholder='{ "manifest": { … }, "memories": [ … ] }'
+        onChange={(event) => {
+          setBundle(null)
+          setRaw(event.target.value)
+        }}
+        placeholder='{ "protocol_version": "0.6", "origin": "…", "memories": [ … ] }'
         className='h-40 font-mono text-xs'
       />
       {(parseError || failure) && (
@@ -196,8 +157,17 @@ const OmpImportPanel = ({ onDone }: { onDone: () => void }) => {
           <span className='font-mono'>{preview.origin}</span>.
         </p>
       )}
+      {bundle && (
+        <p className='text-xs text-muted-foreground'>
+          <span className='font-mono'>{bundle.name}</span> is a bundle. It is
+          opened and checked when you import it.
+        </p>
+      )}
       <DialogFooter>
-        <Button onClick={handleImport} disabled={!preview || importing}>
+        <Button
+          onClick={handleImport}
+          disabled={!(preview || bundle) || importing}
+        >
           {importing && <Loader2 className='h-4 w-4 animate-spin' />}
           Import as held
         </Button>

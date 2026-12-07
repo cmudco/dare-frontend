@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 
 interface Definition {
+  /** Field names; one ending in * stands for every field with that prefix */
   fields: string[]
   required?: boolean
   text: string
@@ -22,6 +23,11 @@ const RECORD: Definition[] = [
     fields: ['identifier'],
     required: true,
     text: "A stable id. With the store's origin it is the memory's identity everywhere, so it survives edits and round trips.",
+  },
+  {
+    fields: ['rev'],
+    required: true,
+    text: 'An id for this exact revision. It changes each time the memory is written again.',
   },
   {
     fields: ['media_type'],
@@ -51,8 +57,8 @@ const RECORD: Definition[] = [
     text: 'Whose memory it is, as an opaque id. Never an email.',
   },
   {
-    fields: ['status'],
-    text: 'Active, or held while it waits for your approval.',
+    fields: ['dare.state'],
+    text: 'Active, or held while it waits for your approval. The protocol has no field for this, so it travels under the dare prefix.',
   },
   {
     fields: ['weight'],
@@ -63,28 +69,24 @@ const RECORD: Definition[] = [
     text: 'Who contributed and when: who wrote, edited, approved or imported it.',
   },
   {
-    fields: ['evidence'],
-    text: 'What it rests on, such as the sentence it was learned from.',
-  },
-  {
     fields: ['links'],
-    text: 'Connections to other memories, such as the one it replaced.',
+    text: 'What it rests on, such as the sentence it was learned from, and connections to other memories, such as the one it replaced.',
   },
   {
     fields: ['valid_from', 'valid_until'],
     text: 'When it is true in the world. An end date expires a memory without deleting it.',
   },
   {
-    fields: ['version', 'checksum'],
-    text: 'A revision number and a fingerprint of the record, used to detect change.',
+    fields: ['ancestors', 'version', 'checksum'],
+    text: 'Earlier revisions, a display label for this one, and a fingerprint of the record used to detect change.',
   },
   {
     fields: ['updated_at', 'protocol_version'],
     text: 'When it last changed, and which draft of the protocol it was written for.',
   },
   {
-    fields: ['attributes'],
-    text: "Anything else a store wants to carry. DARE's own details sit under dare, and other systems pass them on untouched.",
+    fields: ['dare.*'],
+    text: "DARE's own details. A name with a prefix cannot clash with a standard field, and other systems pass it on untouched.",
   },
 ]
 
@@ -107,10 +109,15 @@ const MANIFEST: Definition[] = [
     text: 'The formats that appear in the file.',
   },
   {
-    fields: ['x_dare_omitted'],
+    fields: ['dare.omitted'],
     text: 'How many memories DARE left out, and why: held or sensitive, or holding a credential.',
   },
 ]
+
+const hasField = (shown: Record<string, unknown>, field: string) =>
+  field.endsWith('*')
+    ? Object.keys(shown).some((key) => key.startsWith(field.slice(0, -1)))
+    : field in shown
 
 const OmpReference = ({ record }: { record: OmpRecord }) => {
   const [view, setView] = useState<'record' | 'manifest'>('record')
@@ -137,7 +144,7 @@ const OmpReference = ({ record }: { record: OmpRecord }) => {
         </h3>
         <dl className='mt-2 max-h-[55vh] divide-y divide-dashed divide-border overflow-y-auto pr-2'>
           {definitions.map(({ fields, required, text }) => {
-            const present = fields.some((field) => field in shown)
+            const present = fields.some((field) => hasField(shown, field))
             return (
               <div
                 key={fields.join()}

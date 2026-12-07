@@ -101,7 +101,13 @@ export const store = configureStore({
       serializableCheck: {
         // Ignore audioBlob in voice message actions (Blob is not serializable)
         ignoredActions: ['socket/sendVoiceMessage'],
-        ignoredActionPaths: ['payload.audioBlob'],
+        // Setting this list replaces the toolkit's own, so its defaults are
+        // repeated: a thunk's argument (a File to upload) is never stored.
+        ignoredActionPaths: [
+          'meta.arg',
+          'meta.baseQueryMeta',
+          'payload.audioBlob',
+        ],
       },
     }).concat(draftPersistenceMiddleware)
 

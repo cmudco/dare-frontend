@@ -212,7 +212,7 @@ export const getOmpRecord = createAsyncThunk(
 /** Import an Open Memory Protocol archive and get its receipt */
 export const importOmpMemory = createAsyncThunk(
   'memory/importOmpMemory',
-  async (archive: object, thunkAPI) => {
+  async (archive: object | File, thunkAPI) => {
     try {
       return await importOmpMemoryAPI(archive)
     } catch (error) {

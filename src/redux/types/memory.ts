@@ -112,10 +112,9 @@ export interface MemoryImportResult {
  * An Open Memory Protocol archive. Its keys are the protocol's own
  * (snake_case), so the file is passed through as-is and never retyped here.
  */
-export interface OmpArchive {
-  manifest: Record<string, unknown>
-  memories: unknown[]
+export interface OmpArchive extends Record<string, unknown> {
   tombstones: unknown[]
+  memories: unknown[]
 }
 
 /** One memory as its Open Memory Protocol record */
@@ -152,6 +151,8 @@ export interface OmpReceiptEntry {
   status: OmpOutcome
   reason: string
   recordId: string
+  /** The memory's title, path or opening words; empty when withheld */
+  label: string
 }
 
 /** One Open Memory Protocol import and its receipt */

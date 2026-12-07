@@ -16,7 +16,7 @@ interface Wire {
   ends: [number, number][]
 }
 
-const REQUIRED = ['identifier', 'media_type', 'body', 'created_at']
+const REQUIRED = ['identifier', 'rev', 'media_type', 'body', 'created_at']
 
 const HOW_LABEL: Record<OmpFieldEntry['how'], string> = {
   kept: 'kept as is',
