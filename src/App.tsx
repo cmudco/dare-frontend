@@ -54,6 +54,8 @@ function App() {
     }
 
     if (isAuthenticated && user) {
+      // Password and SSO sign-in end here, so close the session-expired toast.
+      tokenExpirationService.dismissExpiredToastIfShown()
       tokenExpirationService.startMonitoring(handleTokenExpiration)
       dispatch(fetchFeatureFlags())
     } else {

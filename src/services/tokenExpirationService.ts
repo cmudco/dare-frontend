@@ -15,6 +15,9 @@ export class TokenExpirationService {
   private onTokenExpired: (() => void) | null = null
   private isMonitoring = false
   private isLoggingOut = false
+  // The login page shows a permanent "Session Expired" toast. Kept here, not
+  // in the page, so it can still be closed after the page remounts.
+  private dismissExpiredToast: (() => void) | null = null
 
   private readonly HEALTH_CHECK_INTERVAL = 15000
 
@@ -114,6 +117,15 @@ export class TokenExpirationService {
       method: METHOD.GET,
       includeAuthToken: true,
     }).catch(() => undefined)
+  }
+
+  setExpiredToastDismiss(dismiss: () => void): void {
+    this.dismissExpiredToast = dismiss
+  }
+
+  dismissExpiredToastIfShown(): void {
+    this.dismissExpiredToast?.()
+    this.dismissExpiredToast = null
   }
 
   isCurrentlyMonitoring(): boolean {
