@@ -37,6 +37,30 @@ import {
 import { DocumentProcessingMode } from '@/utils/constants/file'
 
 const BATCH_SIZE = 5
+// The proxy's body limit (client_max_body_size 100M in the deployment guide)
+// applies to the whole request, so a batch stays under it with room to spare.
+const BATCH_BYTES = 80 * 1024 * 1024
+
+/** At most BATCH_SIZE files and BATCH_BYTES per batch. A file larger than
+ *  BATCH_BYTES is sent on its own. */
+const toUploadBatches = (files: File[]): File[][] => {
+  const batches: File[][] = []
+  let batch: File[] = []
+  let batchBytes = 0
+  for (const file of files) {
+    const full =
+      batch.length === BATCH_SIZE || batchBytes + file.size > BATCH_BYTES
+    if (batch.length > 0 && full) {
+      batches.push(batch)
+      batch = []
+      batchBytes = 0
+    }
+    batch.push(file)
+    batchBytes += file.size
+  }
+  if (batch.length > 0) batches.push(batch)
+  return batches
+}
 
 export const startFileOcrRun = createAsyncThunk(
   'files/startFileOcrRun',
@@ -161,13 +185,8 @@ export const uploadNewFile = createAsyncThunk(
     thunkAPI
   ) => {
     try {
-      const batches: File[][] = []
-      for (let i = 0; i < files.length; i += BATCH_SIZE) {
-        batches.push(files.slice(i, i + BATCH_SIZE))
-      }
-
       const responses: MyFile[] = []
-      for (const batch of batches) {
+      for (const batch of toUploadBatches(files)) {
         const formData = new FormData()
         formData.append('processing_mode', processingMode)
         batch.forEach((file) => {
