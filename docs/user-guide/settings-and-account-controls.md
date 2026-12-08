@@ -18,6 +18,23 @@ Use **Set as Default Prompt** when saving a prompt in **Templates → Prompts** 
 
 The [conversation context panel](/help/user-guide/conversations-and-models) can show **Memory** when the feature is enabled for your account. Use **See what it remembers** to inspect saved memory before relying on it in later conversations. Memory and selected conversation references are separate controls.
 
+### Share a memory with your group
+
+Group memory is optional. It is off unless your deployment enables it, and it appears only if you belong to a group.
+
+Your memories are private. To let your group read one, open [**Settings → Memory**](/settings/memory), point at the memory and choose **Share with group**. Only that one memory is sent, and only to the group's owner, who approves or declines it. Nothing is shared until the owner approves.
+
+A line under the memory shows where it stands:
+
+- **Waiting for approval**: the owner has not decided yet. Choose **Withdraw** to take it back.
+- **Shared with your group**: the owner approved it, and everyone in the group can read it.
+- **Declined**: the owner said no. If they gave a reason, it is shown.
+- **Changed after you shared it**: you edited the memory before the owner decided, so nothing was shared. Choose **Share with group** again to send the new text.
+
+**Group memory**, at the top of the page, opens a panel with everything your group shares, who shared each memory and who approved it. Choose **Remove** on a memory you shared to take it out of the group. Your own copy stays in your memory.
+
+DARE also brings your group's shared memories into your chats when they fit what you ask. If you forget one of your own memories, the copy your group had is erased too.
+
 ### Export, restore or delete data
 
 In [**Settings → Data**](/settings/data), open **Your data and account**:

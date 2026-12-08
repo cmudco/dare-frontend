@@ -7,8 +7,11 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { fetchOwnedGroups } from '@/redux/asyncThunks/billing'
 import { fetchOwnedAssessmentGroups } from '@/redux/asyncThunks/assessment'
+import { fetchGroupMemoryReview } from '@/redux/asyncThunks/groupMemory'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import {
   GroupAssessmentView,
+  GroupMemoryView,
   GroupWalletView,
   OwnedGroupsList,
 } from './components'
@@ -16,20 +19,25 @@ import {
 enum GroupView {
   WALLET = 'wallet',
   ASSESSMENT = 'assessment',
+  MEMORY = 'memory',
 }
 
 const VIEW_PARAM = 'view'
+
+const resolveView = (param: string | null, memoryEnabled: boolean) => {
+  if (param === GroupView.ASSESSMENT) return GroupView.ASSESSMENT
+  if (param === GroupView.MEMORY && memoryEnabled) return GroupView.MEMORY
+  return GroupView.WALLET
+}
 
 const MyGroups = () => {
   const dispatch = useAppDispatch()
   const { ownedGroups, ownedGroupsLoading, ownedGroupsLoaded } = useAppSelector(
     (state) => state.billing
   )
+  const groupMemoryEnabled = useFeatureFlag('enableGroupMemory')
   const [searchParams, setSearchParams] = useSearchParams()
-  const view =
-    searchParams.get(VIEW_PARAM) === GroupView.ASSESSMENT
-      ? GroupView.ASSESSMENT
-      : GroupView.WALLET
+  const view = resolveView(searchParams.get(VIEW_PARAM), groupMemoryEnabled)
 
   const [selectedGroupId, setSelectedGroupId] = useState<number | null>(null)
 
@@ -37,6 +45,10 @@ const MyGroups = () => {
     dispatch(fetchOwnedGroups())
     dispatch(fetchOwnedAssessmentGroups())
   }, [dispatch])
+
+  useEffect(() => {
+    if (groupMemoryEnabled) dispatch(fetchGroupMemoryReview())
+  }, [dispatch, groupMemoryEnabled])
 
   useEffect(() => {
     if (selectedGroupId === null && ownedGroups.length > 0) {
@@ -110,8 +122,11 @@ const MyGroups = () => {
             <TabsList>
               <TabsTrigger value={GroupView.WALLET}>Wallet</TabsTrigger>
               <TabsTrigger value={GroupView.ASSESSMENT}>Assessment</TabsTrigger>
+              {groupMemoryEnabled && (
+                <TabsTrigger value={GroupView.MEMORY}>Memory</TabsTrigger>
+              )}
             </TabsList>
-            {/* Both stay mounted so a half-written form survives a tab switch. */}
+            {/* All stay mounted so a half-written form survives a tab switch. */}
             <TabsContent
               value={GroupView.WALLET}
               forceMount
@@ -129,6 +144,15 @@ const MyGroups = () => {
                 group={selectedGroup}
               />
             </TabsContent>
+            {groupMemoryEnabled && (
+              <TabsContent
+                value={GroupView.MEMORY}
+                forceMount
+                className='mt-4 data-[state=inactive]:hidden'
+              >
+                <GroupMemoryView key={selectedGroup.id} group={selectedGroup} />
+              </TabsContent>
+            )}
           </Tabs>
         )}
       </div>

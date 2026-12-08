@@ -51,3 +51,17 @@ Only chats made inside the assessment appear. A student's other chats are never 
 To stop an assessment early, switch **Assessment mode** off and save. Students are unlocked within a minute.
 
 A group runs one assessment. Changing its dates reopens the same assessment, with the chats students already made in it. For a new exam, ask your administrator for a new group and code.
+
+### Approve memories for a group
+
+Group memory is optional. It is off unless your deployment enables it. When it is on, [**My Groups**](/groups?view=memory) shows a **Memory** tab for each group you own.
+
+A member can ask to share one of their own memories with the group. You see only that one memory, never the rest of what DARE remembers about them.
+
+1. Open **My Groups**, pick the group and open the **Memory** tab.
+2. Under **Waiting for your decision**, read the memory, who it is from and how many members will be able to read it.
+3. Choose **Approve** to share it with the group. Choose **Decline** to refuse it; you can add a reason, which the member sees.
+
+Your approval covers the exact text you read. If the member changes the memory before you decide, a note on the card says so, and approving shares nothing. The member needs to share the new text first.
+
+**Shared with this group** lists what every member can read. Choose **Remove** to take a memory out of the group. The member keeps their own copy.

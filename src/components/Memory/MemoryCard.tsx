@@ -15,6 +15,7 @@ import {
   Copy,
   Pencil,
   Trash2,
+  Users,
   Zap,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
@@ -26,9 +27,16 @@ import {
 } from '@/components/ui/tooltip'
 import { formatRelativeDate, formatShortDate } from '@/utils/dateUtils'
 import { toast } from '@/utils/toast'
-import { MemoryType, type MemoryItem } from '@/redux/types/memory'
+import {
+  MemoryRecordState,
+  MemoryType,
+  type MemoryItem,
+} from '@/redux/types/memory'
+import { ProposalStatus } from '@/redux/types/groupMemory'
 import { badgeVariantFor, layerFor } from './layers'
+import type { MemoryGroupSharing } from './groupSharing'
 import InlineEditor from './InlineEditor'
+import MemoryGroupStatus from './MemoryGroupStatus'
 
 interface Props {
   item: MemoryItem
@@ -43,6 +51,8 @@ interface Props {
   onCategoryClick?: (category: string) => void
   /** Show this memory as its Open Memory Protocol record */
   onViewFormat?: (id: string) => void
+  /** Offer sharing with the person's group; left out when they have none */
+  groupSharing?: MemoryGroupSharing
 }
 
 /**
@@ -68,6 +78,7 @@ const MemoryCard = ({
   showScore = false,
   onCategoryClick,
   onViewFormat,
+  groupSharing,
 }: Props) => {
   const [copied, setCopied] = useState(false)
   const [editing, setEditing] = useState(false)
@@ -80,6 +91,15 @@ const MemoryCard = ({
     typeof item.score === 'number'
       ? Math.round(Math.min(Math.max(item.score, 0), 1) * 100)
       : null
+  const groupProposal = groupSharing?.proposalsByRecordId[item.id]
+  const canShareWithGroup =
+    groupSharing !== undefined &&
+    item.state === MemoryRecordState.ACTIVE &&
+    groupProposal?.status !== ProposalStatus.PROPOSED &&
+    !(
+      groupProposal?.status === ProposalStatus.ACCEPTED &&
+      groupProposal.content === item.content
+    )
 
   const handleCopy = async () => {
     try {
@@ -154,6 +174,21 @@ const MemoryCard = ({
               </TooltipTrigger>
               <TooltipContent>Edit</TooltipContent>
             </Tooltip>
+            {canShareWithGroup && (
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <button
+                    aria-label='Share memory with group'
+                    onClick={() => groupSharing.onShare(item.id)}
+                    disabled={groupSharing.proposingRecordId === item.id}
+                    className='rounded-md p-1.5 text-muted-foreground hover:bg-muted hover:text-foreground disabled:opacity-50'
+                  >
+                    <Users className='h-4 w-4' />
+                  </button>
+                </TooltipTrigger>
+                <TooltipContent>Share with group</TooltipContent>
+              </Tooltip>
+            )}
             <Tooltip>
               <TooltipTrigger asChild>
                 <button
@@ -190,6 +225,14 @@ const MemoryCard = ({
         </p>
       ) : (
         <p className='mt-2.5 text-sm leading-relaxed'>{item.content}</p>
+      )}
+
+      {groupSharing && groupProposal && (
+        <MemoryGroupStatus
+          proposal={groupProposal}
+          withdrawing={groupSharing.busyProposalId === groupProposal.id}
+          onWithdraw={groupSharing.onWithdraw}
+        />
       )}
 
       <div className='mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border pt-2.5 text-xs text-muted-foreground'>

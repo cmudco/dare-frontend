@@ -12,6 +12,13 @@ export enum MemoryType {
   BEHAVIOR = 'behavior',
 }
 
+/** Where a stored memory is in its lifecycle. */
+export enum MemoryRecordState {
+  ACTIVE = 'active',
+  HELD = 'held',
+  SUPERSEDED = 'superseded',
+}
+
 /** Single memory item from the backend */
 export interface MemoryItem {
   id: string
@@ -21,7 +28,7 @@ export interface MemoryItem {
   createdAt?: string
   updatedAt?: string
   score?: number
-  /** 'active' | 'held' | 'superseded'. Absent on USER.md lines, which have no lifecycle. */
+  /** A `MemoryRecordState`. Absent on USER.md lines, which have no lifecycle. */
   state?: string | null
   /** The day it stopped being true — not the day we found out, which is createdAt. */
   validUntil?: string | null

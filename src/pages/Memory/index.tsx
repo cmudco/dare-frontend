@@ -6,7 +6,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { motion } from 'framer-motion'
-import { BookOpen, Braces } from 'lucide-react'
+import { BookOpen, Braces, Users } from 'lucide-react'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   clearAllMemory,
@@ -28,9 +28,11 @@ import { MemoryBackfillStatus, MemoryType } from '@/redux/types/memory'
 import type { MemoryProposal } from '@/redux/types/memory'
 import { toast } from '@/utils/toast'
 import { formatRelativeDate } from '@/utils/dateUtils'
+import { useGroupMemory } from '@/hooks/useGroupMemory'
 import { Button } from '@/components/ui/button'
 import {
   ClearMemoryDialog,
+  GroupMemorySheet,
   MemoryArchive,
   MemoryBackfillButton,
   MemoryCommandBar,
@@ -52,6 +54,7 @@ const MemoryScreen = () => {
   const [sessionSince, setSessionSince] = useState('')
   const [sessionUntil, setSessionUntil] = useState('')
   const [explainerOpen, setExplainerOpen] = useState(false)
+  const [groupMemoryOpen, setGroupMemoryOpen] = useState(false)
   const [format, setFormat] = useState<{ id: string | null } | null>(null)
 
   const items = useAppSelector((state) => state.memory.items)
@@ -73,6 +76,7 @@ const MemoryScreen = () => {
   const backfillInProgress =
     backfillRun?.status === MemoryBackfillStatus.QUEUED ||
     backfillRun?.status === MemoryBackfillStatus.RUNNING
+  const groupMemory = useGroupMemory()
 
   useEffect(() => {
     dispatch(getMemoryItems())
@@ -177,6 +181,11 @@ const MemoryScreen = () => {
     }
   }
 
+  const handleOpenGroupMemory = () => {
+    groupMemory?.refresh()
+    setGroupMemoryOpen(true)
+  }
+
   const activeLayer = selectedLayer ? layerFor(selectedLayer) : null
 
   return (
@@ -200,6 +209,12 @@ const MemoryScreen = () => {
               <Braces className='h-4 w-4' />
               See the OMP format
             </Button>
+            {groupMemory && (
+              <Button variant='outline' onClick={handleOpenGroupMemory}>
+                <Users className='h-4 w-4' />
+                Group memory
+              </Button>
+            )}
             <MemoryBackfillButton />
             <MemoryPortability memoryCount={items.length} />
             {items.length > 0 && (
@@ -348,11 +363,23 @@ const MemoryScreen = () => {
             onCategoryClick={handleQueryChange}
             onOpenExplainer={() => setExplainerOpen(true)}
             onViewFormat={(id) => setFormat({ id })}
+            groupSharing={groupMemory?.sharing}
           />
         )}
       </div>
 
       <MemoryExplainer open={explainerOpen} onOpenChange={setExplainerOpen} />
+      {groupMemory && (
+        <GroupMemorySheet
+          open={groupMemoryOpen}
+          onOpenChange={setGroupMemoryOpen}
+          group={groupMemory.group}
+          memories={groupMemory.memories}
+          status={groupMemory.status}
+          removingMemoryId={groupMemory.removingMemoryId}
+          onRemove={groupMemory.remove}
+        />
+      )}
       <OmpFormatDialog
         open={format !== null}
         onOpenChange={(open) => !open && setFormat(null)}
