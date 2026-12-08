@@ -12,6 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { MemoryType, type MemoryItem } from '@/redux/types/memory'
 import MemoryCard from './MemoryCard'
 import ProfileDocument from './ProfileDocument'
+import type { MemoryGroupSharing } from './groupSharing'
 import { layerFor } from './layers'
 import { cn } from '@/lib/utils'
 
@@ -32,6 +33,8 @@ interface Props {
   onOpenExplainer?: () => void
   /** Show a memory as its Open Memory Protocol record */
   onViewFormat?: (id: string) => void
+  /** Offer sharing with the person's group; left out when they have none */
+  groupSharing?: MemoryGroupSharing
 }
 
 const ProfileViewToggle = ({
@@ -79,6 +82,7 @@ const MemoryFeed = ({
   onCategoryClick,
   onOpenExplainer,
   onViewFormat,
+  groupSharing,
 }: Props) => {
   const [profileView, setProfileView] = useState<'document' | 'cards'>(
     'document'
@@ -161,6 +165,7 @@ const MemoryFeed = ({
               showScore={showScores}
               onCategoryClick={onCategoryClick}
               onViewFormat={onViewFormat}
+              groupSharing={groupSharing}
             />
           ))}
         </AnimatePresence>

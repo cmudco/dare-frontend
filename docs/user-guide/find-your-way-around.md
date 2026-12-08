@@ -27,7 +27,7 @@ The DARE logo opens the dashboard. The wallet control shows the selected wallet 
 
 Use the sidebar arrow to collapse or expand navigation. On narrow screens, entries can appear as icons; their navigation labels remain available. The header can hide your name and email while retaining the avatar.
 
-Research and Research Tools depend on enabled features and permissions. My Groups appears for users who own groups; it holds each group's wallet and assessment. Memory and Integrations are tabs in Settings when enabled. Ask your deployment administrator about a missing tool; changing your profile does not grant access to it.
+Research and Research Tools depend on enabled features and permissions. My Groups appears for users who own groups; it holds each group's wallet and assessment, and its shared memory when group memory is enabled. Memory and Integrations are tabs in Settings when enabled. Ask your deployment administrator about a missing tool; changing your profile does not grant access to it.
 
 ### Ask DARE for help
 

@@ -18,6 +18,7 @@ import artifactReducer from './artifactSlice'
 import mcpReducer from './mcpSlice'
 import dareToolsReducer from './dareToolsSlice'
 import memoryReducer from './memorySlice'
+import groupMemoryReducer from './groupMemorySlice'
 import accountDataReducer from './accountDataSlice'
 import socketReducer from './slices/socketSlice'
 import feedbackReducer from './feedbackSlice'
@@ -62,6 +63,7 @@ export const store = configureStore({
     mcp: mcpReducer,
     dareTools: dareToolsReducer,
     memory: memoryReducer,
+    groupMemory: groupMemoryReducer,
     accountData: accountDataReducer,
     sharing: sharingReducer,
     conversationTour: conversationTourReducer,
