@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Download, RefreshCw } from 'lucide-react'
+import { RefreshCw } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -17,10 +17,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/Table'
-import {
-  exportAssessmentTranscript,
-  fetchAssessmentParticipants,
-} from '@/redux/asyncThunks/assessment'
+import { fetchAssessmentParticipants } from '@/redux/asyncThunks/assessment'
 import {
   selectAssessmentParticipants,
   selectAssessmentParticipantsStatus,
@@ -29,8 +26,8 @@ import {
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { AssessmentParticipant } from '@/redux/types/assessment'
 import { formatMoment } from '@/utils/assessment'
-import { toast } from '@/utils/toast'
 import AssessmentTranscriptSheet from './AssessmentTranscriptSheet'
+import ExportTranscriptButton from './ExportTranscriptButton'
 
 interface AssessmentRecordProps {
   groupId: number
@@ -44,24 +41,12 @@ const AssessmentRecord = ({ groupId }: AssessmentRecordProps) => {
   const participants = useAppSelector(selectAssessmentParticipants)
   const status = useAppSelector(selectAssessmentParticipantsStatus)
   const [reading, setReading] = useState<AssessmentParticipant | null>(null)
-  const [exporting, setExporting] = useState(false)
 
   useEffect(() => {
     if (hasAssessment) dispatch(fetchAssessmentParticipants(groupId))
   }, [dispatch, groupId, hasAssessment])
 
   if (!hasAssessment) return null
-
-  const handleExport = async () => {
-    setExporting(true)
-    try {
-      await dispatch(exportAssessmentTranscript(groupId)).unwrap()
-    } catch (rejection) {
-      toast.error(rejection as string)
-    } finally {
-      setExporting(false)
-    }
-  }
 
   return (
     <Card>
@@ -86,15 +71,7 @@ const AssessmentRecord = ({ groupId }: AssessmentRecordProps) => {
               <RefreshCw className='mr-1.5 h-3.5 w-3.5' aria-hidden />
               Refresh
             </Button>
-            <Button
-              variant='outline'
-              size='sm'
-              onClick={handleExport}
-              disabled={exporting}
-            >
-              <Download className='mr-1.5 h-3.5 w-3.5' aria-hidden />
-              {exporting ? 'Exporting…' : 'Export CSV'}
-            </Button>
+            <ExportTranscriptButton groupId={groupId} />
           </div>
         </div>
       </CardHeader>

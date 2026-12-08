@@ -38,13 +38,13 @@ Only the owner of a group can run its assessment. Open [**My Groups**](/groups?v
 5. Under **Students may also use**, allow web search, artifacts or image generation. Plain chat is always on. Sources, projects, templates, workflows, research, agents and memory stay locked.
 6. Choose **Save assessment**.
 
-Everyone in the group takes part. A student outside the group joins by entering the group's code. You are not locked by your own assessment.
+Everyone in the group takes part. A student outside the group joins by entering the group's code, shown at the top of the Assessment tab with a **Copy code** button. You are not locked by your own assessment.
 
 Students can use the models your group offers. A change you save while the assessment runs, such as a later end time, reaches students within a minute.
 
 ### Read what students did
 
-**Assessment record**, under the settings, lists each student with their chats and messages. **Read chats** opens one student's chats in a panel at the side. Edited and regenerated messages keep their first version, and deleted messages are marked and still shown. **Export CSV** downloads every message of the assessment.
+**Assessment record**, under the settings, lists each student with their chats and messages. **Read chats** opens one student's chats in a panel at the side. Edited and regenerated messages keep their first version, and deleted messages are marked and still shown. **Export CSV** downloads every message of the assessment. The **Export CSV** button in a student's panel downloads only that student's chats. Each file is named after the assessment, the student (or _all-students_) and the assessment's date, and each row names the student who wrote it.
 
 Only chats made inside the assessment appear. A student's other chats are never shown.
 

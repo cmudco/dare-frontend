@@ -17,6 +17,7 @@ import type {
   AssessmentParticipant,
   TranscriptRow,
 } from '@/redux/types/assessment'
+import ExportTranscriptButton from './ExportTranscriptButton'
 import TranscriptMessage from './TranscriptMessage'
 
 interface AssessmentTranscriptSheetProps {
@@ -69,12 +70,17 @@ const AssessmentTranscriptSheet = ({
         side='right'
         className='flex w-full flex-col gap-0 p-0 sm:max-w-2xl'
       >
-        <SheetHeader className='border-b border-border p-6'>
-          <SheetTitle>{student.name || student.email}</SheetTitle>
-          <SheetDescription>
-            {student.name && `${student.email} · `}
-            Chats made inside the assessment. Read-only.
-          </SheetDescription>
+        <SheetHeader className='border-b border-border p-6 pr-12'>
+          <div className='flex flex-wrap items-start justify-between gap-3'>
+            <div className='min-w-0 space-y-1.5'>
+              <SheetTitle>{student.name || student.email}</SheetTitle>
+              <SheetDescription>
+                {student.name && `${student.email} · `}
+                Chats made inside the assessment. Read-only.
+              </SheetDescription>
+            </div>
+            <ExportTranscriptButton groupId={groupId} studentId={student.id} />
+          </div>
         </SheetHeader>
         <div className='min-h-0 flex-1 space-y-6 overflow-y-auto p-6'>
           {status === 'loading' && <Skeleton className='h-40 w-full' />}
