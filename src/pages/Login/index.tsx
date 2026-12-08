@@ -23,6 +23,7 @@ import { Moon, Sun } from 'lucide-react'
 import { toast } from '@/hooks/use-toast'
 import { EmailVerificationSentResponse, SsoConfig } from '@/redux/types/auth'
 import { getSsoConfig, SSO_LOGIN_URL } from '@/api/auth'
+import { tokenExpirationService } from '@/services/tokenExpirationService'
 
 const SSO_ERROR_MESSAGES: Record<string, string> = {
   domain_not_allowed: "Your account isn't allowed to sign in here.",
@@ -67,12 +68,14 @@ const LoginScreen: React.FC = () => {
           const isRecent = timeDiff < 30000
 
           if (isRecent) {
-            toast({
+            const { dismiss } = toast({
               title: toastData.title,
               description: toastData.description,
               variant: toastData.variant,
               permanent: true, // Make session expired toast permanent
             })
+            // The toast stays until closed, so App closes it after sign-in.
+            tokenExpirationService.setExpiredToastDismiss(dismiss)
           }
 
           localStorage.removeItem('sessionExpiredToast')
