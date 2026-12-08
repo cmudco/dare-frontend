@@ -60,9 +60,13 @@ export const getAssessmentTranscriptAPI = async (
     params: { student: studentId },
   })
 
-export const exportAssessmentTranscriptAPI = async (groupId: number) =>
+export const exportAssessmentTranscriptAPI = async (
+  groupId: number,
+  studentId?: number
+) =>
   await baseRequest({
     url: `api/assessments/owned/${groupId}/export/`,
     method: METHOD.GET,
+    params: studentId === undefined ? undefined : { student: studentId },
     responseType: 'blob',
   })

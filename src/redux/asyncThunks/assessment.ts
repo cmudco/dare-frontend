@@ -112,11 +112,14 @@ export const fetchAssessmentTranscript = createAsyncThunk<
 
 export const exportAssessmentTranscript = createAsyncThunk<
   void,
-  number,
+  { groupId: number; studentId?: number },
   { rejectValue: string }
->('assessment/exportTranscript', async (groupId, thunkAPI) => {
+>('assessment/exportTranscript', async ({ groupId, studentId }, thunkAPI) => {
   try {
-    const { blob, filename } = await exportAssessmentTranscriptAPI(groupId)
+    const { blob, filename } = await exportAssessmentTranscriptAPI(
+      groupId,
+      studentId
+    )
     triggerBrowserDownload(blob, filename)
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)

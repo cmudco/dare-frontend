@@ -21,6 +21,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { toast } from '@/utils/toast'
 import AssessmentFeatureSwitches from './AssessmentFeatureSwitches'
 import AssessmentFieldError from './AssessmentFieldError'
+import AssessmentJoinCode from './AssessmentJoinCode'
 import AssessmentPromptField from './AssessmentPromptField'
 import AssessmentScheduleFields from './AssessmentScheduleFields'
 import {
@@ -76,8 +77,7 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
             <CardDescription>
               Run a timed assessment for this group. While it runs, students can
               only chat inside it, every chat follows your prompt, and you can
-              read what each student did. Students outside the group join with
-              the code <span className='font-medium'>{accessCode}</span>.
+              read what each student did.
             </CardDescription>
           </div>
           <Switch
@@ -89,6 +89,7 @@ const AssessmentCard = ({ groupId, accessCode }: AssessmentCardProps) => {
             }
           />
         </div>
+        <AssessmentJoinCode code={accessCode} />
       </CardHeader>
       {status === 'loading' && (
         <CardContent>
