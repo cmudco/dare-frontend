@@ -65,6 +65,8 @@ export interface Conversation {
   /** Picker id to preselect, derived from the last answer. Covers LiteLLM
    *  models (`litellm:<key>:<model>`), which `selectedModel` cannot. */
   selectedModelRef?: string | null
+  /** Panel or council line-up of the last answer; null when one model answered. */
+  ensemble?: EnsembleLineup | null
   selectedMediaIds?: number[]
   prompt?: Prompt | null
   promptId?: number | null
@@ -391,6 +393,11 @@ export interface EnsembleBriefs {
   chairman: string | null
   angles: string[]
 }
+
+export type EnsembleLineup = Pick<
+  EnsembleConfig,
+  'depth' | 'responderIds' | 'chairmanId'
+>
 
 export interface EnsembleConfig {
   depth: EnsembleDepth
