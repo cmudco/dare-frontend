@@ -426,6 +426,10 @@ export type DeliberationStatus =
   | 'stopped'
 
 export interface DeliberationParticipant {
+  /** 1-based responder seat; absent for the chairman and older messages. */
+  seat?: number | null
+  /** The seat's name, numbered when one model fills several seats. */
+  label?: string
   modelId: string
   modelName: string
   provider: string

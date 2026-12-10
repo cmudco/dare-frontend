@@ -444,7 +444,7 @@ const BriefsSection: React.FC = () => {
             </p>
           )}
           {responders.map((model, seat) => (
-            <div key={model.id} className='flex items-center gap-2'>
+            <div key={seat} className='flex items-center gap-2'>
               <SeatLogo model={model} />
               <Input
                 value={briefs.angles[seat] ?? ''}

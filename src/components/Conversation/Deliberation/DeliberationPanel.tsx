@@ -91,7 +91,7 @@ const ResponderCard: React.FC<{
       <div className='flex items-center gap-1.5'>
         <ProviderLogo provider={responder.provider} />
         <span className='min-w-0 flex-1 truncate text-xs font-semibold text-foreground'>
-          {responder.modelName}
+          {responder.label ?? responder.modelName}
         </span>
         {responder.status === 'done' && responder.cost && (
           <span className='shrink-0 text-[10px] text-muted-foreground tabular-nums'>
@@ -319,7 +319,7 @@ export const DeliberationPanel: React.FC<DeliberationPanelProps> = ({
             <div className='grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3'>
               {responders.map((responder, index) => (
                 <ResponderCard
-                  key={responder.modelId}
+                  key={responder.seat ?? index}
                   responder={responder}
                   index={index}
                   expanded={respondersExpanded}
@@ -336,9 +336,9 @@ export const DeliberationPanel: React.FC<DeliberationPanelProps> = ({
                 Peer review
               </h4>
               <ul className='space-y-1'>
-                {evaluations.map((evaluation) => (
+                {evaluations.map((evaluation, index) => (
                   <li
-                    key={evaluation.evaluatorName}
+                    key={index}
                     className='flex min-w-0 flex-wrap items-baseline gap-x-1.5 text-xs text-muted-foreground'
                   >
                     <span className='font-medium text-foreground'>
