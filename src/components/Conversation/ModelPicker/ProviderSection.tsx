@@ -15,6 +15,7 @@ interface ProviderSectionProps {
   multi?: boolean
   chairmanId?: string | null
   onMakeChairman?: (entry: PickerModel) => void
+  onChangeSeats?: (entry: PickerModel, delta: 1 | -1) => void
 }
 
 const ProviderSection: React.FC<ProviderSectionProps> = ({
@@ -26,6 +27,7 @@ const ProviderSection: React.FC<ProviderSectionProps> = ({
   multi = false,
   chairmanId = null,
   onMakeChairman,
+  onChangeSeats,
 }) => {
   const brand = getProviderBrand(providerGroup.provider)
 
@@ -86,6 +88,14 @@ const ProviderSection: React.FC<ProviderSectionProps> = ({
                         onMakeChairman={
                           onMakeChairman
                             ? () => onMakeChairman(entry)
+                            : undefined
+                        }
+                        seats={
+                          selectedIds.filter((id) => id === entry.id).length
+                        }
+                        onChangeSeats={
+                          onChangeSeats
+                            ? (delta) => onChangeSeats(entry, delta)
                             : undefined
                         }
                       />

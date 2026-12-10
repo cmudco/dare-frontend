@@ -1,5 +1,5 @@
 import React from 'react'
-import { Check, Gavel } from 'lucide-react'
+import { Check, Gavel, Minus, Plus } from 'lucide-react'
 import { motion } from 'framer-motion'
 import { PickerModel } from '@/redux/types/conversation'
 import {
@@ -26,7 +26,46 @@ interface ModelItemProps {
   multi?: boolean
   isChairman?: boolean
   onMakeChairman?: () => void
+  /** Bench mode: how many seats this model fills. */
+  seats?: number
+  /** Bench mode: add (+1) or empty (-1) one of this model's seats. */
+  onChangeSeats?: (delta: 1 | -1) => void
 }
+
+// The row is a button, so its inner controls are spans with button roles.
+const RowAction: React.FC<{
+  label: string
+  onPress: () => void
+  disabled?: boolean
+  children: React.ReactNode
+}> = ({ label, onPress, disabled = false, children }) => (
+  <span
+    role='button'
+    // Stays focusable while disabled, so focus never drops off the stepper.
+    tabIndex={0}
+    aria-label={label}
+    aria-disabled={disabled}
+    title={label}
+    onClick={(event) => {
+      event.stopPropagation()
+      if (!disabled) onPress()
+    }}
+    onKeyDown={(event) => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault()
+        event.stopPropagation()
+        if (!disabled) onPress()
+      }
+    }}
+    className={`flex h-5 w-5 items-center justify-center rounded-full text-muted-foreground transition-colors focus-visible:ring-2 focus-visible:ring-primary/50 focus-visible:outline-none ${
+      disabled
+        ? 'cursor-default opacity-40'
+        : 'hover:bg-primary/10 hover:text-primary'
+    }`}
+  >
+    {children}
+  </span>
+)
 
 const ModelItem: React.FC<ModelItemProps> = ({
   entry,
@@ -36,6 +75,8 @@ const ModelItem: React.FC<ModelItemProps> = ({
   multi = false,
   isChairman = false,
   onMakeChairman,
+  seats = 0,
+  onChangeSeats,
 }) => {
   const tier = (entry.tier as ModelTier) ?? ModelTier.Advanced
   const colors = ModelTierColors[tier] ?? ModelTierColors[ModelTier.Advanced]
@@ -122,6 +163,31 @@ const ModelItem: React.FC<ModelItemProps> = ({
         {rates && (
           <span className='text-[11px] whitespace-nowrap text-muted-foreground tabular-nums'>
             {rates}
+          </span>
+        )}
+        {multi && onChangeSeats && seats > 0 && !benched && (
+          <span className='flex shrink-0 items-center rounded-full border border-border bg-background/60'>
+            {/* The last seat leaves by unticking the row, so the stepper
+                never removes itself while it holds keyboard focus. */}
+            <RowAction
+              label={`Remove a seat of ${entry.name} (${seats} seated)`}
+              onPress={() => onChangeSeats(-1)}
+              disabled={seats === 1}
+            >
+              <Minus className='h-3 w-3' />
+            </RowAction>
+            <span
+              aria-hidden='true'
+              className='min-w-3 text-center text-[11px] font-semibold text-foreground tabular-nums'
+            >
+              {seats}
+            </span>
+            <RowAction
+              label={`Add another seat of ${entry.name} (${seats} seated)`}
+              onPress={() => onChangeSeats(1)}
+            >
+              <Plus className='h-3 w-3' />
+            </RowAction>
           </span>
         )}
         {multi && onMakeChairman && !benched && (
