@@ -41,7 +41,7 @@ import type {
 } from '@/redux/types/conversation'
 import { useEnsembleEstimate } from '@/hooks/useEnsembleEstimate'
 import { getProviderBrand } from '@/utils/providerColors'
-import { EMPTY_BRIEFS, hasCustomBriefs } from '@/utils/ensemble'
+import { EMPTY_BRIEFS, hasCustomBriefs, seatLabels } from '@/utils/ensemble'
 import { BUILT_IN_PRESETS } from '@/utils/ensemblePresets'
 
 const ROLE_META: Record<
@@ -225,6 +225,7 @@ const RoleCard: React.FC<RoleCardProps> = ({
 const BriefsSection: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>()
   const { ensemble, responders } = useEnsembleEstimate()
+  const labels = seatLabels(responders.map((model) => model.name))
   const { defaults, presets, loaded, loading, saving, deleting, error } =
     useSelector((s: RootState) => s.ensemble)
   const { briefs } = ensemble
@@ -452,9 +453,9 @@ const BriefsSection: React.FC = () => {
                   dispatch(setEnsembleAngle({ seat, text: e.target.value }))
                   setPresetId('builtin:custom')
                 }}
-                placeholder={`${model.name}: play the skeptic, lead with data…`}
+                placeholder={`${labels[seat]}: play the skeptic, lead with data…`}
                 maxLength={300}
-                aria-label={`Angle for ${model.name}`}
+                aria-label={`Angle for ${labels[seat]}`}
                 className='h-7 bg-background text-xs'
               />
             </div>

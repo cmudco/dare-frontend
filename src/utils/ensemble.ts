@@ -14,6 +14,20 @@ export const EMPTY_BRIEFS: EnsembleBriefs = {
   angles: [],
 }
 
+/**
+ * Each seat's name: a model that fills more than one seat is numbered
+ * ("GPT · 1", "GPT · 2"). Matches the step labels the backend gives seats.
+ */
+export const seatLabels = (names: string[]): string[] => {
+  const seen = new Map<string, number>()
+  return names.map((name) => {
+    if (names.indexOf(name) === names.lastIndexOf(name)) return name
+    const n = (seen.get(name) ?? 0) + 1
+    seen.set(name, n)
+    return `${name} · ${n}`
+  })
+}
+
 /** True when any role brief or seat angle differs from the defaults. */
 export const hasCustomBriefs = (briefs: EnsembleBriefs): boolean =>
   briefs.responder !== null ||
