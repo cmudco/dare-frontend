@@ -6,6 +6,12 @@ import type {
 } from '@/redux/types/conversation'
 
 export const ENSEMBLE_MIN_RESPONDERS = 2
+// The backend refuses a bigger line-up: every reviewer reads every draft, so
+// a council's cost grows with the square of its seats.
+export const ENSEMBLE_MAX_RESPONDERS = 8
+
+export const isBenchFull = (responderIds: string[]): boolean =>
+  responderIds.length >= ENSEMBLE_MAX_RESPONDERS
 
 export const EMPTY_BRIEFS: EnsembleBriefs = {
   responder: null,
@@ -30,6 +36,7 @@ export const seatLabels = (names: string[]): string[] => {
 
 /** Seats a model once more, at the end of the bench. */
 export const seatModel = (ensemble: EnsembleConfig, modelId: string): void => {
+  if (isBenchFull(ensemble.responderIds)) return
   ensemble.responderIds.push(modelId)
   // A bench seated without a single model selected still needs someone to
   // fuse the answers.

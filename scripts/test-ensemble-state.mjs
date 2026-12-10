@@ -239,3 +239,11 @@ test('repeated seats are numbered, single seats keep the model name', () => {
   ])
   assert.deepEqual(seatLabels(['GPT', 'Gemini']), ['GPT', 'Gemini'])
 })
+
+test('a full bench takes no more seats', () => {
+  const { responderIds } = bench(
+    ...Array.from({ length: 9 }, (_, i) => [seatModel, i % 2 ? 'a' : 'b'])
+  )
+
+  assert.equal(responderIds.length, 8)
+})

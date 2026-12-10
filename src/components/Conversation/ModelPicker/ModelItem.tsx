@@ -30,6 +30,8 @@ interface ModelItemProps {
   seats?: number
   /** Bench mode: add (+1) or empty (-1) one of this model's seats. */
   onChangeSeats?: (delta: 1 | -1) => void
+  /** Bench mode: every seat is taken, so nothing more can join. */
+  benchFull?: boolean
 }
 
 // The row is a button, so its inner controls are spans with button roles.
@@ -77,6 +79,7 @@ const ModelItem: React.FC<ModelItemProps> = ({
   onMakeChairman,
   seats = 0,
   onChangeSeats,
+  benchFull = false,
 }) => {
   const tier = (entry.tier as ModelTier) ?? ModelTier.Advanced
   const colors = ModelTierColors[tier] ?? ModelTierColors[ModelTier.Advanced]
@@ -86,19 +89,26 @@ const ModelItem: React.FC<ModelItemProps> = ({
   // Panels compile to a workflow, and workflow steps reference catalog
   // models; proxy-routed entries have no row to reference yet.
   const benched = multi && isLiteLLM
+  const shut = benched || (multi && benchFull && !isSelected)
 
   return (
     <motion.button
-      whileTap={benched ? undefined : { scale: 0.98 }}
-      onClick={benched ? undefined : onClick}
-      disabled={benched}
-      title={benched ? 'Panels use wallet models for now' : undefined}
+      whileTap={shut ? undefined : { scale: 0.98 }}
+      onClick={shut ? undefined : onClick}
+      disabled={shut}
+      title={
+        benched
+          ? 'Panels use wallet models for now'
+          : shut
+            ? 'Every seat is taken; empty one first'
+            : undefined
+      }
       role={multi ? 'checkbox' : undefined}
       aria-checked={multi ? isSelected : undefined}
       className={`group relative flex items-center justify-between rounded-lg px-3 py-2.5 text-left transition-all ${
         isSelected
           ? `${colors.bg} ${colors.border} border ring-1 ${colors.ring}`
-          : benched
+          : shut
             ? 'cursor-not-allowed opacity-40'
             : 'hover:bg-accent/40'
       }`}
@@ -183,8 +193,13 @@ const ModelItem: React.FC<ModelItemProps> = ({
               {seats}
             </span>
             <RowAction
-              label={`Add another seat of ${entry.name} (${seats} seated)`}
+              label={
+                benchFull
+                  ? 'Every seat is taken'
+                  : `Add another seat of ${entry.name} (${seats} seated)`
+              }
               onPress={() => onChangeSeats(1)}
+              disabled={benchFull}
             >
               <Plus className='h-3 w-3' />
             </RowAction>

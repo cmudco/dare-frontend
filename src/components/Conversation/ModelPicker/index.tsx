@@ -47,6 +47,7 @@ import {
   DEPTH_META,
   formatEstimateCost,
   hasCustomBriefs,
+  isBenchFull,
 } from '@/utils/ensemble'
 import { useEnsembleEstimate } from '@/hooks/useEnsembleEstimate'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
@@ -447,6 +448,7 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
                           seats={
                             selectedIds.filter((id) => id === entry.id).length
                           }
+                          benchFull={multi && isBenchFull(selectedIds)}
                           onChangeSeats={(delta) =>
                             handleChangeSeats(entry, delta)
                           }
