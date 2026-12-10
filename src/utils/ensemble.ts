@@ -28,6 +28,42 @@ export const seatLabels = (names: string[]): string[] => {
   })
 }
 
+/** Seats a model once more, at the end of the bench. */
+export const seatModel = (ensemble: EnsembleConfig, modelId: string): void => {
+  ensemble.responderIds.push(modelId)
+  // A bench seated without a single model selected still needs someone to
+  // fuse the answers.
+  ensemble.chairmanId ??= modelId
+}
+
+// Angles are positional: a seat's angle leaves with the seat, and a preset's
+// spare angles wait for the next seat to be filled.
+const emptySeat = (ensemble: EnsembleConfig, index: number): void => {
+  ensemble.responderIds.splice(index, 1)
+  if (index < ensemble.briefs.angles.length) {
+    ensemble.briefs.angles.splice(index, 1)
+  }
+}
+
+/** Empties the last seat a model fills, if it fills any. */
+export const emptyLastSeat = (
+  ensemble: EnsembleConfig,
+  modelId: string
+): void => {
+  const index = ensemble.responderIds.lastIndexOf(modelId)
+  if (index !== -1) emptySeat(ensemble, index)
+}
+
+/** Empties every seat a model fills, as unticking it in the picker does. */
+export const unseatModel = (
+  ensemble: EnsembleConfig,
+  modelId: string
+): void => {
+  for (let i = ensemble.responderIds.length - 1; i >= 0; i--) {
+    if (ensemble.responderIds[i] === modelId) emptySeat(ensemble, i)
+  }
+}
+
 /** True when any role brief or seat angle differs from the defaults. */
 export const hasCustomBriefs = (briefs: EnsembleBriefs): boolean =>
   briefs.responder !== null ||

@@ -11,6 +11,7 @@ const bundle = await build({
       export { default as reducer } from './src/redux/ensembleSlice';
       export * from './src/redux/ensembleSlice';
       export { userLogin, userLogout } from './src/redux/asyncThunks/user';
+      export { seatModel, emptyLastSeat, unseatModel, seatLabels } from './src/utils/ensemble';
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
@@ -46,6 +47,10 @@ const {
   removeEnsemblePreset,
   userLogin,
   userLogout,
+  seatModel,
+  emptyLastSeat,
+  unseatModel,
+  seatLabels,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
 )
@@ -161,4 +166,76 @@ test('login starts with an empty preset cache', () => {
   )
   assert.deepEqual(state.presets, [])
   assert.equal(state.loaded, false)
+})
+
+// Each seat gets an angle named after its model and position, e.g. 'a2'.
+const bench = (...steps) => {
+  const ensemble = {
+    responderIds: [],
+    chairmanId: null,
+    briefs: { responder: null, evaluator: null, chairman: null, angles: [] },
+  }
+  for (const [step, modelId] of steps) {
+    step(ensemble, modelId)
+    ensemble.briefs.angles = ensemble.responderIds.map(
+      (id, seat) =>
+        ensemble.briefs.angles[seat] ??
+        `${id}${ensemble.responderIds.slice(0, seat + 1).filter((x) => x === id).length}`
+    )
+  }
+  return ensemble
+}
+
+test('a model can fill several seats, each with its own angle', () => {
+  const { responderIds, briefs, chairmanId } = bench(
+    [seatModel, 'a'],
+    [seatModel, 'a'],
+    [seatModel, 'b'],
+    [seatModel, 'a']
+  )
+
+  assert.deepEqual(responderIds, ['a', 'a', 'b', 'a'])
+  assert.deepEqual(briefs.angles, ['a1', 'a2', 'b1', 'a3'])
+  assert.equal(chairmanId, 'a')
+})
+
+test('emptying a seat takes its angle and leaves the others aligned', () => {
+  const { responderIds, briefs } = bench(
+    [seatModel, 'a'],
+    [seatModel, 'b'],
+    [seatModel, 'a'],
+    [emptyLastSeat, 'a']
+  )
+
+  assert.deepEqual(responderIds, ['a', 'b'])
+  assert.deepEqual(briefs.angles, ['a1', 'b1'])
+})
+
+test('unseating a model empties every seat it fills', () => {
+  const { responderIds, briefs } = bench(
+    [seatModel, 'a'],
+    [seatModel, 'b'],
+    [seatModel, 'a'],
+    [unseatModel, 'a']
+  )
+
+  assert.deepEqual(responderIds, ['b'])
+  assert.deepEqual(briefs.angles, ['b1'])
+})
+
+test('emptying a seat of a model that has none changes nothing', () => {
+  const before = bench([seatModel, 'a'])
+  const after = bench([seatModel, 'a'], [emptyLastSeat, 'b'])
+
+  assert.deepEqual(after, before)
+})
+
+test('repeated seats are numbered, single seats keep the model name', () => {
+  assert.deepEqual(seatLabels(['GPT', 'Gemini', 'GPT', 'GPT']), [
+    'GPT · 1',
+    'Gemini',
+    'GPT · 2',
+    'GPT · 3',
+  ])
+  assert.deepEqual(seatLabels(['GPT', 'Gemini']), ['GPT', 'Gemini'])
 })
