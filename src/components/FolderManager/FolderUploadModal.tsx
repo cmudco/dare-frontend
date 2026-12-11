@@ -20,7 +20,7 @@ import {
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
-import { isAllowedFileType } from '@/utils/files'
+import { isAllowedFileType, readDroppedItems } from '@/utils/files'
 import {
   ALLOWED_TYPES_LABEL,
   MAX_FILE_SIZE,
@@ -119,8 +119,8 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
     }
   }
 
-  const handleFileSelection = (files: FileList | null) => {
-    if (files && files.length > 0) {
+  const handleFileSelection = (files: File[]) => {
+    if (files.length > 0) {
       if (error) {
         dispatch(setError(''))
       }
@@ -128,7 +128,7 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
       const validFiles: File[] = []
       const errors: string[] = []
 
-      for (const file of Array.from(files)) {
+      for (const file of files) {
         if (file.size === 0) {
           errors.push(`File "${file.name}" is empty and has been discarded.`)
           continue
@@ -175,28 +175,14 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
         }
       }
     }
-    handleFileSelection(files)
+    handleFileSelection(Array.from(files ?? []))
   }
 
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = async (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault()
-    const files = event.dataTransfer.files
-
-    if (files && files.length > 0) {
-      const firstFile = files[0]
-
-      if (firstFile.webkitRelativePath) {
-        const folderPath = firstFile.webkitRelativePath.split('/')[0]
-        setFolderName(folderPath)
-      } else {
-        const fileName = firstFile.name
-        if (fileName.includes('/')) {
-          const folderFromName = fileName.split('/')[0]
-          setFolderName(folderFromName)
-        }
-      }
-    }
-    handleFileSelection(files)
+    const dropped = await readDroppedItems(event.dataTransfer.items)
+    if (dropped.folderName) setFolderName(dropped.folderName)
+    handleFileSelection(dropped.files)
   }
 
   const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
