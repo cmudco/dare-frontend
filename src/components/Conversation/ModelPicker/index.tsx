@@ -25,6 +25,8 @@ import {
   setEnsembleDepth,
   setEnsembleChairman,
   toggleEnsembleResponder,
+  addEnsembleSeat,
+  removeEnsembleSeat,
 } from '@/redux/conversationSlice'
 import {
   getAvailableModels,
@@ -45,6 +47,7 @@ import {
   DEPTH_META,
   formatEstimateCost,
   hasCustomBriefs,
+  isBenchFull,
 } from '@/utils/ensemble'
 import { useEnsembleEstimate } from '@/hooks/useEnsembleEstimate'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
@@ -101,6 +104,8 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
   const chairmanId = chairman?.id ?? null
   const handleMakeChairman = (entry: PickerModel) =>
     dispatch(setEnsembleChairman(entry.id))
+  const handleChangeSeats = (entry: PickerModel, delta: 1 | -1) =>
+    dispatch((delta > 0 ? addEnsembleSeat : removeEnsembleSeat)(entry.id))
   const multi = enableEnsemble && ensemble.depth !== 'single'
   const { id: routeConversationId } = useParams<{ id: string }>()
   const loading = modelCatalogStatus === 'pending'
@@ -408,6 +413,7 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
                         multi={multi}
                         chairmanId={chairmanId}
                         onMakeChairman={handleMakeChairman}
+                        onChangeSeats={handleChangeSeats}
                       />
                     ))}
 
@@ -423,6 +429,7 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
                         multi={multi}
                         chairmanId={chairmanId}
                         onMakeChairman={handleMakeChairman}
+                        onChangeSeats={handleChangeSeats}
                       />
                     ))}
 
@@ -438,6 +445,13 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
                           multi={multi}
                           isChairman={entry.id === chairmanId}
                           onMakeChairman={() => handleMakeChairman(entry)}
+                          seats={
+                            selectedIds.filter((id) => id === entry.id).length
+                          }
+                          benchFull={multi && isBenchFull(selectedIds)}
+                          onChangeSeats={(delta) =>
+                            handleChangeSeats(entry, delta)
+                          }
                         />
                       ))}
                     </div>

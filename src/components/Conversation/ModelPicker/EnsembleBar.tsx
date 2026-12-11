@@ -5,6 +5,7 @@ import { useEnsembleEstimate } from '@/hooks/useEnsembleEstimate'
 import { getProviderBrand } from '@/utils/providerColors'
 import {
   DEPTH_META,
+  ENSEMBLE_MAX_RESPONDERS,
   ENSEMBLE_MIN_RESPONDERS,
   formatEstimateCost,
   formatEstimateLatency,
@@ -37,7 +38,9 @@ const EnsembleBar: React.FC<EnsembleBarProps> = ({ onDone }) => {
             ? 'Pick the models for the bench'
             : missing > 0
               ? `${responders.length} on the bench · pick ${missing} more`
-              : `${responders.length} on the bench`}
+              : responders.length >= ENSEMBLE_MAX_RESPONDERS
+                ? `${responders.length} on the bench · every seat is taken`
+                : `${responders.length} on the bench`}
         </span>
 
         <AnimatePresence mode='popLayout' initial={false}>

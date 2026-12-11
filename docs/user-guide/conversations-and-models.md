@@ -63,7 +63,7 @@ Where your deployment enables it, the model picker offers **Panel** and **Counci
 - **Panel**: several models answer at once, and a chairman model combines their answers.
 - **Council**: the panel answers, the models review each other's drafts, then the chairman decides.
 
-Choose at least two models. Each model makes its own request, so a panel or council costs more than a single model. Open the panel above the combined answer to read each model's draft. A conversation reopens on the line-up of its last answer, so you can leave it and come back without picking the models again.
+Fill at least two seats and at most eight. A model can take more than one seat: use **−** and **+** on its row to set how many, and seats of the same model are numbered, such as "GPT-5.5 · 1" and "GPT-5.5 · 2". Each seat makes its own request, so a panel or council costs more than a single model. Open the panel above the combined answer to read each seat's draft. A conversation reopens on the line-up of its last answer, so you can leave it and come back without picking the models again.
 
 ### Reference another conversation
 

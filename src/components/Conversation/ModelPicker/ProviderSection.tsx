@@ -5,6 +5,7 @@ import { PickerModel } from '@/redux/types/conversation'
 import { ProviderGroup } from '@/utils/modelGroupingUtils'
 import { getProviderBrand } from '@/utils/providerColors'
 import ModelItem from './ModelItem'
+import { isBenchFull } from '@/utils/ensemble'
 
 interface ProviderSectionProps {
   providerGroup: ProviderGroup
@@ -15,6 +16,7 @@ interface ProviderSectionProps {
   multi?: boolean
   chairmanId?: string | null
   onMakeChairman?: (entry: PickerModel) => void
+  onChangeSeats?: (entry: PickerModel, delta: 1 | -1) => void
 }
 
 const ProviderSection: React.FC<ProviderSectionProps> = ({
@@ -26,6 +28,7 @@ const ProviderSection: React.FC<ProviderSectionProps> = ({
   multi = false,
   chairmanId = null,
   onMakeChairman,
+  onChangeSeats,
 }) => {
   const brand = getProviderBrand(providerGroup.provider)
 
@@ -86,6 +89,15 @@ const ProviderSection: React.FC<ProviderSectionProps> = ({
                         onMakeChairman={
                           onMakeChairman
                             ? () => onMakeChairman(entry)
+                            : undefined
+                        }
+                        seats={
+                          selectedIds.filter((id) => id === entry.id).length
+                        }
+                        benchFull={multi && isBenchFull(selectedIds)}
+                        onChangeSeats={
+                          onChangeSeats
+                            ? (delta) => onChangeSeats(entry, delta)
                             : undefined
                         }
                       />

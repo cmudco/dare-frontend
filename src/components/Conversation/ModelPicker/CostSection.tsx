@@ -4,6 +4,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { PickerModel } from '@/redux/types/conversation'
 import { ModelGroup } from '@/utils/modelGroupingUtils'
 import ModelItem from './ModelItem'
+import { isBenchFull } from '@/utils/ensemble'
 import TypeIcon from './TypeIcon'
 
 interface CostSectionProps {
@@ -15,6 +16,7 @@ interface CostSectionProps {
   multi?: boolean
   chairmanId?: string | null
   onMakeChairman?: (entry: PickerModel) => void
+  onChangeSeats?: (entry: PickerModel, delta: 1 | -1) => void
 }
 
 const CostSection: React.FC<CostSectionProps> = ({
@@ -26,6 +28,7 @@ const CostSection: React.FC<CostSectionProps> = ({
   multi = false,
   chairmanId = null,
   onMakeChairman,
+  onChangeSeats,
 }) => {
   return (
     <div className='overflow-hidden rounded-xl border border-accent/20 bg-accent/5 shadow-xs'>
@@ -66,6 +69,13 @@ const CostSection: React.FC<CostSectionProps> = ({
                   isChairman={entry.id === chairmanId}
                   onMakeChairman={
                     onMakeChairman ? () => onMakeChairman(entry) : undefined
+                  }
+                  seats={selectedIds.filter((id) => id === entry.id).length}
+                  benchFull={multi && isBenchFull(selectedIds)}
+                  onChangeSeats={
+                    onChangeSeats
+                      ? (delta) => onChangeSeats(entry, delta)
+                      : undefined
                   }
                   showProvider
                 />
