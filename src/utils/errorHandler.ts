@@ -8,17 +8,13 @@ type ErrorResponse = {
   [key: string]: string[] | string | undefined
 }
 
-// Answers a proxy sends as an HTML page, with no JSON message to show.
-const STATUS_MESSAGES: Record<number, string> = {
-  413: 'This upload is larger than the server accepts in one request. Upload fewer or smaller files at a time.',
-}
-
 export const getErrorMessage = (error: unknown): string => {
   if (axios.isAxiosError(error)) {
     const axiosError = error as AxiosError<ErrorResponse>
 
-    const errorData = axiosError.response?.data
-    if (errorData && typeof errorData === 'object') {
+    if (axiosError.response?.data) {
+      const errorData = axiosError.response.data
+
       // Handle workflow validation errors (camelCase from backend)
       if (
         errorData.validationErrors &&
@@ -58,11 +54,6 @@ export const getErrorMessage = (error: unknown): string => {
           }
         }
       }
-    }
-
-    const status = axiosError.response?.status
-    if (status && STATUS_MESSAGES[status]) {
-      return STATUS_MESSAGES[status]
     }
 
     return axiosError.message || 'An unexpected error occurred'
