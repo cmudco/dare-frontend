@@ -110,3 +110,45 @@ export const needsAttention = (file: MyFile): boolean =>
   file.ocr?.status === 'partial' ||
   (file.status === FileStatus.PROCESSED &&
     (!!file.errorMessage || !!file.failedImageCount))
+
+const readAllEntries = (
+  reader: FileSystemDirectoryReader
+): Promise<FileSystemEntry[]> =>
+  new Promise((resolve, reject) => {
+    const entries: FileSystemEntry[] = []
+    // readEntries returns a directory in batches; an empty batch ends it.
+    const next = () =>
+      reader.readEntries((batch) => {
+        if (batch.length === 0) return resolve(entries)
+        entries.push(...batch)
+        next()
+      }, reject)
+    next()
+  })
+
+const filesUnder = async (entry: FileSystemEntry): Promise<File[]> => {
+  if (entry.isFile) {
+    const file = await new Promise<File>((resolve, reject) =>
+      (entry as FileSystemFileEntry).file(resolve, reject)
+    )
+    return [file]
+  }
+  const children = await readAllEntries(
+    (entry as FileSystemDirectoryEntry).createReader()
+  )
+  return (await Promise.all(children.map(filesUnder))).flat()
+}
+
+/** The files inside what was dropped, walking into folders.
+ *  `dataTransfer.files` holds only an empty placeholder for a folder. */
+export const readDroppedItems = async (
+  items: DataTransferItemList
+): Promise<{ folderName: string; files: File[] }> => {
+  // Entries must be taken before the first await: the list empties after the drop event.
+  const entries = Array.from(items)
+    .map((item) => item.webkitGetAsEntry())
+    .filter((entry): entry is FileSystemEntry => entry !== null)
+  const files = (await Promise.all(entries.map(filesUnder))).flat()
+  const folder = entries.find((entry) => entry.isDirectory)
+  return { folderName: folder?.name ?? '', files }
+}
