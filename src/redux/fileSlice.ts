@@ -288,10 +288,8 @@ const fileSlice = createSlice({
           }
         })
       })
-      .addCase(uploadFolder.rejected, (state, action) => {
+      .addCase(uploadFolder.rejected, (state) => {
         state.loading = false
-
-        state.error = (action.payload as string) || 'Failed to upload folder'
       })
       .addCase(trashFiles.pending, (state) => {
         state.loading = true

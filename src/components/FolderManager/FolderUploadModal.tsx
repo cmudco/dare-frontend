@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState, AppDispatch } from '../../redux/store'
 import { setError } from '../../redux/fileSlice'
+import type { FolderUploadFailure } from '../../redux/types/files'
 import {
   getFiles,
   getFolders,
@@ -26,6 +27,17 @@ import {
   MAX_FILE_SIZE,
   MAX_FILE_SIZE_MB,
 } from '@/utils/constants/file'
+
+const folderUploadMessage = ({
+  reason,
+  folderName,
+  uploaded,
+  total,
+}: FolderUploadFailure): string =>
+  uploaded === 0
+    ? reason
+    : `Uploaded ${uploaded} of ${total} files before the upload failed: ${reason}. ` +
+      `They are in "${folderName}". Upload the rest, then use Add to folder.`
 
 interface FolderUploadModalProps {
   isOpen: boolean
@@ -97,14 +109,21 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
 
   const handleUploadClick = async () => {
     if (selectedFiles.length > 0 && folderName.trim()) {
-      await dispatch(
-        uploadFolder({
-          files: selectedFiles,
-          folderName: folderName.trim(),
-        })
-      ).unwrap()
-      await dispatch(getFiles())
-      await dispatch(getFolders())
+      const result = await dispatch(
+        uploadFolder({ files: selectedFiles, folderName: folderName.trim() })
+      )
+      // Refresh first: loading the lists clears the error shown below.
+      await Promise.all([dispatch(getFiles()), dispatch(getFolders())])
+      if (uploadFolder.rejected.match(result)) {
+        dispatch(
+          setError(
+            result.payload
+              ? folderUploadMessage(result.payload)
+              : String(result.error.message)
+          )
+        )
+        return
+      }
       setSelectedFiles([])
       setFileErrors([])
       setFolderName('')
