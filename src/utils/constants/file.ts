@@ -16,18 +16,27 @@ export const TAG_COLORS: {
   Work: 'purple',
 }
 
-export const ALLOWED_FILE_EXTENSIONS = [
-  // Documents
+// Mirrors ALLOWED_EXTENSIONS in dare-backend files/constants.py, which owns
+// the list. A file's extension decides; MIME types only judge unnamed files.
+export const DOCUMENT_FILE_EXTENSIONS = [
   '.docx',
-  '.doc',
   '.pdf',
   '.txt',
   '.md',
+  '.markdown',
   '.json',
+  '.pptx',
+  '.ipynb',
   // Spreadsheets
   '.csv',
   '.xls',
   '.xlsx',
+]
+
+export const ALLOWED_TYPES_LABEL = `${DOCUMENT_FILE_EXTENSIONS.map((ext) => ext.slice(1)).join(', ')}, images, video and audio`
+
+export const ALLOWED_FILE_EXTENSIONS = [
+  ...DOCUMENT_FILE_EXTENSIONS,
   // Images
   '.jpg',
   '.jpeg',
@@ -57,13 +66,14 @@ export const ALLOWED_FILE_EXTENSIONS = [
 export const ALLOWED_FILE_TYPES = [
   // Documents
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/msword',
   'application/pdf',
   'text/plain',
   'text/markdown',
   'application/markdown',
   'text/x-markdown',
   'application/json',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/x-ipynb+json',
   // Spreadsheets
   'text/csv',
   'application/vnd.ms-excel',
@@ -99,6 +109,13 @@ export const MAX_FILE_SIZE_MB = 100
 
 export const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024
 
+// The proxy limits a whole request to 100 MB (client_max_body_size in the
+// deployment guide), so a batch stays under it with room for multipart overhead.
+export const UPLOAD_BATCH_BYTES = 80 * 1024 * 1024
+export const UPLOAD_BATCH_FILES = 5
+// Django accepts at most 100 files in one request (DATA_UPLOAD_MAX_NUMBER_FILES).
+export const FOLDER_UPLOAD_BATCH_FILES = 100
+
 export enum FileStatus {
   PROCESSING = 0,
   PROCESSED = 1,
@@ -107,6 +124,8 @@ export enum FileStatus {
   // text to embed. Nothing went wrong, and the file still cannot answer
   // questions — which is why it is neither PROCESSED nor FAILED.
   NEEDS_OCR = 3,
+  // Saved with its text for full-file reading, never indexed for search.
+  STORED = 4,
 }
 
 export const FILE_TABLE_HEADER_TO_KEY = {

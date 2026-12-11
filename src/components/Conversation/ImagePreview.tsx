@@ -13,7 +13,7 @@ const ImagePreview: React.FC = () => {
   if (attachedImages.length === 0) return null
 
   return (
-    <div className='mb-3 flex flex-wrap gap-3 px-4'>
+    <div className='flex flex-wrap gap-3 px-6 pt-3'>
       {attachedImages.map((image) => (
         <div
           key={image.id}

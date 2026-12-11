@@ -2,6 +2,7 @@ import React, { useEffect, useState, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { RootState, AppDispatch } from '../../redux/store'
 import { setError } from '../../redux/fileSlice'
+import type { FolderUploadFailure } from '../../redux/types/files'
 import {
   getFiles,
   getFolders,
@@ -20,8 +21,23 @@ import {
 import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
-import { isAllowedFileType } from '@/utils/files'
-import { MAX_FILE_SIZE, MAX_FILE_SIZE_MB } from '@/utils/constants/file'
+import { isAllowedFileType, readDroppedItems } from '@/utils/files'
+import {
+  ALLOWED_TYPES_LABEL,
+  MAX_FILE_SIZE,
+  MAX_FILE_SIZE_MB,
+} from '@/utils/constants/file'
+
+const folderUploadMessage = ({
+  reason,
+  folderName,
+  uploaded,
+  total,
+}: FolderUploadFailure): string =>
+  uploaded === 0
+    ? reason
+    : `Uploaded ${uploaded} of ${total} files before the upload failed: ${reason}. ` +
+      `They are in "${folderName}". Upload the rest, then use Add to folder.`
 
 interface FolderUploadModalProps {
   isOpen: boolean
@@ -93,14 +109,21 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
 
   const handleUploadClick = async () => {
     if (selectedFiles.length > 0 && folderName.trim()) {
-      await dispatch(
-        uploadFolder({
-          files: selectedFiles,
-          folderName: folderName.trim(),
-        })
-      ).unwrap()
-      await dispatch(getFiles())
-      await dispatch(getFolders())
+      const result = await dispatch(
+        uploadFolder({ files: selectedFiles, folderName: folderName.trim() })
+      )
+      // Refresh first: loading the lists clears the error shown below.
+      await Promise.all([dispatch(getFiles()), dispatch(getFolders())])
+      if (uploadFolder.rejected.match(result)) {
+        dispatch(
+          setError(
+            result.payload
+              ? folderUploadMessage(result.payload)
+              : String(result.error.message)
+          )
+        )
+        return
+      }
       setSelectedFiles([])
       setFileErrors([])
       setFolderName('')
@@ -115,8 +138,8 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
     }
   }
 
-  const handleFileSelection = (files: FileList | null) => {
-    if (files && files.length > 0) {
+  const handleFileSelection = (files: File[]) => {
+    if (files.length > 0) {
       if (error) {
         dispatch(setError(''))
       }
@@ -124,7 +147,7 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
       const validFiles: File[] = []
       const errors: string[] = []
 
-      for (const file of Array.from(files)) {
+      for (const file of files) {
         if (file.size === 0) {
           errors.push(`File "${file.name}" is empty and has been discarded.`)
           continue
@@ -137,7 +160,7 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
         }
         if (!isAllowedFileType(file)) {
           errors.push(
-            `File "${file.name}" type not allowed and has been discarded. Allowed types are: docx, doc, pdf, txt, md, json, csv, xls, xlsx`
+            `“${file.name}” is not a supported type and was left out. Supported types: ${ALLOWED_TYPES_LABEL}.`
           )
           continue
         }
@@ -171,28 +194,14 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
         }
       }
     }
-    handleFileSelection(files)
+    handleFileSelection(Array.from(files ?? []))
   }
 
-  const handleDrop = (event: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = async (event: React.DragEvent<HTMLDivElement>) => {
     event.preventDefault()
-    const files = event.dataTransfer.files
-
-    if (files && files.length > 0) {
-      const firstFile = files[0]
-
-      if (firstFile.webkitRelativePath) {
-        const folderPath = firstFile.webkitRelativePath.split('/')[0]
-        setFolderName(folderPath)
-      } else {
-        const fileName = firstFile.name
-        if (fileName.includes('/')) {
-          const folderFromName = fileName.split('/')[0]
-          setFolderName(folderFromName)
-        }
-      }
-    }
-    handleFileSelection(files)
+    const dropped = await readDroppedItems(event.dataTransfer.items)
+    if (dropped.folderName) setFolderName(dropped.folderName)
+    handleFileSelection(dropped.files)
   }
 
   const handleDragOver = (event: React.DragEvent<HTMLDivElement>) => {
@@ -264,7 +273,7 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
               <div className='flex items-center justify-center space-x-2'>
                 <XMarkIcon className='h-6 w-6 text-red-600' />
                 <span className='text-sm font-medium text-red-700'>
-                  Folder not uploaded
+                  Upload failed
                 </span>
               </div>
             ) : (

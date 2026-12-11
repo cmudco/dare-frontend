@@ -7,6 +7,11 @@ export interface AuthResponse {
   user: User
 }
 
+export interface SsoConfig {
+  enabled: boolean
+  label: string
+}
+
 export interface ErrorResponse {
   error: string
   message: string
@@ -22,6 +27,7 @@ export interface VerifyEmailResponse {
   access?: string
   refresh?: string
   alreadyVerified?: boolean
+  approvalRequired?: boolean
 }
 
 export interface ResetPasswordResponse {
@@ -38,4 +44,8 @@ export interface UploadProfilePictureResponse {
   avatarUrl: string
   avatarType: string
   message: string
+}
+
+export interface RegistrationResponse extends EmailVerificationSentResponse {
+  approvalRequired: boolean
 }

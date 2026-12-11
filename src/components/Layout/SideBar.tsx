@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react'
-import { Link, useLocation } from 'react-router-dom'
+import { useLocation } from 'react-router-dom'
 import {
   RectangleGroupIcon,
   ChatBubbleLeftIcon,
@@ -11,9 +11,11 @@ import {
   BeakerIcon,
   ArrowTopRightOnSquareIcon,
   RectangleStackIcon,
+  ShareIcon,
 } from '@heroicons/react/24/outline'
 import { ChevronLeftIcon } from '@heroicons/react/20/solid'
 import { TooltipProvider } from '../ui/tooltip'
+import SidebarNavItem from './SidebarNavItem'
 import { useCanAccessResearch } from '@/hooks/useCanAccessResearch'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
@@ -22,13 +24,15 @@ import {
   openPageTour,
 } from '@/redux/conversationTourSlice'
 import { openFeedback } from '@/redux/feedbackSlice'
-import { SETTINGS_PATH, TEMPLATES_PATH } from '@/routes/paths'
+import { MY_GROUPS_PATH, SETTINGS_PATH, TEMPLATES_PATH } from '@/routes/paths'
 import { UsersIcon } from '@heroicons/react/24/outline'
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
 import {
   isResearchToolsEnabled,
   researchToolsSignInUrl,
 } from '@/utils/researchTools'
+import { selectRunningAssessment } from '@/redux/assessmentSlice'
+import { formatMoment, isPathOpenDuringAssessment } from '@/utils/assessment'
 
 const PromptsIcon = (props: React.SVGProps<SVGSVGElement>) => (
   <svg
@@ -81,6 +85,11 @@ const Sidebar = () => {
     (state) => state.billing.ownedGroups.length > 0
   )
   const canAccessResearch = useCanAccessResearch()
+  const runningAssessment = useAppSelector(selectRunningAssessment)
+  // An assessment reports every optional feature off; its pages stay listed,
+  // locked, so the student can see they will come back.
+  const enableRag =
+    useFeatureFlag('enableRag', true) || runningAssessment !== null
   const showResearchTools =
     useFeatureFlag('enableResearchTools') && isResearchToolsEnabled()
 
@@ -100,19 +109,14 @@ const Sidebar = () => {
     }
   }, [location.pathname, dispatch])
 
+  // Follows the phone breakpoint only when it is crossed, so resizing the
+  // window leaves a sidebar the user collapsed or opened as it is.
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth < 768) {
-        setIsCollapsed(true)
-      } else {
-        setIsCollapsed(false)
-      }
-    }
-
-    window.addEventListener('resize', handleResize)
-    handleResize()
-
-    return () => window.removeEventListener('resize', handleResize)
+    const narrow = window.matchMedia('(max-width: 767px)')
+    const sync = () => setIsCollapsed(narrow.matches)
+    narrow.addEventListener('change', sync)
+    sync()
+    return () => narrow.removeEventListener('change', sync)
   }, [])
 
   interface MenuItem {
@@ -125,7 +129,16 @@ const Sidebar = () => {
     { name: 'Dashboard', icon: RectangleGroupIcon, path: '/dashboard' },
     { name: 'Conversations', icon: ChatBubbleLeftIcon, path: '/conversation' },
     { name: 'Projects', icon: RectangleStackIcon, path: '/projects' },
-    { name: 'Sources', icon: FolderOpenIcon, path: '/files' },
+    ...(enableRag
+      ? [
+          { name: 'Sources', icon: FolderOpenIcon, path: '/files' },
+          {
+            name: 'Knowledge graphs',
+            icon: ShareIcon,
+            path: '/knowledge-graphs',
+          },
+        ]
+      : []),
     { name: 'Templates', icon: PromptsIcon, path: TEMPLATES_PATH },
     { name: 'Workflows', icon: WorkflowsIcon, path: '/workflows' },
     ...(canAccessResearch
@@ -141,10 +154,20 @@ const Sidebar = () => {
     if (url) window.open(url, '_blank', 'noopener,noreferrer')
   }
 
+  const isActivePath = (path: string) =>
+    NESTED_ROUTE_PATHS.includes(path)
+      ? location.pathname.startsWith(path)
+      : location.pathname === path
+
+  const lockedUntil = (path: string) =>
+    runningAssessment && !isPathOpenDuringAssessment(path)
+      ? formatMoment(runningAssessment.endsAt)
+      : undefined
+
   const bottomItems = [
     { name: 'Cost Tracking', icon: CreditCardIcon, path: '/billing/' },
     ...(hasOwnedGroups
-      ? [{ name: 'Group Wallet', icon: UsersIcon, path: '/group-wallet' }]
+      ? [{ name: 'My Groups', icon: UsersIcon, path: MY_GROUPS_PATH }]
       : []),
     { name: 'Help', icon: QuestionMarkCircleIcon, path: '/help' },
     { name: 'Settings', icon: Cog8ToothIcon, path: SETTINGS_PATH },
@@ -155,7 +178,7 @@ const Sidebar = () => {
       <div
         className={`relative flex shrink-0 ${
           isCollapsed ? 'w-[80px]' : 'w-[160px] md:w-[200px] lg:w-[200px]'
-        } h-full flex-col border border-t-0 border-sidebar-border bg-sidebar bg-clip-border text-sidebar-foreground transition-all duration-300`}
+        } h-full flex-col border border-t-0 border-sidebar-border bg-sidebar bg-clip-border text-sidebar-foreground transition-[width] duration-300`}
       >
         <div className='flex items-center justify-between p-4'>
           <button
@@ -169,67 +192,31 @@ const Sidebar = () => {
             />
           </button>
         </div>
-        <nav className='flex grow flex-col gap-1 p-2 font-sans text-base font-normal'>
-          {menuItems.map((item) => {
-            const isActive = NESTED_ROUTE_PATHS.includes(item.path)
-              ? location.pathname.startsWith(item.path)
-              : location.pathname === item.path
-            return (
-              <Link
-                key={item.name}
-                to={item.path}
-                className={`flex w-full items-center rounded-xl p-3 text-start leading-tight outline-hidden transition-all ${
-                  isActive
-                    ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                    : 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground'
-                }`}
-              >
-                <div className={`${isCollapsed ? 'mx-auto' : 'mr-2'} relative`}>
-                  {isActive ? (
-                    <item.icon
-                      className='h-5 w-5 shrink-0 font-bold transition-all duration-300'
-                      style={{
-                        fill: 'none',
-                        stroke: 'var(--dare)',
-                        color: 'var(--dare)',
-                      }}
-                    />
-                  ) : (
-                    <item.icon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
-                  )}
-                </div>
-                <span
-                  className={`whitespace-nowrap transition-all duration-300 ${
-                    isCollapsed
-                      ? 'w-0 overflow-hidden opacity-0'
-                      : 'w-auto opacity-100'
-                  }`}
-                >
-                  {isActive ? (
-                    <span className='text-dare'>{item.name}</span>
-                  ) : (
-                    item.name
-                  )}
-                </span>
-              </Link>
-            )
-          })}
+        <nav className='flex grow flex-col gap-1 overflow-x-clip p-2 font-sans text-base font-normal'>
+          {menuItems.map((item) => (
+            <SidebarNavItem
+              key={item.name}
+              {...item}
+              variant='main'
+              isActive={isActivePath(item.path)}
+              isCollapsed={isCollapsed}
+              lockedUntil={lockedUntil(item.path)}
+            />
+          ))}
 
           <div className='sticky bottom-0 z-10 mt-auto bg-sidebar'>
             {/* Tutorial button */}
             <button
               onClick={handleStartTutorial}
-              className='flex w-full items-center rounded-lg p-3 text-start leading-tight outline-hidden transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
+              className='flex w-full press items-center rounded-lg p-3 text-start leading-tight outline-hidden [--press-scale:1.03_0.92] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
             >
-              <div className={`${isCollapsed ? 'mx-auto' : 'mr-4'} relative`}>
+              <div
+                className={`relative mr-4 transition-[margin] duration-300 ${isCollapsed ? 'ml-[9px]' : ''}`}
+              >
                 <AcademicCapIcon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
               </div>
               <span
-                className={`whitespace-nowrap transition-all duration-300 ${
-                  isCollapsed
-                    ? 'w-0 overflow-hidden opacity-0'
-                    : 'w-auto opacity-100'
-                }`}
+                className={`whitespace-nowrap transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : ''}`}
               >
                 Tutorial
               </span>
@@ -238,69 +225,31 @@ const Sidebar = () => {
             {showResearchTools && (
               <button
                 onClick={handleGoToResearchTools}
-                className='flex w-full items-center rounded-lg p-3 text-start leading-tight outline-hidden transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
+                className='flex w-full press items-center rounded-lg p-3 text-start leading-tight outline-hidden [--press-scale:1.03_0.92] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
               >
-                <div className={`${isCollapsed ? 'mx-auto' : 'mr-4'} relative`}>
+                <div
+                  className={`relative mr-4 transition-[margin] duration-300 ${isCollapsed ? 'ml-[9px]' : ''}`}
+                >
                   <ArrowTopRightOnSquareIcon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
                 </div>
                 <span
-                  className={`whitespace-nowrap transition-all duration-300 ${
-                    isCollapsed
-                      ? 'w-0 overflow-hidden opacity-0'
-                      : 'w-auto opacity-100'
-                  }`}
+                  className={`whitespace-nowrap transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : ''}`}
                 >
                   Research Tools
                 </span>
               </button>
             )}
 
-            {bottomItems.map((item) => {
-              const isActive = NESTED_ROUTE_PATHS.includes(item.path)
-                ? location.pathname.startsWith(item.path)
-                : location.pathname === item.path
-              return (
-                <Link
-                  key={item.name}
-                  to={item.path}
-                  className={`flex w-full items-center rounded-lg p-3 text-start leading-tight outline-hidden transition-all ${
-                    isActive
-                      ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-                      : 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground'
-                  }`}
-                >
-                  <div
-                    className={`${isCollapsed ? 'mx-auto' : 'mr-4'} relative`}
-                  >
-                    {isActive ? (
-                      <item.icon
-                        className='h-5 w-5 shrink-0 font-bold transition-all duration-300'
-                        style={{
-                          fill: 'none',
-                          stroke: 'var(--dare)',
-                          color: 'var(--dare)',
-                        }}
-                      />
-                    ) : (
-                      <item.icon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
-                    )}
-                  </div>
-                  <span
-                    className={`whitespace-nowrap transition-all duration-300 ${
-                      isCollapsed
-                        ? 'w-0 overflow-hidden opacity-0'
-                        : 'w-auto opacity-100'
-                    }`}
-                  >
-                    {isActive ? (
-                      <span className='text-dare'>{item.name}</span>
-                    ) : (
-                      item.name
-                    )}
-                  </span>
-                </Link>
-              )
-            })}
+            {bottomItems.map((item) => (
+              <SidebarNavItem
+                key={item.name}
+                {...item}
+                variant='footer'
+                isActive={isActivePath(item.path)}
+                isCollapsed={isCollapsed}
+                lockedUntil={lockedUntil(item.path)}
+              />
+            ))}
           </div>
         </nav>
       </div>

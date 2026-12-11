@@ -1,8 +1,11 @@
+import type { AttachedImage } from '@/redux/types/conversation'
 import type { MyFile } from '@/redux/types/files'
 import {
   ALLOWED_FILE_EXTENSIONS,
   ALLOWED_FILE_TYPES,
   FileStatus,
+  MAX_FILE_SIZE,
+  MAX_FILE_SIZE_MB,
   TAG_COLORS,
 } from './constants/file'
 import { formatDurationSeconds } from './dateUtils'
@@ -53,19 +56,49 @@ export const getFileExtension = (filename: string): string => {
   return filename.split('.').pop()?.toLowerCase() || ''
 }
 
+/** Browsers disagree on MIME types (.md arrives as text/markdown or nothing),
+ *  so an extension always decides, the same rule the server applies. */
 export function isAllowedFileType(file: File): boolean {
-  const fileName = file.name.toLowerCase()
-  const hasValidExtension = ALLOWED_FILE_EXTENSIONS.some((ext) =>
-    fileName.endsWith(ext)
-  )
-
-  const hasValidMimeType = ALLOWED_FILE_TYPES.includes(file.type)
-
-  if (fileName.endsWith('.md') && !hasValidMimeType) {
-    return true
+  const dot = file.name.lastIndexOf('.')
+  if (dot > 0) {
+    return ALLOWED_FILE_EXTENSIONS.includes(file.name.slice(dot).toLowerCase())
   }
+  return ALLOWED_FILE_TYPES.includes(file.type)
+}
 
-  return hasValidExtension || hasValidMimeType
+/** An image as a composer attachment: a data-URL preview, never the File. */
+export const readAttachedImage = (
+  file: File,
+  name = file.name
+): Promise<AttachedImage> =>
+  new Promise((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () =>
+      resolve({
+        id: `${Date.now()}-${Math.random()}`,
+        // readAsDataURL always yields a string.
+        preview: reader.result as string,
+        name,
+        size: file.size,
+        type: file.type,
+      })
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+
+/** Has text a chat can read in full, whether or not it is indexed. */
+export const isReadableInFull = (file: MyFile): boolean =>
+  file.status === FileStatus.PROCESSED || file.status === FileStatus.STORED
+
+export const MEDIA_MIME = /^(image|video|audio)\//
+
+/** Why a dropped file cannot be uploaded as a document, or null when it can. */
+export const documentUploadProblem = (file: File): string | null => {
+  if (file.size === 0) return `“${file.name}” is empty.`
+  if (file.size > MAX_FILE_SIZE)
+    return `“${file.name}” is over ${MAX_FILE_SIZE_MB} MB.`
+  if (!isAllowedFileType(file)) return `“${file.name}” is not a supported type.`
+  return null
 }
 
 /** Files the user has to act on: failed, scanned pages waiting on OCR, or
@@ -77,3 +110,45 @@ export const needsAttention = (file: MyFile): boolean =>
   file.ocr?.status === 'partial' ||
   (file.status === FileStatus.PROCESSED &&
     (!!file.errorMessage || !!file.failedImageCount))
+
+const readAllEntries = (
+  reader: FileSystemDirectoryReader
+): Promise<FileSystemEntry[]> =>
+  new Promise((resolve, reject) => {
+    const entries: FileSystemEntry[] = []
+    // readEntries returns a directory in batches; an empty batch ends it.
+    const next = () =>
+      reader.readEntries((batch) => {
+        if (batch.length === 0) return resolve(entries)
+        entries.push(...batch)
+        next()
+      }, reject)
+    next()
+  })
+
+const filesUnder = async (entry: FileSystemEntry): Promise<File[]> => {
+  if (entry.isFile) {
+    const file = await new Promise<File>((resolve, reject) =>
+      (entry as FileSystemFileEntry).file(resolve, reject)
+    )
+    return [file]
+  }
+  const children = await readAllEntries(
+    (entry as FileSystemDirectoryEntry).createReader()
+  )
+  return (await Promise.all(children.map(filesUnder))).flat()
+}
+
+/** The files inside what was dropped, walking into folders.
+ *  `dataTransfer.files` holds only an empty placeholder for a folder. */
+export const readDroppedItems = async (
+  items: DataTransferItemList
+): Promise<{ folderName: string; files: File[] }> => {
+  // Entries must be taken before the first await: the list empties after the drop event.
+  const entries = Array.from(items)
+    .map((item) => item.webkitGetAsEntry())
+    .filter((entry): entry is FileSystemEntry => entry !== null)
+  const files = (await Promise.all(entries.map(filesUnder))).flat()
+  const folder = entries.find((entry) => entry.isDirectory)
+  return { folderName: folder?.name ?? '', files }
+}

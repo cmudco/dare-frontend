@@ -4,7 +4,7 @@ React 18 + TypeScript SPA for DARE, built with Vite and served on port 5173. It 
 Socket.IO to the `dare-backend` repo on port 8000. `docs-site/` is a separate Next.js docs app.
 
 Read and follow `docs/reference/rules.md` before changing code. Procedures live in `.agents/skills/`:
-`run-frontend`, `check`.
+`run-frontend`, `check`, `e2e`, `verify`. Run `verify` before every commit.
 
 ## Commands
 
@@ -26,11 +26,11 @@ node scripts/test-ensemble-state.mjs      # the only automated test
   real browser session against the backend.
 - **Never run `npm run format`.** It is `prettier --write .` over the whole repo and rewrites
   unrelated files. Format only the files you touched: `npx prettier --write <files>`.
-- **The pre-commit hook copies docs from `../dare-backend`.** It runs `docs:sync`, which renders
-  docs from a sibling `dare-backend` checkout into `docs-site/content/docs` and stages them, then
-  runs lint-staged (Prettier + ESLint on staged JS/TS). The commit picks up whatever branch the
-  backend is on. With no sibling checkout it skips; if the backend branch lacks a synced file, it
-  fails and names the file.
+- **The pre-commit hook copies docs from sibling checkouts.** It runs `docs:sync`, which renders
+  docs from `../dare-backend` and the three repos in `../../socraticbots/` into
+  `docs-site/content/docs` and stages them, then runs lint-staged (Prettier + ESLint on staged
+  JS/TS). The commit picks up whatever branch each sibling is on. A missing checkout keeps its
+  committed pages; if a sibling's branch lacks a synced file, it fails and names the file.
 - **Doc files are synced by path.** Renaming or moving a file in `docs/`, `README.md` or
   `.github/` breaks `docs-site/scripts/sync-content.mjs`.
 - **CI does not run lint or tests.** The workflows only deploy. Run the `check` skill yourself.
@@ -41,6 +41,10 @@ node scripts/test-ensemble-state.mjs      # the only automated test
 - **A new theme touches four places:** a CSS file in `src/themes/`, its `@import` in
   `src/index.css`, `THEME_NAMES` in `src/redux/themeSlice.ts`, and a card in
   `src/components/Settings/AppearanceSettings.tsx`.
+- **A visible change updates the user manual in the same PR.** The in-app manual
+  (`/help/user-guide`) is one markdown file per topic in `docs/user-guide/`; frontmatter sets
+  title, summary, icon, group and order. A new or renamed button, setting or page means editing
+  the topic that describes it. A new topic is a new file.
 - **Feature flags come from the backend, not `.env`.** Read them with `useFeatureFlag`
   (`src/hooks/useFeatureFlag.ts`); `src/api/featureFlags.ts` fetches `api/feature-flags/me/`.
 - **The env example is `.env.example`**; the backend's is `.example.env`. Every variable is in

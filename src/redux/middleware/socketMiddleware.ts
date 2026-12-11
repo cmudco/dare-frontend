@@ -27,10 +27,15 @@ import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
 import { SenderType } from '@/utils/constants/conversation'
 import { getWallets } from '@/redux/asyncThunks/billing'
+import { fetchConversationMessages } from '@/redux/asyncThunks/conversation'
+import type { RootState } from '@/redux/store'
 import {
   captureSocketFailure,
+  captureSocketStillDown,
+  closeCodeOf,
   recordSocketLifecycle,
 } from '@/utils/socketObservability'
+import { reconnectOnWake } from '@/utils/socketWake'
 
 // ════════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -121,6 +126,8 @@ export const SOCKET_REGENERATE = 'socket/regenerate'
 export const SOCKET_CONTINUE_ARTIFACT = 'socket/continueArtifact'
 export const SOCKET_PAUSE_ARTIFACT = 'socket/pauseArtifact'
 export const SOCKET_STOP_GENERATION = 'socket/stopGeneration'
+const STOP_ACK_TIMEOUT_MS = 5000
+export type StopFailure = string | null
 
 // ════════════════════════════════════════════════════════════════════════════
 // ACTION CREATORS
@@ -235,6 +242,7 @@ type TypedSocket = Socket<ServerToClientEvents, ClientToServerEvents>
  */
 export function createSocketMiddleware(): Middleware {
   let socket: TypedSocket | null = null
+  let stopReconnectOnWake: (() => void) | null = null
   const subscriptions = new Set<string>()
 
   return (store) => (next) => (action: unknown) => {
@@ -264,11 +272,12 @@ export function createSocketMiddleware(): Middleware {
           path: '/socket.io/',
           auth: { token: jwtToken },
           transports: ['websocket', 'polling'],
+          multiplex: false,
           reconnection: true,
-          reconnectionAttempts: SOCKET_RECONNECT_POLICY.maxAttempts,
           reconnectionDelay: SOCKET_RECONNECT_POLICY.initialDelayMs,
           reconnectionDelayMax: SOCKET_RECONNECT_POLICY.maxDelayMs,
         }) as TypedSocket
+        stopReconnectOnWake = reconnectOnWake(socket)
 
         // Connection events
         socket.on('connect', () => {
@@ -282,20 +291,32 @@ export function createSocketMiddleware(): Middleware {
           )
           dispatch({ type: 'websocket/connected' })
 
-          // Re-subscribe after reconnect
+          const activeId = (store.getState() as RootState).conversation
+            .activeConversation?.conversationId
           subscriptions.forEach((convId) => {
-            socket?.emit(
-              'subscribe_conversation',
-              { conversationId: convId },
-              () => {}
-            )
+            const subscribe = () =>
+              socket?.emit(
+                'subscribe_conversation',
+                { conversationId: convId },
+                () => {}
+              )
+            if (convId !== activeId) return subscribe()
+            // A reply may have finished while offline, and that final event
+            // is gone. Reload first; subscribing then re-marks running ones.
+            void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
+              fetchConversationMessages(convId)
+            ).finally(subscribe)
           })
         })
 
-        socket.on('disconnect', (reason) => {
+        socket.on('disconnect', (reason, details) => {
           debugLog('🔌 Socket.IO disconnected:', reason)
           const active = socket?.active ?? false
-          recordSocketLifecycle('chat', 'disconnected', { reason, active })
+          recordSocketLifecycle('chat', 'disconnected', {
+            reason,
+            active,
+            closeCode: closeCodeOf(details),
+          })
           dispatch({ type: 'websocket/disconnected', payload: { reason } })
 
           // A server-forced namespace disconnect disables Socket.IO's normal
@@ -314,10 +335,15 @@ export function createSocketMiddleware(): Middleware {
 
         socket.on('connect_error', (error) => {
           console.error('🔌 Socket.IO error:', error.message)
-          captureSocketFailure('chat', 'connect', error, {
+          const context = {
             active: socket?.active,
+            error: error.message,
             transport: socket?.io.engine?.transport.name,
-          })
+          }
+          recordSocketLifecycle('chat', 'connect_error', context)
+          // Inactive means the server refused the handshake and no retry follows.
+          if (!socket?.active)
+            captureSocketFailure('chat', 'connect', error, context)
           dispatch({
             type: 'websocket/error',
             payload: { error: error.message },
@@ -328,28 +354,12 @@ export function createSocketMiddleware(): Middleware {
           recordSocketLifecycle('chat', 'reconnect_attempt', {
             attempt,
           })
+          captureSocketStillDown('chat', attempt)
         })
 
         socket.io.on('reconnect_error', (error) => {
-          captureSocketFailure('chat', 'reconnect', error, {
-            active: socket?.active,
-          })
-        })
-
-        socket.io.on('reconnect_failed', () => {
-          const error = new Error(
-            `Chat socket could not reconnect after ${SOCKET_RECONNECT_POLICY.maxAttempts} attempts`
-          )
-          recordSocketLifecycle('chat', 'reconnect_exhausted', {
-            attempt: SOCKET_RECONNECT_POLICY.maxAttempts,
-          })
-          captureSocketFailure('chat', 'reconnect_exhausted', error, {
-            active: socket?.active,
-            attempt: SOCKET_RECONNECT_POLICY.maxAttempts,
-          })
-          dispatch({
-            type: 'websocket/error',
-            payload: { error: error.message },
+          recordSocketLifecycle('chat', 'reconnect_error', {
+            error: error.message,
           })
         })
 
@@ -368,6 +378,8 @@ export function createSocketMiddleware(): Middleware {
       }
 
       case SOCKET_DISCONNECT: {
+        stopReconnectOnWake?.()
+        stopReconnectOnWake = null
         if (socket) {
           socket.disconnect()
           socket = null
@@ -544,19 +556,36 @@ export function createSocketMiddleware(): Middleware {
         break
       }
 
+      // Resolves to why the stop was not applied, or null once it was.
       case SOCKET_STOP_GENERATION: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'stop_generation',
-          typedAction.payload as { conversationId: string; messageId?: string },
-          (response) => {
-            if (!response.success) {
-              console.warn('[Socket] stop_generation not applied', response)
+        const activeSocket = socket
+        if (!activeSocket?.connected) {
+          return Promise.resolve<StopFailure>(
+            "Couldn't stop: the chat is reconnecting. Try again in a moment."
+          )
+        }
+        return new Promise<StopFailure>((resolve) => {
+          activeSocket.timeout(STOP_ACK_TIMEOUT_MS).emit(
+            'stop_generation',
+            typedAction.payload as {
+              conversationId: string
+              messageId?: string
+            },
+            (err, response) => {
+              if (err) {
+                resolve(
+                  "The server didn't confirm the stop. Check your connection and try again."
+                )
+              } else if (response.error) {
+                resolve(`Couldn't stop this answer: ${response.error}`)
+              } else if (!response.success) {
+                resolve('This answer had already finished.')
+              } else {
+                resolve(null)
+              }
             }
-          }
-        )
-        break
+          )
+        })
       }
 
       // ─────────────────────────────────────────────────────────────────────

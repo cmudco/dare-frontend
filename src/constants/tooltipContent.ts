@@ -163,7 +163,7 @@ export const TOOLTIP_CONTENT = {
     imageGeneration: {
       title: 'Image Generation',
       description:
-        'Allows AI to generate images using DALL-E. Automatically switches to GPT-4 when needed.',
+        "Allows AI to generate images. Switches the chat to one of OpenAI's GPT Image models.",
       tip: 'Each image generation incurs additional costs. Check pricing in your billing dashboard.',
     },
     artifacts: {
@@ -250,29 +250,11 @@ export const TOOLTIP_CONTENT = {
         'Organize files with tags for easier filtering and retrieval. Tags help the AI find relevant documents.',
       tip: "Use descriptive tags like 'research', 'legal', 'marketing' to categorize your documents.",
     },
-    allowedTypes: {
-      title: 'Supported File Types',
-      description:
-        'PDF, DOCX, DOC, TXT, MD, RTF, ODT, and more text-based formats.',
-      tip: 'Images and scanned PDFs require OCR preprocessing for best results.',
-    },
     maxSize: {
       title: 'Maximum File Size',
       description:
         'Individual files up to 50MB. Larger files take longer to process.',
       tip: 'For very large documents, consider splitting into smaller sections for better performance.',
-    },
-    contentFiles: {
-      title: 'Content Files',
-      description:
-        'Files directly passed to the AI as context. The entire content is included in the prompt.',
-      tip: 'Use for small, important files that should be fully read by the AI.',
-    },
-    embeddingFiles: {
-      title: 'Embedding Files',
-      description:
-        'Files processed into vector embeddings for semantic search (RAG). Only relevant chunks are retrieved.',
-      tip: 'Use for large documents where you want the AI to find and use relevant sections.',
     },
   },
 
@@ -408,25 +390,13 @@ export const TOOLTIP_CONTENT = {
       title: 'Image Size',
       description:
         'Output image dimensions. Larger images cost more but provide better detail and quality.',
-      tip: '1024x1024: Standard square. 1792x1024: Landscape. 1024x1792: Portrait. Choose based on use case.',
+      tip: '1024x1024: Standard square. 1536x1024: Landscape. 1024x1536: Portrait. Choose based on use case.',
     },
     quality: {
       title: 'Image Quality',
       description:
-        'Standard: Faster, cheaper. HD: Higher fidelity, more detail, costs 2x standard.',
-      tip: 'Use standard for quick iterations, HD for final production images.',
-    },
-    style: {
-      title: 'Image Style',
-      description:
-        'Vivid: Hyper-real, dramatic, high contrast. Natural: Softer, more realistic, subtle.',
-      tip: 'Vivid for marketing/creative. Natural for realistic representations.',
-    },
-    cost: {
-      title: 'Estimated Cost',
-      description:
-        'Approximate cost in credits or USD for generating this image. Based on size and quality settings.',
-      tip: 'Actual cost may vary slightly based on provider pricing changes.',
+        'Low: fastest and cheapest. Medium: balanced. High: most detail, highest cost.',
+      tip: 'Use low for quick iterations, high for final images.',
     },
   },
 

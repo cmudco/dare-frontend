@@ -1,6 +1,7 @@
 import { configureStore } from '@reduxjs/toolkit'
 import * as Sentry from '@sentry/react'
 import userReducer from './userSlice'
+import accessRequestReducer from './accessRequestSlice'
 import fileReducer from './fileSlice'
 import conversationReducer from './conversationSlice'
 import promptReducer from './promptSlice'
@@ -28,10 +29,12 @@ import libraryReducer from './librarySlice'
 import projectReducer from './projectSlice'
 import assistantReducer from './assistantSlice'
 import releaseNotesReducer from './releaseNotesSlice'
+import assessmentReducer from './assessmentSlice'
 import { socketMiddleware } from './middleware/socketMiddleware'
 import { workflowSocketMiddleware } from './middleware/workflowSocketMiddleware'
 import { assistantSocketMiddleware } from './middleware/assistantSocketMiddleware'
 import ensembleReducer from './ensembleSlice'
+import messageQueueReducer from './messageQueueSlice'
 import { saveDraftsToLocalStorage } from '../utils/draftStorage'
 import { debugLog, setDebugLogsAccessor } from '@/utils/debugLogger'
 
@@ -40,6 +43,7 @@ const sentryReduxEnhancer = Sentry.createReduxEnhancer({})
 export const store = configureStore({
   reducer: {
     user: userReducer,
+    accessRequest: accessRequestReducer,
     files: fileReducer,
     conversation: conversationReducer,
     prompt: promptReducer,
@@ -68,6 +72,8 @@ export const store = configureStore({
     ensemble: ensembleReducer,
     assistant: assistantReducer,
     releaseNotes: releaseNotesReducer,
+    assessment: assessmentReducer,
+    messageQueue: messageQueueReducer,
   },
   middleware: (getDefaultMiddleware) => {
     // Draft persistence middleware

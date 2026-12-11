@@ -13,3 +13,16 @@ export const isHtmlContent = (s: string): boolean =>
  */
 export const isPlainTextContent = (s: string): boolean =>
   !/^#{1,6}\s|\*{1,2}[^*\n]+\*{1,2}|`|\[.+\]\(.+\)|^>/m.test(s)
+
+const TEXT_BLOCKS = 'p, div, li, pre, blockquote, h1, h2, h3, h4, h5, h6'
+
+/** The text of an HTML-stored prompt, one line per paragraph or list item. */
+export const htmlToPlainText = (html: string): string => {
+  const { body } = new DOMParser().parseFromString(html, 'text/html')
+  body
+    .querySelectorAll('br')
+    .forEach((lineBreak) => lineBreak.replaceWith('\n'))
+  body.querySelectorAll('li').forEach((item) => item.prepend('- '))
+  body.querySelectorAll(TEXT_BLOCKS).forEach((block) => block.append('\n'))
+  return (body.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim()
+}

@@ -15,6 +15,9 @@ export class TokenExpirationService {
   private onTokenExpired: (() => void) | null = null
   private isMonitoring = false
   private isLoggingOut = false
+  // The login page shows a permanent "Session Expired" toast. Kept here, not
+  // in the page, so it can still be closed after the page remounts.
+  private dismissExpiredToast: (() => void) | null = null
 
   private readonly HEALTH_CHECK_INTERVAL = 15000
 
@@ -105,24 +108,24 @@ export class TokenExpirationService {
   }
 
   private async checkTokenHealth(): Promise<void> {
-    try {
-      const token = localStorage.getItem('token')
-      if (!token) {
-        return
-      }
+    if (!localStorage.getItem('token')) return
 
-      const response = await baseRequest<TokenHealthResponse>({
-        url: 'users/api/token-health/',
-        method: METHOD.GET,
-        includeAuthToken: true,
-      })
+    // baseRequest logs out on a 401. Any other failure, such as the server
+    // restarting during a deploy, is retried on the next interval.
+    await baseRequest<TokenHealthResponse>({
+      url: 'users/api/token-health/',
+      method: METHOD.GET,
+      includeAuthToken: true,
+    }).catch(() => undefined)
+  }
 
-      if (response.status === 'valid') {
-        return
-      }
-    } catch {
-      this.handleTokenExpiration()
-    }
+  setExpiredToastDismiss(dismiss: () => void): void {
+    this.dismissExpiredToast = dismiss
+  }
+
+  dismissExpiredToastIfShown(): void {
+    this.dismissExpiredToast?.()
+    this.dismissExpiredToast = null
   }
 
   isCurrentlyMonitoring(): boolean {

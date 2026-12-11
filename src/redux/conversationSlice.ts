@@ -1,5 +1,6 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/conversation'
+import type { RootState } from './store'
 import {
   getConversations,
   fetchConversationById,
@@ -24,6 +25,8 @@ import {
   fetchConversationMessages,
   applyAgentToConversation,
   switchChatSourceMode,
+  attachChatFiles,
+  detachChatFile,
 } from './asyncThunks/conversation'
 import {
   deleteProject,
@@ -48,8 +51,14 @@ import {
   EnsembleRole,
 } from './types/conversation'
 import { ToolCallOrigin, ToolLoopState } from '@/utils/constants/dareTools'
-import { ConversationTab } from '@/utils/constants/conversation'
-import { EMPTY_BRIEFS } from '@/utils/ensemble'
+import { ConversationTab, SenderType } from '@/utils/constants/conversation'
+import {
+  addTokenTotals,
+  EMPTY_TOKEN_TOTALS,
+  tokenTotals,
+  usageRounds,
+} from '@/utils/usageDetails'
+import { EMPTY_BRIEFS, isEnsembleActive } from '@/utils/ensemble'
 import type {
   ToolCallPendingEvent,
   ToolCallArgsProgressEvent,
@@ -68,14 +77,43 @@ import {
   syncPickerEntriesWithMode,
 } from './utils/modelSyncHelpers'
 import { userLogin, userLogout } from './asyncThunks/user'
+import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
+import { FileStatus } from '@/utils/constants/file'
+
+const isTextMode = (state: ConversationState) =>
+  !state.imageGenerationEnabled && !state.audioTranscriptionEnabled
 
 /** Make `conversation` the active chat and mirror its toggles and model choice. */
 function setActiveConversation(
   state: ConversationState,
   conversation: Conversation | null
 ) {
+  const left = state.activeConversation
+  if (left && left.conversationId !== conversation?.conversationId) {
+    // The list is not reloaded on every switch, so it keeps the model picked
+    // for the chat being left: the one the server reports once it has answered.
+    const entry = state.conversations.find(
+      (c) => c.conversationId === left.conversationId
+    )
+    const model = isTextMode(state) ? state.selectedModel : state.textModeModel
+    if (entry && model) entry.selectedModelRef = model
+    if (entry) {
+      const { depth, responderIds, chairmanId } = state.ensemble
+      entry.ensemble = isEnsembleActive(state.ensemble)
+        ? { depth, responderIds, chairmanId }
+        : null
+    }
+  }
   state.activeConversation = conversation
+  // Later saves echo the chat back; only a switch may replace local picks.
+  if (left?.conversationId !== conversation?.conversationId) {
+    state.selectedGraphIds = conversation?.selectedGraphIds ?? []
+    state.ensemble = conversation?.ensemble
+      ? { ...conversation.ensemble, briefs: EMPTY_BRIEFS }
+      : initialState.ensemble
+    state.chatAttachments = []
+  }
   if (conversation) {
     // Update toggle states from conversation
     state.webSearchEnabled = conversation.webSearchEnabled ?? false
@@ -89,10 +127,26 @@ function setActiveConversation(
 
     const desired = conversation.selectedModelRef ?? null
 
+    state.textModeModel = null
     syncPickerEntriesWithMode(state, desired)
     // Preserve the saved choice until the catalog arrives and validates it.
     if (!state.pickerEntries.length) state.selectedModel = desired
   }
+}
+
+/** Change image or audio mode, keeping the chat model to restore on the way back to text. */
+function switchModelMode(state: ConversationState, enterMode: () => void) {
+  if (isTextMode(state)) state.textModeModel = state.selectedModel
+  enterMode()
+  if (!isTextMode(state)) {
+    syncPickerEntriesWithMode(state, state.selectedModel)
+    return
+  }
+  syncPickerEntriesWithMode(
+    state,
+    state.textModeModel ?? state.activeConversation?.selectedModelRef
+  )
+  state.textModeModel = null
 }
 
 function selectModel(state: ConversationState, modelId: string | null) {
@@ -147,8 +201,12 @@ const moveFilesToSourceMode = (
   const embeddings = state.selectedEmbeddings.filter(
     (file) => !ids.has(file.id)
   )
-  if (mode === ProjectSourceMode.FULL) files.push(...moving.values())
-  else embeddings.push(...moving.values())
+  moving.forEach((file) => {
+    // A file with no search index can only be read in full.
+    const full =
+      mode === ProjectSourceMode.FULL || file.status === FileStatus.STORED
+    ;(full ? files : embeddings).push(file)
+  })
   state.selectedFiles = files
   state.selectedEmbeddings = embeddings
 }
@@ -276,6 +334,9 @@ const conversationSlice = createSlice({
     updateSelectedLibraries(state, action: PayloadAction<SharedLibrary[]>) {
       state.selectedLibraries = action.payload
     },
+    updateSelectedGraphIds(state, action: PayloadAction<number[]>) {
+      state.selectedGraphIds = action.payload
+    },
     setSourcePickerOpen(state, action: PayloadAction<boolean>) {
       state.sourcePickerOpen = action.payload
     },
@@ -345,13 +406,12 @@ const conversationSlice = createSlice({
       }
     },
     updateImageGenerationEnabled(state, action: PayloadAction<boolean>) {
-      // Update global and conversation-level state
-      state.imageGenerationEnabled = action.payload
-      if (state.activeConversation) {
-        state.activeConversation.imageGenerationEnabled = action.payload
-      }
-
-      syncPickerEntriesWithMode(state, state.selectedModel)
+      switchModelMode(state, () => {
+        state.imageGenerationEnabled = action.payload
+        if (state.activeConversation) {
+          state.activeConversation.imageGenerationEnabled = action.payload
+        }
+      })
     },
     updateSelectedMcpServers(state, action: PayloadAction<number[]>) {
       if (state.activeConversation) {
@@ -374,13 +434,12 @@ const conversationSlice = createSlice({
       state.imageGenerationSettings = action.payload
     },
     updateAudioTranscriptionEnabled(state, action: PayloadAction<boolean>) {
-      // Update global and conversation-level state
-      state.audioTranscriptionEnabled = action.payload
-      if (state.activeConversation) {
-        state.activeConversation.audioTranscriptionEnabled = action.payload
-      }
-
-      syncPickerEntriesWithMode(state, state.selectedModel)
+      switchModelMode(state, () => {
+        state.audioTranscriptionEnabled = action.payload
+        if (state.activeConversation) {
+          state.activeConversation.audioTranscriptionEnabled = action.payload
+        }
+      })
     },
     updateAudioTranscriptionSettings(
       state,
@@ -447,6 +506,7 @@ const conversationSlice = createSlice({
       state.selectedTags = []
       state.selectedFolders = []
       state.selectedLibraries = []
+      state.selectedGraphIds = []
       state.memoryEnabled = false
       state.ensemble = { ...initialState.ensemble, responderIds: [] }
       state.conversationInput = ''
@@ -557,6 +617,9 @@ const conversationSlice = createSlice({
     clearAttachedImages(state) {
       state.attachedImages = []
     },
+    clearChatAttachments(state) {
+      state.chatAttachments = []
+    },
     setHistorySidebarCollapsed(state, action: PayloadAction<boolean>) {
       state.historySidebarCollapsed = action.payload
     },
@@ -578,6 +641,22 @@ const conversationSlice = createSlice({
       })
       .addCase(userLogin.pending, (state) => {
         state.ensemble = initialState.ensemble
+      })
+      // A running assessment shows only its own chats; drop the rest at once
+      // instead of waiting for the list to reload.
+      .addCase(fetchMyAssessments.fulfilled, (state, action) => {
+        const running = action.payload.running
+        if (!running) return
+        state.conversations = state.conversations.filter(
+          (conversation) => conversation.assessment === running.id
+        )
+        if (
+          state.activeConversation &&
+          state.activeConversation.assessment !== running.id
+        ) {
+          state.activeConversation = null
+          state.activeConversationMessages = []
+        }
       })
     builder
       .addCase(getConversations.pending, (state) => {
@@ -698,22 +777,29 @@ const conversationSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(updateConversation.pending, (state) => {
+      .addCase(updateConversation.pending, (state, action) => {
         state.loading = true
         state.error = null
+        state.latestConversationSave[action.meta.arg.conversationId] =
+          action.meta.requestId
       })
       .addCase(updateConversation.fulfilled, (state, action) => {
         state.loading = false
+        const { conversationId } = action.payload
         const index = state.conversations.findIndex(
-          (conv) => conv.conversationId === action.payload.conversationId
+          (conv) => conv.conversationId === conversationId
         )
         if (index !== -1) {
           state.conversations[index] = action.payload
         }
+        // A newer save is still on its way: the open chat already shows its
+        // edit, and this older reply would put the previous value back.
         if (
-          state.activeConversation?.conversationId ===
-          action.payload.conversationId
-        ) {
+          state.latestConversationSave[conversationId] !== action.meta.requestId
+        )
+          return
+        delete state.latestConversationSave[conversationId]
+        if (state.activeConversation?.conversationId === conversationId) {
           state.activeConversation = action.payload
         }
       })
@@ -742,6 +828,7 @@ const conversationSlice = createSlice({
           conversation.selectedEmbeddingIds ?? []
         )
         selectLibraries(state, libraries, conversation.selectedLibraryIds ?? [])
+        state.selectedGraphIds = conversation.selectedGraphIds ?? []
       })
       .addCase(moveConversationsToProject.fulfilled, (state, action) => {
         action.payload.moved.forEach((moved) => {
@@ -893,6 +980,53 @@ const conversationSlice = createSlice({
             : ProjectSourceMode.FULL
         )
       })
+      .addCase(attachChatFiles.pending, (state, action) => {
+        const { requestId, arg } = action.meta
+        state.chatAttachments.push(
+          ...arg.files.map((file, index) => ({
+            key: `${requestId}-${index}`,
+            requestId,
+            name: file.name,
+            fileId: null,
+          }))
+        )
+      })
+      .addCase(attachChatFiles.fulfilled, (state, action) => {
+        const { requestId, arg } = action.meta
+        // A reply for a chat the user has since left belongs to that chat.
+        if (state.activeConversation?.conversationId !== arg.conversationId) {
+          return
+        }
+        const { files, selectedFileIds } = action.payload
+        state.activeConversation.selectedFileIds = selectedFileIds
+        state.chatAttachments
+          .filter((item) => item.requestId === requestId)
+          .forEach((item, index) => {
+            item.fileId = files[index].id
+          })
+        const known = new Set(state.selectedFiles.map((file) => file.id))
+        state.selectedFiles.push(...files.filter((file) => !known.has(file.id)))
+      })
+      .addCase(attachChatFiles.rejected, (state, action) => {
+        state.chatAttachments = state.chatAttachments.filter(
+          (item) => item.requestId !== action.meta.requestId
+        )
+      })
+      .addCase(detachChatFile.fulfilled, (state, action) => {
+        const fileId = action.meta.arg
+        if (
+          state.activeConversation?.conversationId ===
+          action.payload.conversationId
+        ) {
+          state.activeConversation = action.payload
+        }
+        state.selectedFiles = state.selectedFiles.filter(
+          (file) => file.id !== fileId
+        )
+        state.chatAttachments = state.chatAttachments.filter(
+          (item) => item.fileId !== fileId
+        )
+      })
       .addCase(updateConversationSelectedIds.pending, (state) => {
         state.loading = true
         state.error = null
@@ -1001,7 +1135,18 @@ const conversationSlice = createSlice({
         state.activeConversation = action.payload
       })
       .addCase(fetchConversationMessages.fulfilled, (state, action) => {
-        state.activeConversationMessages = action.payload
+        // A reply still running server-side is stored empty until it ends;
+        // keep the text already streamed here until its next chunk lands.
+        const streamed = new Map(
+          state.activeConversationMessages
+            .filter((msg) => msg.streaming && msg.message)
+            .map((msg) => [String(msg.id), msg.message])
+        )
+        state.activeConversationMessages = action.payload.map((msg) =>
+          !msg.message && streamed.has(String(msg.id))
+            ? { ...msg, message: streamed.get(String(msg.id)) ?? '' }
+            : msg
+        )
         const pending = new Set(state.pendingActiveGenerationIds)
         state.activeConversationMessages.forEach((message) => {
           if (pending.has(String(message.id))) message.streaming = true
@@ -1393,7 +1538,9 @@ const conversationSlice = createSlice({
           type: string
           payload: { error?: string; message?: string }
         } =>
-          action.type === 'socket/error' || action.type === 'websocket/error',
+          // Not websocket/error: a dropped connection does not end the turn,
+          // which keeps running server-side and resumes on reconnect.
+          action.type === 'socket/error',
         (state, action) => {
           const notice =
             action.payload?.message ||
@@ -1438,6 +1585,7 @@ export const {
   updateSelectedTags,
   updateSelectedFolders,
   updateSelectedLibraries,
+  updateSelectedGraphIds,
   setSourcePickerOpen,
   updateMemoryEnabled,
   updateImageGenerationEnabled,
@@ -1477,10 +1625,49 @@ export const {
   addAttachedImage,
   removeAttachedImage,
   clearAttachedImages,
+  clearChatAttachments,
   setHistorySidebarCollapsed,
   setImageGenerating,
   updateSelectedMcpServers,
   updateSelectedDareTools,
   setActiveTab,
 } = conversationSlice.actions
+const selectMessages = (state: RootState) =>
+  state.conversation.activeConversationMessages
+
+export const selectSelectedPickerEntry = createSelector(
+  [
+    (state: RootState) => state.conversation.pickerEntries,
+    (state: RootState) => state.conversation.selectedModel,
+  ],
+  (entries, selectedModel) =>
+    entries.find((entry) => entry.id === selectedModel)
+)
+
+export const selectFinishedReplies = createSelector(
+  [selectMessages],
+  (messages) =>
+    messages.filter(
+      (message) =>
+        message.senderType === SenderType.AI_ASSISTANT && !message.streaming
+    )
+)
+
+/** The latest reply with usage; failed and image replies used none of the window. */
+export const selectLastMeasuredReply = createSelector(
+  [selectFinishedReplies],
+  (replies) =>
+    [...replies].reverse().find((message) => usageRounds(message).length > 0)
+)
+
+export const selectChatTokenTotals = createSelector(
+  [selectFinishedReplies],
+  (replies) =>
+    replies.map(tokenTotals).reduce(addTokenTotals, EMPTY_TOKEN_TOTALS)
+)
+
+/** A dropped document still uploading; sending now would leave it out. */
+export const selectAttachmentsUploading = (state: RootState) =>
+  state.conversation.chatAttachments.some((item) => item.fileId === null)
+
 export default conversationSlice.reducer

@@ -7,7 +7,7 @@
 
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import type { AppDispatch, RootState } from '../store'
-import type { Message } from '../types/conversation'
+import type { AttachedImage, Message } from '../types/conversation'
 import { RagMode } from '../types/conversation'
 import { ensemblePayload } from '@/utils/ensemble'
 import {
@@ -20,9 +20,13 @@ import {
 // SEND MESSAGE
 // ════════════════════════════════════════════════════════════════════════════
 
+// `images` overrides the composer's attached images, for a message that was
+// queued earlier with its own.
+export type OutgoingMessage = Partial<Message> & { images?: AttachedImage[] }
+
 export const sendSocketMessage = createAsyncThunk<
   void,
-  Partial<Message>,
+  OutgoingMessage,
   { dispatch: AppDispatch; state: RootState }
 >(
   'socket/sendMessageThunk',
@@ -43,6 +47,7 @@ export const sendSocketMessage = createAsyncThunk<
       selectedTags,
       selectedFolders,
       selectedLibraries,
+      selectedGraphIds,
       memoryEnabled,
       referencedConversations,
       referencedConversationHistoryLimit,
@@ -81,6 +86,7 @@ export const sendSocketMessage = createAsyncThunk<
       tag_ids: selectedTags.map((tag) => tag.id),
       folder_ids: selectedFolders.map((folder) => folder.id),
       library_ids: (selectedLibraries || []).map((library) => library.id),
+      graph_ids: selectedGraphIds,
       use_memory: memoryEnabled,
       referenced_conversation_ids: referencedConversations.map(
         (conv) => conv.conversationId
@@ -113,17 +119,18 @@ export const sendSocketMessage = createAsyncThunk<
       image_generation_settings: {
         size: imageGenerationSettings.size,
         quality: imageGenerationSettings.quality,
-        style: imageGenerationSettings.style,
       },
       audio_transcription_enabled: audioTranscriptionEnabled,
       audio_transcription_settings: {
         language: audioTranscriptionSettings.language,
       },
-      images: attachedImages.map(({ preview, name, type }) => ({
-        preview,
-        name,
-        type,
-      })),
+      images: (message.images ?? attachedImages).map(
+        ({ preview, name, type }) => ({
+          preview,
+          name,
+          type,
+        })
+      ),
       artifacts_enabled: artifactsEnabled,
       artifact_action: shouldSendArtifactContext ? 'auto' : undefined,
       active_artifact_id: shouldSendArtifactContext
@@ -192,6 +199,7 @@ export const regenerateSocketResponse = createAsyncThunk<
       selectedTags,
       selectedFolders,
       selectedLibraries,
+      selectedGraphIds,
       memoryEnabled,
       referencedConversations,
       referencedConversationHistoryLimit,
@@ -200,6 +208,7 @@ export const regenerateSocketResponse = createAsyncThunk<
       webSearchEnabled,
       webFetchEnabled,
       codeSandboxEnabled,
+      imageGenerationSettings,
       audioTranscriptionEnabled,
       audioTranscriptionSettings,
       artifactsEnabled,
@@ -216,6 +225,7 @@ export const regenerateSocketResponse = createAsyncThunk<
       tag_ids: selectedTags.map((tag) => tag.id),
       folder_ids: selectedFolders.map((folder) => folder.id),
       library_ids: selectedLibraries.map((library) => library.id),
+      graph_ids: selectedGraphIds,
       use_memory: memoryEnabled,
       referenced_conversation_ids: referencedConversations.map(
         (conv) => conv.conversationId
@@ -241,6 +251,10 @@ export const regenerateSocketResponse = createAsyncThunk<
       web_fetch_enabled: activeConversation.webFetchEnabled ?? webFetchEnabled,
       code_sandbox_enabled:
         activeConversation.codeSandboxEnabled ?? codeSandboxEnabled,
+      image_generation_settings: {
+        size: imageGenerationSettings.size,
+        quality: imageGenerationSettings.quality,
+      },
       audio_transcription_enabled: audioTranscriptionEnabled,
       audio_transcription_settings: {
         language: audioTranscriptionSettings.language,
