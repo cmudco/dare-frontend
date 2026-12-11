@@ -16,18 +16,27 @@ export const TAG_COLORS: {
   Work: 'purple',
 }
 
-export const ALLOWED_FILE_EXTENSIONS = [
-  // Documents
+// Mirrors ALLOWED_EXTENSIONS in dare-backend files/constants.py, which owns
+// the list. A file's extension decides; MIME types only judge unnamed files.
+export const DOCUMENT_FILE_EXTENSIONS = [
   '.docx',
-  '.doc',
   '.pdf',
   '.txt',
   '.md',
+  '.markdown',
   '.json',
+  '.pptx',
+  '.ipynb',
   // Spreadsheets
   '.csv',
   '.xls',
   '.xlsx',
+]
+
+export const ALLOWED_TYPES_LABEL = `${DOCUMENT_FILE_EXTENSIONS.map((ext) => ext.slice(1)).join(', ')}, images, video and audio`
+
+export const ALLOWED_FILE_EXTENSIONS = [
+  ...DOCUMENT_FILE_EXTENSIONS,
   // Images
   '.jpg',
   '.jpeg',
@@ -57,13 +66,14 @@ export const ALLOWED_FILE_EXTENSIONS = [
 export const ALLOWED_FILE_TYPES = [
   // Documents
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'application/msword',
   'application/pdf',
   'text/plain',
   'text/markdown',
   'application/markdown',
   'text/x-markdown',
   'application/json',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/x-ipynb+json',
   // Spreadsheets
   'text/csv',
   'application/vnd.ms-excel',

@@ -21,7 +21,11 @@ import { Button } from '../ui/button'
 import { Input } from '../ui/input'
 import { Label } from '../ui/label'
 import { isAllowedFileType } from '@/utils/files'
-import { MAX_FILE_SIZE, MAX_FILE_SIZE_MB } from '@/utils/constants/file'
+import {
+  ALLOWED_TYPES_LABEL,
+  MAX_FILE_SIZE,
+  MAX_FILE_SIZE_MB,
+} from '@/utils/constants/file'
 
 interface FolderUploadModalProps {
   isOpen: boolean
@@ -137,7 +141,7 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
         }
         if (!isAllowedFileType(file)) {
           errors.push(
-            `File "${file.name}" type not allowed and has been discarded. Allowed types are: docx, doc, pdf, txt, md, json, csv, xls, xlsx`
+            `“${file.name}” is not a supported type and was left out. Supported types: ${ALLOWED_TYPES_LABEL}.`
           )
           continue
         }
