@@ -58,7 +58,7 @@ import {
   tokenTotals,
   usageRounds,
 } from '@/utils/usageDetails'
-import { EMPTY_BRIEFS } from '@/utils/ensemble'
+import { EMPTY_BRIEFS, isEnsembleActive } from '@/utils/ensemble'
 import type {
   ToolCallPendingEvent,
   ToolCallArgsProgressEvent,
@@ -98,11 +98,20 @@ function setActiveConversation(
     )
     const model = isTextMode(state) ? state.selectedModel : state.textModeModel
     if (entry && model) entry.selectedModelRef = model
+    if (entry) {
+      const { depth, responderIds, chairmanId } = state.ensemble
+      entry.ensemble = isEnsembleActive(state.ensemble)
+        ? { depth, responderIds, chairmanId }
+        : null
+    }
   }
   state.activeConversation = conversation
   // Later saves echo the chat back; only a switch may replace local picks.
   if (left?.conversationId !== conversation?.conversationId) {
     state.selectedGraphIds = conversation?.selectedGraphIds ?? []
+    state.ensemble = conversation?.ensemble
+      ? { ...conversation.ensemble, briefs: EMPTY_BRIEFS }
+      : initialState.ensemble
     state.chatAttachments = []
   }
   if (conversation) {
