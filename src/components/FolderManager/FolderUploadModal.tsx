@@ -268,7 +268,7 @@ const FolderUploadModal: React.FC<FolderUploadModalProps> = ({
               <div className='flex items-center justify-center space-x-2'>
                 <XMarkIcon className='h-6 w-6 text-red-600' />
                 <span className='text-sm font-medium text-red-700'>
-                  Folder not uploaded
+                  Upload failed
                 </span>
               </div>
             ) : (

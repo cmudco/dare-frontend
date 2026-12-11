@@ -32,11 +32,38 @@ import {
   BulkTagRequest,
   DeletedFile,
   MyFile,
+  MyFolder,
   FileReprocessingRequest,
 } from '../types/files'
 import { DocumentProcessingMode } from '@/utils/constants/file'
 
 const BATCH_SIZE = 5
+// The proxy's body limit (client_max_body_size 100M in the deployment guide)
+// applies to the whole request, so a batch stays under it with room to spare.
+const BATCH_BYTES = 80 * 1024 * 1024
+// Django accepts at most 100 files in one request (DATA_UPLOAD_MAX_NUMBER_FILES).
+const FOLDER_BATCH_SIZE = 100
+
+/** At most maxFiles files and BATCH_BYTES per batch. A file larger than
+ *  BATCH_BYTES is sent on its own. */
+const toUploadBatches = (files: File[], maxFiles = BATCH_SIZE): File[][] => {
+  const batches: File[][] = []
+  let batch: File[] = []
+  let batchBytes = 0
+  for (const file of files) {
+    const full =
+      batch.length === maxFiles || batchBytes + file.size > BATCH_BYTES
+    if (batch.length > 0 && full) {
+      batches.push(batch)
+      batch = []
+      batchBytes = 0
+    }
+    batch.push(file)
+    batchBytes += file.size
+  }
+  if (batch.length > 0) batches.push(batch)
+  return batches
+}
 
 export const startFileOcrRun = createAsyncThunk(
   'files/startFileOcrRun',
@@ -161,13 +188,8 @@ export const uploadNewFile = createAsyncThunk(
     thunkAPI
   ) => {
     try {
-      const batches: File[][] = []
-      for (let i = 0; i < files.length; i += BATCH_SIZE) {
-        batches.push(files.slice(i, i + BATCH_SIZE))
-      }
-
       const responses: MyFile[] = []
-      for (const batch of batches) {
+      for (const batch of toUploadBatches(files)) {
         const formData = new FormData()
         formData.append('processing_mode', processingMode)
         batch.forEach((file) => {
@@ -306,24 +328,81 @@ export const uploadFolder = createAsyncThunk(
     { files, folderName }: { files: File[]; folderName: string },
     thunkAPI
   ) => {
-    try {
+    const toFormData = (batch: File[]) => {
       const formData = new FormData()
-
-      files.forEach((file) => {
+      batch.forEach((file) => {
         formData.append('files', file)
         const relativePath = file.webkitRelativePath || file.name
         const fileName = relativePath.split('/').pop() || file.name
         formData.append('names', fileName)
       })
+      return formData
+    }
 
-      formData.append('name', folderName)
+    const batches = toUploadBatches(files, FOLDER_BATCH_SIZE)
 
-      const folder = await uploadFolderAPI(formData)
+    // A folder that fits in one request is created with its files in one
+    // transaction, so a failure leaves nothing behind.
+    if (batches.length <= 1) {
+      try {
+        const formData = toFormData(files)
+        formData.append('name', folderName)
+        return await uploadFolderAPI(formData)
+      } catch (error) {
+        return thunkAPI.rejectWithValue((error as Error).message)
+      }
+    }
 
-      return folder
+    // A larger folder is created empty, then each batch is uploaded and moved
+    // into it. If a batch fails, the files uploaded before it are kept.
+    let folder: MyFolder
+    try {
+      folder = await createFolderAPI(folderName)
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }
+
+    const uploaded: MyFile[] = []
+    let filed = 0
+    try {
+      for (const batch of batches) {
+        const batchFiles = await uploadFileAPI(toFormData(batch))
+        uploaded.push(...batchFiles)
+        await moveFilesToFolderAPI(
+          batchFiles.map((file) => file.id),
+          folder.id
+        )
+        filed += batchFiles.length
+      }
+    } catch (error) {
+      const reason = (error as Error).message
+      if (uploaded.length === 0) {
+        // Remove the empty folder so the same name can be used again. If that
+        // fails too, refresh the folders so it at least shows up.
+        try {
+          await deleteFolderAPI(folder.id)
+        } catch {
+          await thunkAPI.dispatch(getFolders())
+        }
+        return thunkAPI.rejectWithValue(reason)
+      }
+      // Wait for the refresh, so a failed refresh cannot replace this error.
+      await Promise.all([
+        thunkAPI.dispatch(getFiles()),
+        thunkAPI.dispatch(getFolders()),
+      ])
+      const where =
+        filed === uploaded.length
+          ? `They are in "${folderName}".`
+          : `${uploaded.length - filed} of them could not be added to "${folderName}".`
+      return thunkAPI.rejectWithValue(
+        `Uploaded ${uploaded.length} of ${files.length} files before the ` +
+          `upload failed: ${reason}. ${where} Upload the rest, then use ` +
+          `Add to folder.`
+      )
+    }
+
+    return { ...folder, files: uploaded, fileCount: uploaded.length }
   }
 )
 
