@@ -56,19 +56,14 @@ export const getFileExtension = (filename: string): string => {
   return filename.split('.').pop()?.toLowerCase() || ''
 }
 
+/** Browsers disagree on MIME types (.md arrives as text/markdown or nothing),
+ *  so an extension always decides, the same rule the server applies. */
 export function isAllowedFileType(file: File): boolean {
-  const fileName = file.name.toLowerCase()
-  const hasValidExtension = ALLOWED_FILE_EXTENSIONS.some((ext) =>
-    fileName.endsWith(ext)
-  )
-
-  const hasValidMimeType = ALLOWED_FILE_TYPES.includes(file.type)
-
-  if (fileName.endsWith('.md') && !hasValidMimeType) {
-    return true
+  const dot = file.name.lastIndexOf('.')
+  if (dot > 0) {
+    return ALLOWED_FILE_EXTENSIONS.includes(file.name.slice(dot).toLowerCase())
   }
-
-  return hasValidExtension || hasValidMimeType
+  return ALLOWED_FILE_TYPES.includes(file.type)
 }
 
 /** An image as a composer attachment: a data-URL preview, never the File. */

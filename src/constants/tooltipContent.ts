@@ -250,12 +250,6 @@ export const TOOLTIP_CONTENT = {
         'Organize files with tags for easier filtering and retrieval. Tags help the AI find relevant documents.',
       tip: "Use descriptive tags like 'research', 'legal', 'marketing' to categorize your documents.",
     },
-    allowedTypes: {
-      title: 'Supported File Types',
-      description:
-        'PDF, DOCX, DOC, TXT, MD, RTF, ODT, and more text-based formats.',
-      tip: 'Images and scanned PDFs require OCR preprocessing for best results.',
-    },
     maxSize: {
       title: 'Maximum File Size',
       description:

@@ -11,7 +11,7 @@ order: 4
 ### Upload and check a document
 
 1. Open [**Sources**](/files) and choose **Upload File**.
-2. Select a file or drop it into the upload area. For the exercises below, use PDF, Word, plain text or Markdown. JSON, CSV and Excel files are also accepted. The current upload limit is **100 MB per file**; empty, oversized or unsupported files are rejected.
+2. Select a file or drop it into the upload area. For the exercises below, use PDF, Word (.docx), plain text or Markdown. PowerPoint (.pptx), Jupyter notebooks (.ipynb), JSON, CSV and Excel files are also accepted, along with images, audio and video. Older Word (.doc) and PowerPoint (.ppt) files are not supported; save them as .docx or .pptx first. The current upload limit is **100 MB per file**; empty, oversized or unsupported files are rejected.
 3. Choose **Basic** for text extraction, or **Advanced** for richer document processing. Advanced processing can use a vision model for scanned pages and figures.
 4. Review any model, page-limit or cost choices, then choose **Upload files**.
 5. Wait for processing to finish. Check the document's status and any error before using it in a conversation.
