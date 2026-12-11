@@ -109,6 +109,13 @@ export const MAX_FILE_SIZE_MB = 100
 
 export const MAX_FILE_SIZE = MAX_FILE_SIZE_MB * 1024 * 1024
 
+// The proxy limits a whole request to 100 MB (client_max_body_size in the
+// deployment guide), so a batch stays under it with room for multipart overhead.
+export const UPLOAD_BATCH_BYTES = 80 * 1024 * 1024
+export const UPLOAD_BATCH_FILES = 5
+// Django accepts at most 100 files in one request (DATA_UPLOAD_MAX_NUMBER_FILES).
+export const FOLDER_UPLOAD_BATCH_FILES = 100
+
 export enum FileStatus {
   PROCESSING = 0,
   PROCESSED = 1,
