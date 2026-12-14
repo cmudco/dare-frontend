@@ -24,7 +24,7 @@ is no server runtime. To run it locally instead, see [docs/tutorials/quickstart.
 - Add the frontend's origin to the backend's `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`.
 - Serve `index.html` with `Cache-Control: no-cache`.
 - Keep each build's `assets/` files for a while after the next deploy. An open tab still loads
-  its own build's hashed files; when they are gone, it has to reload onto the new build.
+  its own build's hashed files; when they are gone, it shows an error until it is reloaded.
 - Apply the [hardening notes](/docs/reference/security#hardening-notes) in the security policy.
 
 ## Static host
@@ -165,7 +165,7 @@ next to the previous builds, removes files no build has shipped for two weeks, a
   origin upgrades (status `101`) and inspect the WebSocket frames in dev tools.
 - **The build fails with type errors.** The types drifted from a backend API change. Update
   `src/redux/types/` and rerun `npm run app:build` for the full report.
-- **An open tab reloads by itself, or shows "An error has occurred", after a deploy.** The deploy
+- **An open tab shows "An error has occurred" after a deploy.** The deploy
   deleted the hashed files that tab's build still loads. Copy the new build over the web root
   instead of clearing it first, as `devops/deploy.sh` does.
 - **Old code is served after a deploy.** A CDN or browser cache holds the old `index.html`. Serve
