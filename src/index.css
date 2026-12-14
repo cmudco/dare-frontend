@@ -323,12 +323,15 @@ html:has(body.dark) {
 }
 
 /* Streamdown draws its own code and inline-code chrome; keep Tailwind
-   Typography's pre/code styles (margins, backtick pseudo-content) off it. */
+   Typography's pre/code styles (margins, backtick pseudo-content) off it.
+   Typography colors pre text for a dark box; untagged fences have no token
+   colors and would inherit that near-white on the light theme. */
 .prose [data-streamdown='code-block'] pre {
   margin: 0;
   padding: 0;
   border-radius: 0;
   background: transparent;
+  color: inherit;
 }
 .prose [data-streamdown='inline-code']::before,
 .prose [data-streamdown='inline-code']::after {
