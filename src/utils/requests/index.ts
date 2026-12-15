@@ -1,5 +1,9 @@
 import axios, { AxiosRequestConfig, AxiosError, AxiosResponse } from 'axios'
-import { getErrorMessage } from '@/utils/errorHandler'
+import {
+  getErrorMessage,
+  getFieldErrors,
+  RequestError,
+} from '@/utils/errorHandler'
 import { METHOD } from '../constants/requests'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { config } from '@/config/environment'
@@ -96,7 +100,6 @@ export async function baseRequest<T>({
       }
     }
 
-    const errorMessage = getErrorMessage(error)
-    throw new Error(errorMessage)
+    throw new RequestError(getErrorMessage(error), getFieldErrors(error))
   }
 }

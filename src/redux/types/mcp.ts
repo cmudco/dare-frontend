@@ -5,6 +5,7 @@
 import {
   ExecutionStatus,
   McpAuthType,
+  McpReviewStatus,
   McpTransport,
 } from '@/utils/constants/mcp'
 
@@ -35,6 +36,7 @@ export interface McpServer {
   requiredCredentials: CredentialSchema[]
   credentialsHelpUrl: string
   setupGuide: string
+  reviewStatus: McpReviewStatus
   isActive: boolean
   createdAt: string
 }
@@ -131,6 +133,11 @@ export interface CreateMcpServerRequest {
   credentialsHelpUrl: string
   setupGuide: string
   isActive: boolean
+}
+
+export interface CreateMcpServerError {
+  message: string
+  fieldErrors: Record<string, string>
 }
 
 /**
