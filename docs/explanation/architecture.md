@@ -70,11 +70,15 @@ Component → dispatch(thunk) → src/api/<domain>.ts → baseRequest → axios 
 
 - **Base URL.** `src/config/environment.ts` reads `VITE_DJANGO_BACKEND_URL`; `src/api/config.ts`
   re-exports it.
-- **Auth.** `baseRequest` in `src/utils/requests/index.ts` adds `Authorization: Bearer <token>`
-  from `localStorage`. On a `401` it hands off to `tokenExpirationService`
-  (`src/services/tokenExpirationService.ts`), which also checks token health every 15 seconds. When
-  the token is no longer valid it clears the stored tokens, queues a "Session Expired" toast and
-  signs the user out. There is no refresh-token interceptor.
+- **Auth.** `src/utils/authTokens.ts` owns the session. An access token lasts an hour;
+  `accessToken()` renews it a minute before it lapses (`token/refresh/`), and each renewal returns
+  a new refresh token while the backend retires the old one. Tabs renew one at a time under a Web
+  Lock, since a refresh token works once. `baseRequest` in `src/utils/requests/index.ts` sends the
+  token, and on a `401` renews once and retries. Raw `fetch` calls ask `accessToken()` too, and the
+  three sockets pass `socketAuth`, so every reconnection gets a fresh token. Only a refused refresh
+  token ends the session: `tokenExpirationService` (`src/services/tokenExpirationService.ts`), which
+  also checks token health every 15 seconds, clears the tokens, queues a "Session Expired" toast and
+  signs the user out. Signing out sends the refresh token so the backend revokes it.
 - **Errors.** `getErrorMessage` in `src/utils/errorHandler.ts` turns DRF error shapes into
   user-facing messages.
 - **Types.** Response interfaces in `src/redux/types/` define the wire shapes.

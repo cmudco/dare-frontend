@@ -1,6 +1,6 @@
 import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
-import { clearTokens } from '@/utils/authTokens'
+import { clearTokens, hasSession, whenSessionExpires } from '@/utils/authTokens'
 
 interface TokenHealthResponse {
   status: 'valid' | 'invalid'
@@ -29,6 +29,7 @@ export class TokenExpirationService {
 
     this.onTokenExpired = onTokenExpired
     this.isMonitoring = true
+    whenSessionExpires(() => this.handleTokenExpiration())
 
     this.checkTokenHealth()
 
@@ -103,7 +104,7 @@ export class TokenExpirationService {
   }
 
   private async checkTokenHealth(): Promise<void> {
-    if (!localStorage.getItem('token')) return
+    if (!hasSession()) return
 
     // baseRequest logs out on a 401. Any other failure, such as the server
     // restarting during a deploy, is retried on the next interval.

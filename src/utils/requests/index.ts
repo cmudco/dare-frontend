@@ -3,6 +3,11 @@ import { getErrorMessage } from '@/utils/errorHandler'
 import { METHOD } from '../constants/requests'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { config } from '@/config/environment'
+import {
+  accessToken,
+  refreshSession,
+  SessionExpiredError,
+} from '@/utils/authTokens'
 
 const BASE_URL = config.apiUrl
 
@@ -19,6 +24,23 @@ interface BaseRequestParams {
 interface BlobResponse {
   blob: Blob
   filename: string
+}
+
+const isUnauthorized = (error: unknown): boolean =>
+  error instanceof AxiosError && error.response?.status === 401
+
+// A token can be refused before it expires (clock skew, a revoked session), so
+// a 401 earns one renewal and retry; a second 401 means the session is over.
+const sendSignedIn = async (
+  send: (token: string | null) => Promise<AxiosResponse>
+): Promise<AxiosResponse> => {
+  const token = await accessToken()
+  try {
+    return await send(token)
+  } catch (error) {
+    if (!isUnauthorized(error)) throw error
+    return send(await refreshSession(token))
+  }
 }
 
 // Overload signatures for different response types
@@ -47,23 +69,18 @@ export async function baseRequest<T>({
     responseType: responseType === 'blob' ? 'blob' : 'json',
   }
 
-  if (includeAuthToken) {
-    try {
-      const authToken = localStorage.getItem('token')
-      if (authToken) {
-        axiosOptions.headers = {
-          ...axiosOptions.headers,
-          Authorization: `Bearer ${authToken}`,
-        }
-      }
-    } catch (error) {
-      console.error('Error retrieving auth token:', error)
-      throw new Error('Authentication error')
-    }
-  }
+  const send = (token: string | null): Promise<AxiosResponse> =>
+    axios({
+      ...axiosOptions,
+      headers: token
+        ? { ...headers, Authorization: `Bearer ${token}` }
+        : headers,
+    })
 
   try {
-    const response: AxiosResponse = await axios(axiosOptions)
+    const response = includeAuthToken
+      ? await sendSignedIn(send)
+      : await send(null)
 
     if (responseType === 'blob') {
       const contentDisposition = response.headers['content-disposition']
@@ -90,10 +107,14 @@ export async function baseRequest<T>({
 
     return response.data as T
   } catch (error) {
-    if (error instanceof AxiosError && error.response?.status === 401) {
-      if (includeAuthToken && tokenExpirationService.isCurrentlyMonitoring()) {
-        tokenExpirationService.handleTokenExpiration()
-      }
+    const signedOut =
+      error instanceof SessionExpiredError || isUnauthorized(error)
+    if (
+      signedOut &&
+      includeAuthToken &&
+      tokenExpirationService.isCurrentlyMonitoring()
+    ) {
+      tokenExpirationService.handleTokenExpiration()
     }
 
     const errorMessage = getErrorMessage(error)

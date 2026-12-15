@@ -2,6 +2,7 @@ import { User } from '../redux/types/user'
 import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import { config } from '@/config/environment'
+import { hasSession } from '@/utils/authTokens'
 import {
   AuthResponse,
   SsoConfig,
@@ -71,11 +72,7 @@ export const exchangeSsoCode = async (code: string): Promise<AuthResponse> => {
 }
 
 export const getUserDataFromAPI = async (): Promise<User | null> => {
-  // farhat: it is only needed for this endpoint
-  const token = localStorage.getItem('token')
-  if (!token) {
-    return null
-  }
+  if (!hasSession()) return null
 
   return await baseRequest<User>({
     url: 'users/api/dj-rest-auth/user/',
