@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/user'
 import { User, UserState, ConversationSettings } from './types/user'
 import { AuthResponse } from './types/auth'
+import { clearTokens, saveTokens } from '@/utils/authTokens'
 import {
   forgotPassword,
   userLogin,
@@ -28,8 +29,16 @@ const signedIn = (state: UserState, action: PayloadAction<AuthResponse>) => {
   state.isAuthenticated = true
   state.error = null
   state.token = action.payload.access
-  localStorage.setItem('token', state.token)
-  localStorage.setItem('refreshToken', action.payload.refresh)
+  saveTokens(action.payload)
+}
+
+const signedOut = (state: UserState) => {
+  state.user = null
+  state.isAuthenticated = false
+  state.token = ''
+  state.temp_token = ''
+  state.loading = false
+  state.error = null
 }
 
 const userSlice = createSlice({
@@ -108,8 +117,7 @@ const userSlice = createSlice({
         state.loading = false
         state.userLoading = false
         state.error = action.payload as string
-        localStorage.removeItem('token')
-        localStorage.removeItem('refresh_token')
+        clearTokens()
       })
       .addCase(getUserStats.pending, (state) => {
         state.loading = true
@@ -127,18 +135,9 @@ const userSlice = createSlice({
         state.loading = true
         state.error = null
       })
-      .addCase(userLogout.fulfilled, (state) => {
-        state.user = null
-        state.isAuthenticated = false
-        state.token = ''
-        state.temp_token = ''
-        state.loading = false
-        state.error = null
-      })
-      .addCase(userLogout.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
-      })
+      // The tokens are cleared either way, so a failed revoke still signs out.
+      .addCase(userLogout.fulfilled, signedOut)
+      .addCase(userLogout.rejected, signedOut)
 
       .addCase(userRegister.pending, (state) => {
         state.loading = true

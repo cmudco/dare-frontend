@@ -41,10 +41,10 @@ const Header: React.FC = () => {
   const handleLogout = async () => {
     try {
       await dispatch(userLogout()).unwrap()
-      navigate('/login')
     } catch (error) {
-      console.error('Logout failed:', error)
+      console.error('Revoking the session failed:', error)
     }
+    navigate('/login')
   }
 
   return (

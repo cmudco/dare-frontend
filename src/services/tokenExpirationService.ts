@@ -1,5 +1,6 @@
 import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
+import { clearTokens } from '@/utils/authTokens'
 
 interface TokenHealthResponse {
   status: 'valid' | 'invalid'
@@ -75,13 +76,7 @@ export class TokenExpirationService {
       console.error('Error storing session expired toast:', error)
     }
 
-    try {
-      localStorage.removeItem('token')
-      localStorage.removeItem('refreshToken')
-      localStorage.removeItem('refresh_token')
-    } catch (error) {
-      console.error('Error clearing auth tokens:', error)
-    }
+    clearTokens()
 
     setTimeout(() => {
       if (logoutCallback) {

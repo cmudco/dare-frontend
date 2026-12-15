@@ -1,4 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
+import { clearTokens, saveTokens, storedRefreshToken } from '@/utils/authTokens'
 import { ChunkSettings, User, UserState, UserStats } from '../types/user'
 import {
   exchangeSsoCode,
@@ -51,13 +52,7 @@ export const verifyEmailRegistration = createAsyncThunk(
   async (formData: { key: string }, thunkAPI) => {
     try {
       const data = await verifyEmailKey(formData)
-      // Store tokens if returned (auto-login after verification)
-      if (data.access) {
-        localStorage.setItem('token', data.access)
-      }
-      if (data.refresh) {
-        localStorage.setItem('refresh_token', data.refresh)
-      }
+      saveTokens(data)
       return data
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
@@ -69,11 +64,7 @@ export const userLogin = createAsyncThunk(
   'user/login',
   async (credentials: { email: string; password: string }, thunkAPI) => {
     try {
-      const data = await loginUser(credentials)
-      if (data.access) {
-        localStorage.setItem('token', data.access)
-      }
-      return data
+      return await loginUser(credentials)
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }
@@ -103,8 +94,7 @@ export const getUserData = createAsyncThunk<
     }
 
     if (!user.isActive) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('refresh_token')
+      clearTokens()
       return thunkAPI.rejectWithValue(
         'This user has been set inactive. Please contact your administrator for assistance.'
       )
@@ -136,12 +126,12 @@ export const userLogout = createAsyncThunk(
   'user/logoutUser',
   async (_, thunkAPI) => {
     try {
-      const data = await logoutUser()
-      localStorage.removeItem('token')
-      localStorage.removeItem('refresh_token')
-      return data
+      const refresh = storedRefreshToken()
+      if (refresh) await logoutUser(refresh)
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
+    } finally {
+      clearTokens()
     }
   }
 )

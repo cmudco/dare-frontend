@@ -91,10 +91,11 @@ export const getUserStatsFromAPI = async (): Promise<AuthResponse> => {
   })
 }
 
-export const logoutUser = async (): Promise<void> => {
+export const logoutUser = async (refresh: string): Promise<void> => {
   return await baseRequest<void>({
     url: 'users/api/dj-rest-auth/logout/',
     method: METHOD.POST,
+    data: { refresh },
   })
 }
 
