@@ -36,10 +36,11 @@ export function useSocketConnection() {
       if (workflowStatus === 'disconnected') dispatch(workflowSocketConnect())
     }
 
+    // Unconditional: a socket that is mid-reconnect counts as disconnected, and
+    // would otherwise keep retrying after sign-out.
     if (!isAuthenticated) {
-      if (chatConnected) dispatch(socketDisconnect())
-      if (workflowStatus !== 'disconnected')
-        dispatch(workflowSocketDisconnect())
+      dispatch(socketDisconnect())
+      dispatch(workflowSocketDisconnect())
     }
   }, [isAuthenticated, user, chatConnected, workflowStatus, dispatch])
 }

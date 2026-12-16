@@ -1,98 +1,181 @@
 /**
- * The browser's half of the session: the one place tokens are saved, read,
- * renewed and cleared.
+ * The browser's half of the session.
  *
- * An access token lasts an hour. Everything that sends one asks `accessToken()`,
- * which renews it a minute before it lapses, so the user is never signed out
- * while the refresh token is good. Each renewal returns a new refresh token and
- * the backend retires the old one.
+ * The refresh token is an HttpOnly cookie no script can read; the access token
+ * lives in this module's memory. localStorage holds only a random session id,
+ * which is no credential: it says whether someone is signed in, and lets a tab
+ * notice that the session it started with has ended or been replaced.
+ *
+ * Sign-in, renewal and sign-out all rewrite the cookie, and the browser applies
+ * whichever response lands last. They run one at a time, across tabs, so a slow
+ * renewal can never bring back a session that was signed out or replaced.
  */
 import axios, { isAxiosError } from 'axios'
 import { config } from '@/config/environment'
 
-const ACCESS_TOKEN = 'token'
-const REFRESH_TOKEN = 'refreshToken'
-const REFRESH_URL = `${config.apiUrl}/users/api/dj-rest-auth/token/refresh/`
-const EXPIRY_MARGIN_MS = 60_000
-const RENEWAL_LOCK = 'dare-session-renewal'
+const SESSION = 'dareSession'
+const REVOCATION_PENDING = 'dareRevocationPending'
+const SESSION_LOCK = 'dare-session'
+const AUTH_URL = `${config.apiUrl}/users/api/dj-rest-auth`
+const COOKIE_REQUEST = { withCredentials: true, timeout: 15_000 }
+/** Renew once this much of a token's life has passed. */
+const FRESH_FRACTION = 0.9
+
+interface AccessToken {
+  value: string
+  freshUntil: number
+}
+
+export interface SessionToken {
+  sessionId: string
+  token: string
+}
 
 /** The refresh token was refused: the session is over and the user must sign in. */
 export class SessionExpiredError extends Error {}
 
+/** The session a request belongs to was signed out or replaced meanwhile. */
+export class SessionChangedError extends Error {}
+
+let sessionId = localStorage.getItem(SESSION)
+let access: AccessToken | null = null
 let sessionExpiredListener: (() => void) | null = null
 
-export const saveTokens = ({
-  access,
-  refresh,
-}: {
-  access?: string
-  refresh?: string
-}): void => {
-  if (access) localStorage.setItem(ACCESS_TOKEN, access)
-  if (refresh) localStorage.setItem(REFRESH_TOKEN, refresh)
+const withSessionLock = <T>(task: () => Promise<T>): Promise<T> =>
+  navigator.locks.request(SESSION_LOCK, task)
+
+// Measured from when the token arrives, so a wrong device clock does not matter.
+const received = (token: string): AccessToken => {
+  const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
+  const { exp, iat } = JSON.parse(atob(payload))
+  return {
+    value: token,
+    freshUntil: Date.now() + (exp - iat) * 1000 * FRESH_FRACTION,
+  }
 }
 
-export const storedRefreshToken = (): string | null =>
-  localStorage.getItem(REFRESH_TOKEN)
-
+/** Whether this tab's session is still the browser's current one. */
 export const hasSession = (): boolean =>
-  Boolean(localStorage.getItem(ACCESS_TOKEN))
+  sessionId !== null && localStorage.getItem(SESSION) === sessionId
 
-export const clearTokens = (): void => {
-  localStorage.removeItem(ACCESS_TOKEN)
-  localStorage.removeItem(REFRESH_TOKEN)
+const requireSession = (id: string): void => {
+  if (sessionId !== id || !hasSession())
+    throw new SessionChangedError(
+      'You signed out or switched accounts before this finished.'
+    )
+}
+
+/** Forgets the session in this browser. `signOut` also revokes it. */
+export const endSession = (): void => {
+  if (hasSession()) localStorage.removeItem(SESSION)
+  sessionId = null
+  access = null
+}
+
+/** Runs a sign-in request; a response with an access token starts a session. */
+export const signIn = <T extends { access?: string }>(
+  request: () => Promise<T>
+): Promise<T> =>
+  withSessionLock(async () => {
+    const data = await request()
+    if (data.access) {
+      access = received(data.access)
+      sessionId = crypto.randomUUID()
+      localStorage.setItem(SESSION, sessionId)
+      localStorage.removeItem(REVOCATION_PENDING)
+    }
+    return data
+  })
+
+const revoke = (): Promise<void> =>
+  withSessionLock(async () => {
+    // Someone signed in while this waited: the cookie is their session now.
+    if (localStorage.getItem(SESSION)) return
+    await axios.post(`${AUTH_URL}/logout/`, null, {
+      ...COOKIE_REQUEST,
+      // 401: the backend already refuses this session.
+      validateStatus: (status) => status === 200 || status === 401,
+    })
+    localStorage.removeItem(REVOCATION_PENDING)
+  })
+
+/**
+ * Ends the session here at once, then revokes it. No script can delete the
+ * cookie, so a revocation that does not get through stays pending for
+ * `finishSignOut`.
+ */
+export const signOut = async (): Promise<void> => {
+  if (!hasSession()) return endSession()
+  localStorage.setItem(REVOCATION_PENDING, 'true')
+  endSession()
+  await revoke()
+}
+
+/** Completes a sign-out the backend never heard about. */
+export const finishSignOut = async (): Promise<void> => {
+  if (localStorage.getItem(REVOCATION_PENDING)) await revoke()
 }
 
 export const whenSessionExpires = (listener: () => void): void => {
   sessionExpiredListener = listener
 }
 
-const expiresAt = (token: string): number => {
-  try {
-    const payload = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')
-    return JSON.parse(atob(payload)).exp * 1000
-  } catch {
-    return 0
+/** Calls back when another tab signs out or signs in as someone else. */
+export const whenSessionChangesElsewhere = (
+  listener: () => void
+): (() => void) => {
+  const onStorage = ({ key }: StorageEvent) => {
+    const sessionTouched = key === SESSION || key === null
+    if (sessionTouched && sessionId !== null && !hasSession()) listener()
   }
-}
-
-const isFresh = (token: string): boolean =>
-  expiresAt(token) - Date.now() > EXPIRY_MARGIN_MS
-
-const renew = async (refused: string | null): Promise<string> => {
-  // Another tab, or another caller here, may have renewed while this one waited.
-  const current = localStorage.getItem(ACCESS_TOKEN)
-  if (current && current !== refused && isFresh(current)) return current
-
-  const refresh = storedRefreshToken()
-  if (!refresh) throw new SessionExpiredError('There is no session to renew.')
-  try {
-    const { data } = await axios.post(REFRESH_URL, { refresh })
-    saveTokens(data)
-    return data.access
-  } catch (error) {
-    if (isAxiosError(error) && error.response?.status === 401) {
-      sessionExpiredListener?.()
-      throw new SessionExpiredError('Your session has expired.')
-    }
-    throw error
-  }
+  window.addEventListener('storage', onStorage)
+  return () => window.removeEventListener('storage', onStorage)
 }
 
 /**
- * A new access token, replacing `refused` (the one that expired or was turned
- * away). Every tab renews under one lock: a refresh token works once, so two
- * renewals racing with the same one would sign the slower tab out.
+ * A new access token for session `id`, replacing `refused` (the one that went
+ * stale or was turned away). Callers that ask together share one renewal.
  */
-export const refreshSession = (refused: string | null): Promise<string> =>
-  navigator.locks.request(RENEWAL_LOCK, () => renew(refused))
+export const renewToken = (
+  refused: string | null,
+  id: string
+): Promise<string> =>
+  withSessionLock(async () => {
+    requireSession(id)
+    if (access && access.value !== refused && Date.now() < access.freshUntil)
+      return access.value
+    try {
+      const { data } = await axios.post(
+        `${AUTH_URL}/token/refresh/`,
+        null,
+        COOKIE_REQUEST
+      )
+      requireSession(id)
+      access = received(data.access)
+      return access.value
+    } catch (error) {
+      if (!isAxiosError(error) || error.response?.status !== 401) throw error
+      requireSession(id)
+      endSession()
+      sessionExpiredListener?.()
+      throw new SessionExpiredError('Your session has expired.')
+    }
+  })
 
-/** An access token good for at least another minute, or null when signed out. */
-export const accessToken = async (): Promise<string | null> => {
-  const token = localStorage.getItem(ACCESS_TOKEN)
-  if (!token) return null
-  return isFresh(token) ? token : refreshSession(token)
+/** This tab's session and a fresh token for it, or null when signed out. */
+export const sessionToken = async (): Promise<SessionToken | null> => {
+  if (sessionId === null) return null
+  const id = sessionId
+  requireSession(id)
+  const token =
+    access && Date.now() < access.freshUntil
+      ? access.value
+      : await renewToken(access?.value ?? null, id)
+  return { sessionId: id, token }
 }
+
+export const accessToken = async (): Promise<string | null> =>
+  (await sessionToken())?.token ?? null
 
 /** Socket.IO's `auth` option: a fresh token on every connection attempt. */
 export const socketAuth = (callback: (data: object) => void): void => {

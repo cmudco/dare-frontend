@@ -4,9 +4,9 @@ import { METHOD } from '../constants/requests'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { config } from '@/config/environment'
 import {
-  accessToken,
-  refreshSession,
+  renewToken,
   SessionExpiredError,
+  sessionToken,
 } from '@/utils/authTokens'
 
 const BASE_URL = config.apiUrl
@@ -18,6 +18,8 @@ interface BaseRequestParams {
   headers?: Record<string, string>
   params?: Record<string, unknown>
   includeAuthToken?: boolean
+  /** Lets the backend set the session cookie; only sign-in requests need it. */
+  withCredentials?: boolean
   responseType?: 'json' | 'blob'
 }
 
@@ -29,17 +31,20 @@ interface BlobResponse {
 const isUnauthorized = (error: unknown): boolean =>
   error instanceof AxiosError && error.response?.status === 401
 
-// A token can be refused before it expires (clock skew, a revoked session), so
-// a 401 earns one renewal and retry; a second 401 means the session is over.
+// A token can be refused before it expires, so a 401 earns one renewal and retry;
+// a second 401 means the session is over. The renewal is for the session that
+// sent the request: if that one ended meanwhile it throws, so a write is never
+// replayed under another account.
 const sendSignedIn = async (
   send: (token: string | null) => Promise<AxiosResponse>
 ): Promise<AxiosResponse> => {
-  const token = await accessToken()
+  const session = await sessionToken()
+  if (!session) return send(null)
   try {
-    return await send(token)
+    return await send(session.token)
   } catch (error) {
     if (!isUnauthorized(error)) throw error
-    return send(await refreshSession(token))
+    return send(await renewToken(session.token, session.sessionId))
   }
 }
 
@@ -58,6 +63,7 @@ export async function baseRequest<T>({
   headers = {},
   params,
   includeAuthToken = true,
+  withCredentials = false,
   responseType = 'json',
 }: BaseRequestParams): Promise<T | BlobResponse> {
   const axiosOptions: AxiosRequestConfig = {
@@ -66,6 +72,7 @@ export async function baseRequest<T>({
     headers,
     params,
     data,
+    withCredentials,
     responseType: responseType === 'blob' ? 'blob' : 'json',
   }
 

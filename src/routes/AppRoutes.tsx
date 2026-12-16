@@ -4,7 +4,6 @@ import type { RootState } from '@/redux/store'
 import { FeedbackWidget } from '@/components/Feedback'
 import Dashboard from '../pages/Dashboard'
 import Files from '../pages/Files'
-import VerifyCodeScreen from '../pages/VerifyCode'
 import LoginScreen from '../pages/Login'
 import SsoCallbackScreen from '../pages/SsoCallback'
 import ForgotScreen from '../pages/ForgotPassword'
@@ -89,7 +88,6 @@ const AppRoutes = () => {
             path='/forgot-password-success'
             element={<ForgotPasswordSuccess />}
           />
-          <Route path='/verify-code' element={<VerifyCodeScreen />} />
           <Route
             path='/password-reset/confirm/:uid/:token'
             element={<ResetPasswordScreen />}

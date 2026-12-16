@@ -22,7 +22,7 @@ import {
   assistantSendRejected,
   assistantSendRequested,
 } from '@/redux/assistantSlice'
-import { logout } from '@/redux/userSlice'
+import { userLogout } from '@/redux/asyncThunks/user'
 
 interface SendAck {
   ok?: boolean
@@ -92,7 +92,7 @@ export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
       return
     }
 
-    if (logout.match(action)) disconnect()
+    if (userLogout.pending.match(action)) disconnect()
     return next(action)
   }
 }

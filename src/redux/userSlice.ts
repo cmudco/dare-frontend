@@ -2,15 +2,12 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/user'
 import { User, UserState, ConversationSettings } from './types/user'
 import { AuthResponse } from './types/auth'
-import { clearTokens, saveTokens } from '@/utils/authTokens'
 import {
   forgotPassword,
   userLogin,
   ssoLogin,
   userRegister,
   resetPassword,
-  setup2FA,
-  verifyCode,
   getUserData,
   userLogout,
   verifyEmailRegistration,
@@ -28,15 +25,11 @@ const signedIn = (state: UserState, action: PayloadAction<AuthResponse>) => {
   state.user = action.payload.user
   state.isAuthenticated = true
   state.error = null
-  state.token = action.payload.access
-  saveTokens(action.payload)
 }
 
 const signedOut = (state: UserState) => {
   state.user = null
   state.isAuthenticated = false
-  state.token = ''
-  state.temp_token = ''
   state.loading = false
   state.error = null
 }
@@ -47,10 +40,6 @@ const userSlice = createSlice({
   reducers: {
     updateUser(state, action: PayloadAction<User>) {
       state.user = action.payload
-    },
-    logout(state) {
-      state.user = null
-      state.isAuthenticated = false
     },
     resetError(state) {
       state.error = null
@@ -117,7 +106,6 @@ const userSlice = createSlice({
         state.loading = false
         state.userLoading = false
         state.error = action.payload as string
-        clearTokens()
       })
       .addCase(getUserStats.pending, (state) => {
         state.loading = true
@@ -131,13 +119,7 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(userLogout.pending, (state) => {
-        state.loading = true
-        state.error = null
-      })
-      // The tokens are cleared either way, so a failed revoke still signs out.
-      .addCase(userLogout.fulfilled, signedOut)
-      .addCase(userLogout.rejected, signedOut)
+      .addCase(userLogout.pending, signedOut)
 
       .addCase(userRegister.pending, (state) => {
         state.loading = true
@@ -165,20 +147,6 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(verifyCode.pending, (state) => {
-        state.loading = true
-        state.error = null
-      })
-      .addCase(verifyCode.fulfilled, (state, action) => {
-        state.loading = false
-        state.token = action.payload.token
-        localStorage.setItem('token', state.token)
-        state.error = null
-      })
-      .addCase(verifyCode.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
-      })
       .addCase(resetPassword.pending, (state) => {
         state.loading = true
         state.error = null
@@ -191,18 +159,6 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(setup2FA.pending, (state) => {
-        state.loading = true
-        state.error = null
-      })
-      .addCase(setup2FA.fulfilled, (state) => {
-        state.loading = false
-      })
-      .addCase(setup2FA.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
-      })
-
       .addCase(changePassword.pending, (state) => {
         state.loading = true
         state.error = null
@@ -295,7 +251,7 @@ const userSlice = createSlice({
   },
 })
 
-export const { updateUser, logout, resetError, updateConversationSettings } =
+export const { updateUser, resetError, updateConversationSettings } =
   userSlice.actions
 
 export default userSlice.reducer
