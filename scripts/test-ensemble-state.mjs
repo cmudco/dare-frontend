@@ -26,19 +26,21 @@ const bundle = await build({
     {
       name: 'block-http',
       setup(builder) {
-        builder.onResolve({ filter: /^@\/utils\/requests$/ }, () => ({
+        builder.onResolve({ filter: /^(@\/utils\/requests|axios)$/ }, () => ({
           path: 'requests',
           namespace: 'test',
         }))
         builder.onLoad({ filter: /.*/, namespace: 'test' }, () => ({
           contents:
-            'export async function baseRequest() { throw new Error("HTTP unavailable") }',
+            'export async function baseRequest() { throw new Error("HTTP unavailable") }; export const isAxiosError = () => false; export default baseRequest',
           loader: 'js',
         }))
       },
     },
   ],
 })
+// The session module reads its id as it loads.
+globalThis.localStorage = { getItem: () => null }
 const {
   reducer,
   fetchEnsembleBriefs,

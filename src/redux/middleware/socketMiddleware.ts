@@ -23,6 +23,7 @@ interface SocketActionWithPayload {
 }
 import { io, Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
+import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
 import { SenderType } from '@/utils/constants/conversation'
@@ -133,9 +134,8 @@ export type StopFailure = string | null
 // ACTION CREATORS
 // ════════════════════════════════════════════════════════════════════════════
 
-export const socketConnect = (jwtToken: string) => ({
+export const socketConnect = () => ({
   type: SOCKET_CONNECT as typeof SOCKET_CONNECT,
-  payload: { jwtToken },
 })
 
 export const socketDisconnect = () => ({
@@ -255,8 +255,6 @@ export function createSocketMiddleware(): Middleware {
       // ─────────────────────────────────────────────────────────────────────
 
       case SOCKET_CONNECT: {
-        const { jwtToken } = typedAction.payload as { jwtToken: string }
-
         // Already connected or connecting - don't create another socket
         if (socket) {
           debugLog('🔌 Socket already exists, skipping connection')
@@ -270,7 +268,7 @@ export function createSocketMiddleware(): Middleware {
         // Create socket connecting to /chat namespace
         socket = io(socketUrl, {
           path: '/socket.io/',
-          auth: { token: jwtToken },
+          auth: socketAuth,
           transports: ['websocket', 'polling'],
           multiplex: false,
           reconnection: true,

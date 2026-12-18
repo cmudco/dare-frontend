@@ -8,7 +8,7 @@
  * const { connect, subscribe, sendMessage, isConnected } = useSocket()
  *
  * useEffect(() => {
- *   connect(jwtToken)
+ *   connect()
  *   return () => disconnect()
  * }, [])
  *
@@ -52,12 +52,9 @@ export function useSocket() {
   )
 
   // Actions
-  const connect = useCallback(
-    (jwtToken: string) => {
-      dispatch(socketConnect(jwtToken))
-    },
-    [dispatch]
-  )
+  const connect = useCallback(() => {
+    dispatch(socketConnect())
+  }, [dispatch])
 
   const disconnect = useCallback(() => {
     dispatch(socketDisconnect())

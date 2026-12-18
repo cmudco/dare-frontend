@@ -15,8 +15,6 @@ export const initialState: UserState = {
   isAuthenticated: false,
   loading: true,
   error: null,
-  temp_token: '',
-  token: '',
   userLoading: true,
   successMessage: null,
   stats: null,
