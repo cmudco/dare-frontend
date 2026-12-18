@@ -58,7 +58,13 @@ import {
   tokenTotals,
   usageRounds,
 } from '@/utils/usageDetails'
-import { EMPTY_BRIEFS, isEnsembleActive } from '@/utils/ensemble'
+import {
+  EMPTY_BRIEFS,
+  emptyLastSeat,
+  isEnsembleActive,
+  seatModel,
+  unseatModel,
+} from '@/utils/ensemble'
 import type {
   ToolCallPendingEvent,
   ToolCallArgsProgressEvent,
@@ -271,19 +277,17 @@ const conversationSlice = createSlice({
       }
     },
     toggleEnsembleResponder(state, action: PayloadAction<string>) {
-      const { responderIds, briefs } = state.ensemble
-      const index = responderIds.indexOf(action.payload)
-      // Angles are positional: a seat's angle leaves with the seat, and a
-      // preset's spare angles wait for the next seat to be filled.
-      if (index === -1) {
-        responderIds.push(action.payload)
-        // A bench seated without a single model selected still needs someone
-        // to fuse the answers.
-        state.ensemble.chairmanId ??= action.payload
+      if (state.ensemble.responderIds.includes(action.payload)) {
+        unseatModel(state.ensemble, action.payload)
       } else {
-        responderIds.splice(index, 1)
-        if (index < briefs.angles.length) briefs.angles.splice(index, 1)
+        seatModel(state.ensemble, action.payload)
       }
+    },
+    addEnsembleSeat(state, action: PayloadAction<string>) {
+      seatModel(state.ensemble, action.payload)
+    },
+    removeEnsembleSeat(state, action: PayloadAction<string>) {
+      emptyLastSeat(state.ensemble, action.payload)
     },
     setEnsembleChairman(state, action: PayloadAction<string | null>) {
       state.ensemble.chairmanId = action.payload
@@ -1571,6 +1575,8 @@ const conversationSlice = createSlice({
 export const {
   setEnsembleDepth,
   toggleEnsembleResponder,
+  addEnsembleSeat,
+  removeEnsembleSeat,
   setEnsembleChairman,
   setEnsembleBrief,
   setEnsembleAngle,

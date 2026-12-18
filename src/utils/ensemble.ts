@@ -6,12 +6,69 @@ import type {
 } from '@/redux/types/conversation'
 
 export const ENSEMBLE_MIN_RESPONDERS = 2
+// The backend refuses a bigger line-up: every reviewer reads every draft, so
+// a council's cost grows with the square of its seats.
+export const ENSEMBLE_MAX_RESPONDERS = 8
+
+export const isBenchFull = (responderIds: string[]): boolean =>
+  responderIds.length >= ENSEMBLE_MAX_RESPONDERS
 
 export const EMPTY_BRIEFS: EnsembleBriefs = {
   responder: null,
   evaluator: null,
   chairman: null,
   angles: [],
+}
+
+/**
+ * Each seat's name: a model that fills more than one seat is numbered
+ * ("GPT · 1", "GPT · 2"). Matches the step labels the backend gives seats.
+ */
+export const seatLabels = (names: string[]): string[] => {
+  const seen = new Map<string, number>()
+  return names.map((name) => {
+    if (names.indexOf(name) === names.lastIndexOf(name)) return name
+    const n = (seen.get(name) ?? 0) + 1
+    seen.set(name, n)
+    return `${name} · ${n}`
+  })
+}
+
+/** Seats a model once more, at the end of the bench. */
+export const seatModel = (ensemble: EnsembleConfig, modelId: string): void => {
+  if (isBenchFull(ensemble.responderIds)) return
+  ensemble.responderIds.push(modelId)
+  // A bench seated without a single model selected still needs someone to
+  // fuse the answers.
+  ensemble.chairmanId ??= modelId
+}
+
+// Angles are positional: a seat's angle leaves with the seat, and a preset's
+// spare angles wait for the next seat to be filled.
+const emptySeat = (ensemble: EnsembleConfig, index: number): void => {
+  ensemble.responderIds.splice(index, 1)
+  if (index < ensemble.briefs.angles.length) {
+    ensemble.briefs.angles.splice(index, 1)
+  }
+}
+
+/** Empties the last seat a model fills, if it fills any. */
+export const emptyLastSeat = (
+  ensemble: EnsembleConfig,
+  modelId: string
+): void => {
+  const index = ensemble.responderIds.lastIndexOf(modelId)
+  if (index !== -1) emptySeat(ensemble, index)
+}
+
+/** Empties every seat a model fills, as unticking it in the picker does. */
+export const unseatModel = (
+  ensemble: EnsembleConfig,
+  modelId: string
+): void => {
+  for (let i = ensemble.responderIds.length - 1; i >= 0; i--) {
+    if (ensemble.responderIds[i] === modelId) emptySeat(ensemble, i)
+  }
 }
 
 /** True when any role brief or seat angle differs from the defaults. */
