@@ -5,6 +5,7 @@ import { MyFile } from '@/redux/types/files'
 import {
   DocumentProcessingMode,
   DocumentReprocessingAction,
+  FileStatus,
 } from '@/utils/constants/file'
 import { Button } from '@/components/ui/button'
 import {
@@ -17,6 +18,7 @@ import {
 } from '@/components/ui/dialog'
 import DocumentProcessingSelect from './DocumentProcessingSelect'
 import VisionModelSelect from './VisionModelSelect'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { Label } from '@/components/ui/label'
 
 interface Props {
@@ -24,8 +26,25 @@ interface Props {
   onClose: () => void
 }
 
+const runCopy = (file: MyFile) =>
+  // A document dropped into a chat has no index yet: this run creates it.
+  file.status === FileStatus.STORED
+    ? {
+        title: 'Index for search',
+        description: `Index ${file.name} so chats can search it, not only read it in full.`,
+        cost: 'Indexing generates embeddings.',
+        action: 'Index document',
+      }
+    : {
+        title: 'Reprocess document',
+        description: `Use the stored original of ${file.name}. Its existing search index stays available until a replacement is ready.`,
+        cost: 'Reprocessing generates embeddings again.',
+        action: 'Reprocess document',
+      }
+
 export default function FileReprocessingDialog({ file, onClose }: Props) {
   const dispatch = useAppDispatch()
+  const enableOcr = useFeatureFlag('enableOcr', true)
   const [mode, setMode] = useState(
     file.processingMode ?? DocumentProcessingMode.Advanced
   )
@@ -44,14 +63,16 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
     (state) => state.files.reprocessingRequests[file.id]
   )
   const busy = request?.pending ?? false
+  const copy = runCopy(file)
   const error = request?.error
   const submit = async (action: DocumentReprocessingAction) => {
     const result = await dispatch(
       reprocessFile({
         fileId: file.id,
         action,
-        ...(action === DocumentReprocessingAction.RetryImages ||
-        mode === DocumentProcessingMode.Advanced
+        ...(enableOcr &&
+        (action === DocumentReprocessingAction.RetryImages ||
+          mode === DocumentProcessingMode.Advanced)
           ? { modelIdentifier: selectedIdentifier }
           : {}),
         ...(action === DocumentReprocessingAction.Reparse
@@ -70,11 +91,8 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
     >
       <DialogContent className='max-h-[90vh] overflow-y-auto'>
         <DialogHeader>
-          <DialogTitle>Reprocess document</DialogTitle>
-          <DialogDescription>
-            Use the stored original of {file.name}. Its existing search index
-            stays available until a replacement is ready.
-          </DialogDescription>
+          <DialogTitle>{copy.title}</DialogTitle>
+          <DialogDescription>{copy.description}</DialogDescription>
         </DialogHeader>
         <DocumentProcessingSelect
           legend='Processing mode'
@@ -82,52 +100,52 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
           onChange={setMode}
           disabled={busy}
         />
-        {(mode === DocumentProcessingMode.Advanced ||
-          !!file.failedImageCount) && (
-          <div className='space-y-2'>
-            <Label htmlFor='reprocess-vision-model'>
-              Vision model for this run
-            </Label>
-            <VisionModelSelect
-              id='reprocess-vision-model'
-              models={visionModels?.models ?? []}
-              value={selectedIdentifier}
-              onChange={setModelIdentifier}
-              disabled={busy || !visionModels || !!visionModelsError}
-            />
-            <p className='text-xs text-muted-foreground'>
-              Used for scanned pages and figure descriptions during Advanced
-              reprocessing, or for failed image descriptions when retrying.
-              Applies only to this run; your upload default stays unchanged.
-            </p>
-            {visionModelsError ? (
-              <div role='alert' className='text-sm text-destructive'>
-                {visionModelsError}
-                <Button
-                  variant='link'
-                  disabled={busy}
-                  onClick={() => dispatch(fetchVisionModels())}
-                >
-                  Reload models
-                </Button>
-              </div>
-            ) : !visionModels ? (
-              <p role='status' className='text-sm text-muted-foreground'>
-                Loading vision models…
+        {enableOcr &&
+          (mode === DocumentProcessingMode.Advanced ||
+            !!file.failedImageCount) && (
+            <div className='space-y-2'>
+              <Label htmlFor='reprocess-vision-model'>
+                Vision model for this run
+              </Label>
+              <VisionModelSelect
+                id='reprocess-vision-model'
+                models={visionModels?.models ?? []}
+                value={selectedIdentifier}
+                onChange={setModelIdentifier}
+                disabled={busy || !visionModels || !!visionModelsError}
+              />
+              <p className='text-xs text-muted-foreground'>
+                Used for scanned pages and figure descriptions during Advanced
+                reprocessing, or for failed image descriptions when retrying.
+                Applies only to this run; your upload default stays unchanged.
               </p>
-            ) : visionModels.models.length === 0 ? (
-              <p role='status' className='text-sm text-muted-foreground'>
-                No vision models are available in your active wallet.
-              </p>
-            ) : null}
-          </div>
-        )}
+              {visionModelsError ? (
+                <div role='alert' className='text-sm text-destructive'>
+                  {visionModelsError}
+                  <Button
+                    variant='link'
+                    disabled={busy}
+                    onClick={() => dispatch(fetchVisionModels())}
+                  >
+                    Reload models
+                  </Button>
+                </div>
+              ) : !visionModels ? (
+                <p role='status' className='text-sm text-muted-foreground'>
+                  Loading vision models…
+                </p>
+              ) : visionModels.models.length === 0 ? (
+                <p role='status' className='text-sm text-muted-foreground'>
+                  No vision models are available in your active wallet.
+                </p>
+              ) : null}
+            </div>
+          )}
         <p className='text-sm text-muted-foreground'>
-          Reprocessing generates embeddings again. Advanced may also use paid
-          vision calls through your selected wallet. Scanned-page approval
-          limits still apply.
+          {copy.cost} Advanced may also use paid vision calls through your
+          selected wallet. Scanned-page approval limits still apply.
         </p>
-        {!!file.failedImageCount && (
+        {enableOcr && !!file.failedImageCount && (
           <div className='space-y-2 rounded-md border p-3'>
             <p className='text-sm'>
               {file.failedImageCount} image descriptions failed. Retry those
@@ -155,12 +173,13 @@ export default function FileReprocessingDialog({ file, onClose }: Props) {
           <Button
             disabled={
               busy ||
-              (mode === DocumentProcessingMode.Advanced &&
+              (enableOcr &&
+                mode === DocumentProcessingMode.Advanced &&
                 (!hasModel || !!visionModelsError))
             }
             onClick={() => submit(DocumentReprocessingAction.Reparse)}
           >
-            {busy ? 'Starting…' : 'Reprocess document'}
+            {busy ? 'Starting…' : copy.action}
           </Button>
         </DialogFooter>
       </DialogContent>

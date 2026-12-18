@@ -15,6 +15,7 @@ import {
   uploadNewFile,
 } from '../../redux/asyncThunks/file'
 import VisionModelSelect from './VisionModelSelect'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import DocumentProcessingSelect from './DocumentProcessingSelect'
 import { toast } from '@/utils/toast'
 import { addTag, getTags } from '../../redux/asyncThunks/tag'
@@ -42,6 +43,8 @@ import {
 import { Badge } from '../ui/badge'
 import { getTagColor, isAllowedFileType } from '@/utils/files'
 import {
+  ALLOWED_FILE_EXTENSIONS,
+  ALLOWED_TYPES_LABEL,
   MAX_FILE_SIZE,
   MAX_FILE_SIZE_MB,
   DocumentProcessingMode,
@@ -59,6 +62,7 @@ const FileUploadModal: React.FC = () => {
   const [newTag, setNewTag] = useState<string>('')
   const [isChunkPopoverOpen, setIsChunkPopoverOpen] = useState(false)
   const dispatch = useDispatch<AppDispatch>()
+  const enableOcr = useFeatureFlag('enableOcr', true)
 
   const {
     selectedTags,
@@ -135,7 +139,7 @@ const FileUploadModal: React.FC = () => {
         }
         if (!isAllowedFileType(file)) {
           errors.push(
-            `File "${file.name}" type not allowed and has been discarded. Allowed types are: docx, doc, pdf, txt, md, json, csv, xls, xlsx, images, videos, audio (mp3, wav, m4a, flac, aac, wma, opus)`
+            `“${file.name}” is not a supported type and was left out. Supported types: ${ALLOWED_TYPES_LABEL}.`
           )
           continue
         }
@@ -368,7 +372,7 @@ const FileUploadModal: React.FC = () => {
               id='fileInput'
               type='file'
               multiple
-              accept='.pdf,.doc,.docx,.txt,.md,.json,.csv,.xls,.xlsx,.ipynb,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,.mp4,.webm,.mov,.avi,.mpeg,.ogg,.mp3,.wav,.m4a,.flac,.aac,.wma,.opus'
+              accept={ALLOWED_FILE_EXTENSIONS.join(',')}
               onChange={handleFileChange}
               className='hidden'
             />
@@ -401,7 +405,7 @@ const FileUploadModal: React.FC = () => {
               </ul>
             </div>
           )}
-          {processingMode === DocumentProcessingMode.Advanced && (
+          {enableOcr && processingMode === DocumentProcessingMode.Advanced && (
             <div className='space-y-1.5'>
               <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
                 <Label htmlFor='upload-vision-model'>Vision model</Label>

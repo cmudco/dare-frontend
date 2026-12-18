@@ -58,6 +58,7 @@ Open `http://localhost:5173` and sign in. The page hot-reloads when you save a f
 | `npm run lint`                         | ESLint over the repo, failing on any warning                                          |
 | `npm run docs:sync`                    | Copy these docs and `../dare-backend/docs` into `docs-site/content/docs`              |
 | `node scripts/test-ensemble-state.mjs` | The ensemble reducer test (`node:test`)                                               |
+| `node scripts/test-auth-session.mjs`   | Session tests: renewal, retry, sign-out and account switches (`node:test`)            |
 
 Do not run `npm run format`: it rewrites every file in the repo. Format the files you changed with
 `npx prettier --write <files>`.

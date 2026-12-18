@@ -11,6 +11,7 @@ import {
   startAssistantThread,
 } from '@/redux/asyncThunks/assistant'
 import { assistantSocketConnect } from '@/redux/middleware/assistantSocketMiddleware'
+import { hasSession } from '@/utils/authTokens'
 import {
   toggleFeedback,
   closeFeedback,
@@ -98,13 +99,12 @@ export function FeedbackWidget() {
       assistant.threadStatus === 'failed'
     )
       dispatch(fetchAssistantThread())
-    const token = localStorage.getItem('token')
     if (
-      token &&
+      hasSession() &&
       (assistant.connection === 'disconnected' ||
         assistant.connection === 'failed')
     )
-      dispatch(assistantSocketConnect({ jwtToken: token }))
+      dispatch(assistantSocketConnect())
   }
 
   // Runs on open only, however the panel was opened (the FAB or the sidebar's
@@ -143,7 +143,7 @@ export function FeedbackWidget() {
     <div
       ref={feedbackRef}
       data-feedback-widget
-      className='fixed right-4 bottom-4 z-50'
+      className='fixed right-4 bottom-4 z-50 print:hidden'
     >
       {/* Feedback Panel */}
       <FeedbackPanel

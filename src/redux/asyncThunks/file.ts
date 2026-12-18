@@ -12,7 +12,6 @@ import {
   updateFolderAPI,
   moveFilesToFolderAPI,
   removeFileFromFolderAPI,
-  uploadFolderAPI,
   updateFileTagsAPI,
   getSharedFilesAPI,
   importSharedFileAPI,
@@ -32,11 +31,16 @@ import {
   BulkTagRequest,
   DeletedFile,
   MyFile,
+  MyFolder,
   FileReprocessingRequest,
+  FolderUploadFailure,
 } from '../types/files'
-import { DocumentProcessingMode } from '@/utils/constants/file'
-
-const BATCH_SIZE = 5
+import {
+  DocumentProcessingMode,
+  FOLDER_UPLOAD_BATCH_FILES,
+  UPLOAD_BATCH_FILES,
+} from '@/utils/constants/file'
+import { toUploadBatches } from '@/utils/uploadBatches'
 
 export const startFileOcrRun = createAsyncThunk(
   'files/startFileOcrRun',
@@ -161,13 +165,8 @@ export const uploadNewFile = createAsyncThunk(
     thunkAPI
   ) => {
     try {
-      const batches: File[][] = []
-      for (let i = 0; i < files.length; i += BATCH_SIZE) {
-        batches.push(files.slice(i, i + BATCH_SIZE))
-      }
-
       const responses: MyFile[] = []
-      for (const batch of batches) {
+      for (const batch of toUploadBatches(files, UPLOAD_BATCH_FILES)) {
         const formData = new FormData()
         formData.append('processing_mode', processingMode)
         batch.forEach((file) => {
@@ -300,32 +299,53 @@ export const removeFileFromFolder = createAsyncThunk(
   }
 )
 
-export const uploadFolder = createAsyncThunk(
-  'files/uploadFolder',
-  async (
-    { files, folderName }: { files: File[]; folderName: string },
-    thunkAPI
-  ) => {
-    try {
-      const formData = new FormData()
+const folderBatchForm = (batch: File[], folderId: number): FormData => {
+  const formData = new FormData()
+  formData.append('folder_id', String(folderId))
+  batch.forEach((file) => {
+    formData.append('files', file)
+    formData.append('names', file.name)
+  })
+  return formData
+}
 
-      files.forEach((file) => {
-        formData.append('files', file)
-        const relativePath = file.webkitRelativePath || file.name
-        const fileName = relativePath.split('/').pop() || file.name
-        formData.append('names', fileName)
-      })
+/** Creates the folder, then saves each size-capped batch into it. When a
+ *  batch fails, the files saved before it stay; an empty folder is removed. */
+export const uploadFolder = createAsyncThunk<
+  MyFolder,
+  { files: File[]; folderName: string },
+  { rejectValue: FolderUploadFailure }
+>('files/uploadFolder', async ({ files, folderName }, thunkAPI) => {
+  const fail = (error: unknown, uploaded: number) =>
+    thunkAPI.rejectWithValue({
+      reason: (error as Error).message,
+      folderName,
+      uploaded,
+      total: files.length,
+    })
 
-      formData.append('name', folderName)
-
-      const folder = await uploadFolderAPI(formData)
-
-      return folder
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
+  let folder: MyFolder
+  try {
+    folder = await createFolderAPI(folderName)
+  } catch (error) {
+    return fail(error, 0)
   }
-)
+
+  const uploaded: MyFile[] = []
+  try {
+    for (const batch of toUploadBatches(files, FOLDER_UPLOAD_BATCH_FILES)) {
+      uploaded.push(...(await uploadFileAPI(folderBatchForm(batch, folder.id))))
+    }
+  } catch (error) {
+    // An empty folder would block its name. If removing it fails too, the
+    // dialog's folder refresh shows it.
+    if (uploaded.length === 0) {
+      await deleteFolderAPI(folder.id).catch(() => undefined)
+    }
+    return fail(error, uploaded.length)
+  }
+  return { ...folder, files: uploaded, fileCount: uploaded.length }
+})
 
 export const getSharedFiles = createAsyncThunk(
   'files/getSharedFiles',

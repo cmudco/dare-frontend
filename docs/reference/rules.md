@@ -189,6 +189,7 @@ A feature is ready only when:
 - every field has one type, owner, default, transformation, and consumer;
 - send, regenerate, REST history, and socket events agree on one state shape;
 - no dead state, duplicate transform, unused flag, or compatibility branch was introduced;
+- a bug fix removes its root cause: when a small refactor makes the bad state impossible, it replaces the guard, catch, retry, or special case;
 - loading, empty, error, retry, and accessibility behavior are complete;
 - lint, formatting, type checks, relevant tests, and production build pass;
 - the diff contains no unrelated user work;
@@ -247,7 +248,7 @@ Leave touched code cleaner than you found it, but keep cleanup evidence-driven a
 
 **Tests**
 
-- No test runner is installed. The one automated test, `scripts/test-ensemble-state.mjs`, runs the
-  ensemble reducer under `node:test` with esbuild.
+- No test runner is installed. `scripts/test-ensemble-state.mjs` and `scripts/test-auth-session.mjs`
+  run the ensemble reducer and the session module under `node:test` with esbuild.
 - When you add tests, unit-test pure utilities and reducers, test components with React Testing
   Library, and mock API calls and Socket.IO at the module boundary.

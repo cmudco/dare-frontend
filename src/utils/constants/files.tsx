@@ -115,6 +115,15 @@ export const getStatusDisplay = (
         </TooltipProvider>
       )
     }
+    case FileStatus.STORED:
+      return (
+        <Badge
+          variant='secondary'
+          title='Read in full by chats. Index it to search across it.'
+        >
+          <FileTextIcon className='mr-1 h-4 w-4' /> Not indexed
+        </Badge>
+      )
     default:
       return <Badge variant='outline'>Unknown</Badge>
   }

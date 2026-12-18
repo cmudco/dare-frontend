@@ -9,6 +9,7 @@ import {
   deleteMultipleConversations,
 } from './asyncThunks/conversation'
 import {
+  cloneProject,
   createProject,
   deleteProject,
   fetchProjectChats,
@@ -86,6 +87,9 @@ const projectSlice = createSlice({
         state.error = action.payload ?? 'Could not load projects.'
       })
       .addCase(createProject.fulfilled, (state, action) => {
+        upsert(state, action.payload)
+      })
+      .addCase(cloneProject.fulfilled, (state, action) => {
         upsert(state, action.payload)
       })
       .addCase(updateProject.fulfilled, (state, action) => {

@@ -19,6 +19,7 @@ import { AppDispatch } from '../store'
 import { publishWorkflow, getWorkflows } from './workflow'
 import { publishPrompt, unpublishPrompt } from './promptsLibrary'
 import { getPrompts } from './prompt'
+import { updateProject } from './project'
 import { toast } from '@/utils/toast'
 
 export const shareItem = createAsyncThunk(
@@ -114,6 +115,13 @@ export const toggleEntityVisibility = createAsyncThunk<
           await dispatch(publishPrompt({ id: entity.id as number })).unwrap()
         }
         dispatch(getPrompts())
+      } else if (entity.type === ShareableEntityType.Project) {
+        await dispatch(
+          updateProject({
+            projectId: entity.id as number,
+            update: { isPublished: !entity.isPublished },
+          })
+        ).unwrap()
       } else if (entity.type === ShareableEntityType.Conversation) {
         toast.info('Conversation visibility toggle not yet implemented')
       }

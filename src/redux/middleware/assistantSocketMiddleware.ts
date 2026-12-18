@@ -9,6 +9,7 @@
 import { createAction, type Middleware } from '@reduxjs/toolkit'
 import { io, type Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
+import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { AssistantEventSchema } from '@/schemas/assistantSocket'
 import {
@@ -21,7 +22,7 @@ import {
   assistantSendRejected,
   assistantSendRequested,
 } from '@/redux/assistantSlice'
-import { logout } from '@/redux/userSlice'
+import { userLogout } from '@/redux/asyncThunks/user'
 
 interface SendAck {
   ok?: boolean
@@ -33,9 +34,7 @@ export interface AssistantSendCommand {
   path: string
 }
 
-export const assistantSocketConnect = createAction<{ jwtToken: string }>(
-  'assistantSocket/connect'
-)
+export const assistantSocketConnect = createAction('assistantSocket/connect')
 export const assistantSocketSend = createAction<AssistantSendCommand>(
   'assistantSocket/send'
 )
@@ -57,9 +56,8 @@ export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
       const baseUrl = config.apiUrl.replace(/\/api\/?$/, '')
       socket = io(`${baseUrl}/assistant`, {
         path: '/socket.io/',
-        auth: { token: action.payload.jwtToken },
+        auth: socketAuth,
         transports: ['websocket', 'polling'],
-        reconnectionAttempts: SOCKET_RECONNECT_POLICY.maxAttempts,
         reconnectionDelay: SOCKET_RECONNECT_POLICY.initialDelayMs,
         reconnectionDelayMax: SOCKET_RECONNECT_POLICY.maxDelayMs,
       })
@@ -94,7 +92,7 @@ export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
       return
     }
 
-    if (logout.match(action)) disconnect()
+    if (userLogout.pending.match(action)) disconnect()
     return next(action)
   }
 }

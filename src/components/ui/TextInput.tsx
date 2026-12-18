@@ -10,6 +10,7 @@ interface TextInputProps {
   onChange: (e: React.ChangeEvent<HTMLInputElement>) => void
   onBlur: (e: React.FocusEvent<HTMLInputElement>) => void
   error?: string | undefined
+  autoComplete?: string
 }
 
 const TextInput: React.FC<TextInputProps> = ({
@@ -20,6 +21,7 @@ const TextInput: React.FC<TextInputProps> = ({
   onChange,
   onBlur,
   error,
+  autoComplete,
 }) => {
   const [showPassword, setShowPassword] = useState(false)
 
@@ -40,9 +42,11 @@ const TextInput: React.FC<TextInputProps> = ({
           id={name}
           name={name}
           type={showPassword && type === 'password' ? 'text' : type}
+          autoCapitalize={type === 'email' ? 'none' : undefined}
           value={value}
           onChange={onChange}
           onBlur={onBlur}
+          autoComplete={autoComplete}
           className={`w-full border ${error ? 'border-red-500' : 'border-border'} rounded-md bg-input px-3 py-2 text-foreground`}
         />
         {type === 'password' && (

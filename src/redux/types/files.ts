@@ -464,3 +464,11 @@ export interface FileReprocessingRequest {
   modelIdentifier?: string
   processingMode?: DocumentProcessingMode
 }
+
+/** A folder upload that stopped partway; the files saved before it stay. */
+export interface FolderUploadFailure {
+  reason: string
+  folderName: string
+  uploaded: number
+  total: number
+}

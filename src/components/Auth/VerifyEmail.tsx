@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../redux/hooks'
 import AuthCard from './AuthCard'
 import { verifyEmailRegistration } from '@/redux/asyncThunks/user'
+import { hasSession } from '@/utils/authTokens'
 
 const VerifyEmailScreen = () => {
   const [searchParams] = useSearchParams()
@@ -12,6 +13,7 @@ const VerifyEmailScreen = () => {
     (state) => state.user
   )
   const [alreadyVerified, setAlreadyVerified] = useState(false)
+  const [approvalRequired, setApprovalRequired] = useState(false)
   const verificationRequested = useRef(false)
 
   useEffect(() => {
@@ -22,7 +24,10 @@ const VerifyEmailScreen = () => {
       verificationRequested.current = true
       dispatch(verifyEmailRegistration({ key }))
         .unwrap()
-        .then((data) => setAlreadyVerified(Boolean(data?.alreadyVerified)))
+        .then((data) => {
+          setAlreadyVerified(Boolean(data?.alreadyVerified))
+          setApprovalRequired(Boolean(data?.approvalRequired))
+        })
         .catch(() => {})
     }
   }, [searchParams, dispatch])
@@ -30,7 +35,7 @@ const VerifyEmailScreen = () => {
   useEffect(() => {
     if (successMessage) {
       const callbackUrl = searchParams.get('callbackurl')
-      const hasToken = localStorage.getItem('token')
+      const hasToken = hasSession()
       const timer = setTimeout(() => {
         if (callbackUrl) {
           // Socratic Bots or external platform - always redirect to login
@@ -53,9 +58,11 @@ const VerifyEmailScreen = () => {
       title='Email Verification'
       subtitle={
         successMessage
-          ? alreadyVerified
-            ? 'Your email is already verified.'
-            : 'Your email has been verified successfully.'
+          ? approvalRequired
+            ? 'Your email is verified. Please wait for administrator approval before signing in.'
+            : alreadyVerified
+              ? 'Your email is already verified.'
+              : 'Your email has been verified successfully.'
           : 'Verifying your email...'
       }
       subtitleClassName='text-center'
@@ -86,7 +93,7 @@ const VerifyEmailScreen = () => {
         <div className='flex flex-col items-center gap-2 text-sm text-green-500'>
           <p>{successMessage}</p>
           <p className='text-center text-muted-foreground'>
-            {!searchParams.get('callbackurl') && localStorage.getItem('token')
+            {!searchParams.get('callbackurl') && hasSession()
               ? 'Redirecting to dashboard...'
               : !searchParams.get('callbackurl') && alreadyVerified
                 ? 'Redirecting to home page...'

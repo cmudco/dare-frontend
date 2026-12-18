@@ -34,6 +34,7 @@ import {
   projectSourceCount,
   projectUploadProblem,
 } from '@/components/Projects/projectSources'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useProjects } from '@/hooks/useProjects'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
@@ -64,6 +65,7 @@ import { selectProjectById, selectProjectChats } from '@/redux/projectSlice'
 import type { Conversation } from '@/redux/types/conversation'
 import type { ProjectUpdate } from '@/redux/types/project'
 import { toast } from '@/utils/toast'
+import { useProjectSharing } from '@/hooks/useProjectSharing'
 
 enum ProjectTab {
   CHATS = 'chats',
@@ -93,6 +95,7 @@ const ProjectDetail = () => {
   const projectId = Number(projectIdParam)
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
+  const enableRag = useFeatureFlag('enableRag', true)
   const { status } = useProjects()
   const project = useAppSelector((state) => selectProjectById(state, projectId))
   const projectChats = useAppSelector((state) =>
@@ -109,6 +112,7 @@ const ProjectDetail = () => {
   const [chatSort, setChatSort] = useState(ChatSort.NEWEST)
   const [uploading, setUploading] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const { share, copy } = useProjectSharing()
   const [settingsSection, setSettingsSection] =
     useState<ProjectSettingsSection>()
   const openSettings = (section?: ProjectSettingsSection) => {
@@ -260,7 +264,9 @@ const ProjectDetail = () => {
 
   const tabs = [
     { value: ProjectTab.CHATS, label: 'Chats', count: conversations.length },
-    { value: ProjectTab.SOURCES, label: 'Sources', count: sourceCount },
+    ...(enableRag
+      ? [{ value: ProjectTab.SOURCES, label: 'Sources', count: sourceCount }]
+      : []),
   ]
 
   return (
@@ -321,6 +327,14 @@ const ProjectDetail = () => {
                   </DropdownMenuItem>
                   <DropdownMenuItem onSelect={() => setWorkflowsOpen(true)}>
                     Pin workflows
+                  </DropdownMenuItem>
+                  {!project.isForked && (
+                    <DropdownMenuItem onSelect={() => share(project)}>
+                      Share
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuItem onSelect={() => copy(project.id)}>
+                    Duplicate
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem

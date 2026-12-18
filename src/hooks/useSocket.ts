@@ -8,7 +8,7 @@
  * const { connect, subscribe, sendMessage, isConnected } = useSocket()
  *
  * useEffect(() => {
- *   connect(jwtToken)
+ *   connect()
  *   return () => disconnect()
  * }, [])
  *
@@ -32,6 +32,7 @@ import {
   socketContinueArtifact,
   socketPauseArtifact,
   socketStopGeneration,
+  type StopFailure,
 } from '../redux/middleware/socketMiddleware'
 
 /**
@@ -46,17 +47,14 @@ export function useSocket() {
     (state: RootState) => state.socket.subscribedConversations
   )
   const error = useSelector((state: RootState) => state.socket.error)
-  const billingError = useSelector(
-    (state: RootState) => state.socket.billingError
+  const sendRefusal = useSelector(
+    (state: RootState) => state.socket.sendRefusal
   )
 
   // Actions
-  const connect = useCallback(
-    (jwtToken: string) => {
-      dispatch(socketConnect(jwtToken))
-    },
-    [dispatch]
-  )
+  const connect = useCallback(() => {
+    dispatch(socketConnect())
+  }, [dispatch])
 
   const disconnect = useCallback(() => {
     dispatch(socketDisconnect())
@@ -115,10 +113,12 @@ export function useSocket() {
     [dispatch]
   )
 
+  // The middleware answers this action with the server's verdict.
   const stopGeneration = useCallback(
-    (conversationId: string, messageId?: string) => {
-      dispatch(socketStopGeneration(conversationId, messageId))
-    },
+    (conversationId: string, messageId?: string): Promise<StopFailure> =>
+      dispatch(
+        socketStopGeneration(conversationId, messageId)
+      ) as unknown as Promise<StopFailure>,
     [dispatch]
   )
 
@@ -127,7 +127,7 @@ export function useSocket() {
     isConnected,
     subscriptions,
     error,
-    billingError,
+    sendRefusal,
 
     // Actions
     connect,

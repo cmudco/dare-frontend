@@ -70,11 +70,19 @@ Component → dispatch(thunk) → src/api/<domain>.ts → baseRequest → axios 
 
 - **Base URL.** `src/config/environment.ts` reads `VITE_DJANGO_BACKEND_URL`; `src/api/config.ts`
   re-exports it.
-- **Auth.** `baseRequest` in `src/utils/requests/index.ts` adds `Authorization: Bearer <token>`
-  from `localStorage`. On a `401` it hands off to `tokenExpirationService`
-  (`src/services/tokenExpirationService.ts`), which also checks token health every 15 seconds. When
-  the token is no longer valid it clears the stored tokens, queues a "Session Expired" toast and
-  signs the user out. There is no refresh-token interceptor.
+- **Auth.** `src/utils/authTokens.ts` owns the session. The refresh token is an HttpOnly cookie the
+  backend sets; the access token (15 minutes) lives in that module's memory, so every page load
+  starts with a renewal. `localStorage` holds only a random session id, which is no credential.
+  `sessionToken()` and `accessToken()` renew a token before it lapses. `baseRequest` in
+  `src/utils/requests/index.ts` sends it, and on a `401` renews once and retries, unless the session
+  that sent the request has ended or been replaced meanwhile. Raw `fetch` calls use `accessToken()`
+  and the three sockets pass `socketAuth`, so every reconnection gets a fresh token.
+  Wrap a request that starts a session in `signIn()`. Sign-in, renewal and sign-out share one Web
+  Lock across tabs, because each rewrites the cookie. A tab whose session another tab ended or
+  replaced reloads. Only a refused renewal ends the session: `tokenExpirationService`, which also
+  checks token health every 15 seconds, then shows a "Session Expired" toast and signs out.
+  `userLogout` resets state and closes the sockets as soon as it is dispatched; a revocation the
+  backend missed is retried on the next start.
 - **Errors.** `getErrorMessage` in `src/utils/errorHandler.ts` turns DRF error shapes into
   user-facing messages.
 - **Types.** Response interfaces in `src/redux/types/` define the wire shapes.

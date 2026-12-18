@@ -177,6 +177,9 @@ const JourneyStatusBadge = ({
   if (data.status === FileStatus.NEEDS_OCR) {
     return <Badge variant='yellow'>Needs OCR</Badge>
   }
+  if (data.status === FileStatus.STORED) {
+    return <Badge variant='secondary'>Not indexed</Badge>
+  }
   return (
     <Badge variant='green'>
       <CheckCircle2 className='mr-1.5 h-3.5 w-3.5' /> Complete

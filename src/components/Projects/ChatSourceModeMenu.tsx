@@ -11,7 +11,7 @@ import {
 import { useChatProjectSources } from '@/hooks/useChatProjectSources'
 import { useSourceSize } from '@/hooks/useSourceSize'
 import { switchChatSourceMode } from '@/redux/asyncThunks/conversation'
-import { useAppDispatch } from '@/redux/hooks'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   PROJECT_SOURCE_MODE_LABELS,
   ProjectSourceMode,
@@ -25,7 +25,10 @@ const NO_FOLDERS: number[] = []
 const ChatSourceModeMenu = () => {
   const dispatch = useAppDispatch()
   const { fileIds, mode } = useChatProjectSources()
-  const sizeState = useSourceSize(fileIds, NO_FOLDERS)
+  const selectedModel = useAppSelector(
+    (state) => state.conversation.selectedModel
+  )
+  const sizeState = useSourceSize(fileIds, NO_FOLDERS, selectedModel)
 
   if (mode === null) return null
 
@@ -71,7 +74,9 @@ const ChatSourceModeMenu = () => {
         >
           <DropdownMenuRadioItem value={ProjectSourceMode.SEARCH}>
             <span className='flex flex-col gap-0.5'>
-              <span>Search relevant passages</span>
+              <span>
+                {PROJECT_SOURCE_MODE_LABELS[ProjectSourceMode.SEARCH]}
+              </span>
               <span className='text-xs text-muted-foreground'>
                 Best for many or large files.
               </span>
@@ -82,7 +87,7 @@ const ChatSourceModeMenu = () => {
             disabled={!fullAllowed && mode !== ProjectSourceMode.FULL}
           >
             <span className='flex flex-col gap-0.5'>
-              <span>Read full files</span>
+              <span>{PROJECT_SOURCE_MODE_LABELS[ProjectSourceMode.FULL]}</span>
               <span className='text-xs text-muted-foreground'>{fullNote}</span>
             </span>
           </DropdownMenuRadioItem>

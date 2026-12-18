@@ -2,6 +2,7 @@ import React from 'react'
 import { useSelector } from 'react-redux'
 import { Navigate, useLocation } from 'react-router-dom'
 import { RootState } from '../redux/store'
+import AssessmentGate from '@/components/Assessment/AssessmentGate'
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
   children,
@@ -25,7 +26,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({
     return <Navigate to='/onboarding' replace />
   }
 
-  return <>{children}</>
+  return <AssessmentGate>{children}</AssessmentGate>
 }
 
 export default ProtectedRoute

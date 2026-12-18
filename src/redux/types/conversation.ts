@@ -19,7 +19,6 @@ import type {
 import type {
   ImageSizeType,
   ImageQualityType,
-  ImageStyleType,
 } from '@/utils/constants/imageGeneration'
 import type { LanguageCode } from '@/utils/constants/audioTranscription'
 import { MyFile, MyFolder } from './files'
@@ -66,6 +65,8 @@ export interface Conversation {
   /** Picker id to preselect, derived from the last answer. Covers LiteLLM
    *  models (`litellm:<key>:<model>`), which `selectedModel` cannot. */
   selectedModelRef?: string | null
+  /** Panel or council line-up of the last answer; null when one model answered. */
+  ensemble?: EnsembleLineup | null
   selectedMediaIds?: number[]
   prompt?: Prompt | null
   promptId?: number | null
@@ -73,6 +74,7 @@ export interface Conversation {
   selectedEmbeddingIds?: number[]
   selectedFileIds?: number[]
   selectedLibraryIds?: number[]
+  selectedGraphIds?: number[] // Knowledge graphs whose relationships answers may use
   selectedMcpServerIds?: number[] // MCP servers enabled for this conversation
   selectedDareToolSlugs?: string[] // DARE tools enabled for this conversation
   selectedAgent?: number | null // Agent template selected for this conversation
@@ -82,6 +84,7 @@ export interface Conversation {
   feedbackLastPromptTimestamp?: string // When last shown (ISO datetime string)
   isFavorite?: boolean
   project: number | null // Personal project the conversation is filed under
+  assessment?: number | null // Assessment the chat was made in
   // Sharing fields
   isPublished?: boolean
   publishedAt?: string | null
@@ -233,6 +236,21 @@ export const retrievalTraces = (
   return 'traces' in payload ? payload.traces : [payload]
 }
 
+/** One node of a graph-walk path. */
+export interface GraphWalkStep {
+  kind: 'chunk' | 'entity'
+  label: string
+  /** Stated relationship on the edge arriving at this node. */
+  relation: string
+  relationReversed: boolean
+  /** The alias spelling that made this link, when it differs from the label. */
+  mentionedAs: string
+  page: number | null
+  fileId: string
+  chunkIndex: number | null
+  entityId: number | null
+}
+
 /** One chunk as it appeared at a single RAG pipeline stage. */
 export interface RetrievalTraceEntry {
   citationId?: string | null
@@ -250,11 +268,15 @@ export interface RetrievalTraceEntry {
   via?: string | null
   /** How `via` was followed: 'entity' for a shared-entity hop, otherwise the pointer kind. */
   viaKind?: string | null
+  /** The full route when a graph walk reached this chunk. */
+  path?: GraphWalkStep[]
+  /** Who chose this evidence: search, the graph among search's results, or the graph alone. */
+  origin?: 'search' | 'graph_ranked' | 'graph_only' | ''
 }
 
 /** Whether a hop followed a pointer or was pulled in through a shared entity. */
 export const hopVerb = (viaKind?: string | null): 'shares' | 'followed' =>
-  viaKind === 'entity' ? 'shares' : 'followed'
+  viaKind === 'entity' || viaKind === 'walk' ? 'shares' : 'followed'
 
 /** How an answer was retrieved, stage by stage (matches backend RetrievalTrace.to_payload). */
 export interface RetrievalTrace {
@@ -268,12 +290,36 @@ export interface RetrievalTrace {
     rewrittenQuery?: string
     /** HyDE: a hypothetical answer embedded instead of the bare question. */
     hydePassage?: string
+    /** Which way the query analyzer sent the question; absent on older traces. */
+    route?: 'direct' | 'graph'
+    queryEntities?: string[]
   } | null
+  /** Set only when query analysis broke; a null plan alone means nothing to analyze. */
+  queryAnalysisError?: string | null
   hybrid: { poolSize: number; topCandidates: RetrievalTraceEntry[] }
   rerank: { applied: boolean; results: RetrievalTraceEntry[] }
   /** Graph expand stage: in-document references followed, and shared-entity links,
    *  one hop out (absent on older traces). */
-  expand?: { applied: boolean; added: RetrievalTraceEntry[] }
+  expand?: {
+    applied: boolean
+    added: RetrievalTraceEntry[]
+    /** Stored connections handed to the model for the names in the question. */
+    storedFacts?: number
+    /** Set when a graph walk ran instead of the one-hop expand. */
+    walk?: {
+      nodes: number
+      edges: number
+      milliseconds: number
+      queryEntities: { name: string; entity: string }[]
+      error: string
+      connections?: {
+        from: string
+        to: string
+        together: number
+        via: string[]
+      }[]
+    } | null
+  }
   mmr: { applied: boolean; reason: string }
   grounding: {
     answerFound: boolean
@@ -307,7 +353,7 @@ export interface ContextTraceStage {
   limit?: number | null
   /** Files read in full. */
   /** Sandbox files are copied into the code sandbox, so they carry no chars. */
-  files?: { name: string; chars?: number; sandbox?: boolean }[]
+  files?: { id?: number; name: string; chars?: number; sandbox?: boolean }[]
   /** Retrieval: settings used and the per-source pipeline traces. */
   mode?: string
   threshold?: number
@@ -347,6 +393,11 @@ export interface EnsembleBriefs {
   chairman: string | null
   angles: string[]
 }
+
+export type EnsembleLineup = Pick<
+  EnsembleConfig,
+  'depth' | 'responderIds' | 'chairmanId'
+>
 
 export interface EnsembleConfig {
   depth: EnsembleDepth
@@ -481,12 +532,10 @@ export interface GeneratedImage {
   filename: string
   fileUrl: string
   prompt: string
-  revisedPrompt?: string
   cost: string
   model: string
   size: string
   quality: string
-  style: string
 }
 
 export interface GeneratedTranscription {
@@ -521,6 +570,7 @@ export interface LLMModel {
   supportsEffort: boolean
   supportsAdaptiveThinking: boolean
   defaultEffort: EffortLevel
+  maxEffort: EffortLevel
   defaultAdaptiveThinkingEnabled: boolean
   isImageGenerator?: boolean
   isAudioTranscriber?: boolean
@@ -548,11 +598,13 @@ export interface PickerModel {
   supportsEffort: boolean
   supportsAdaptiveThinking: boolean
   defaultEffort: EffortLevel
+  maxEffort: EffortLevel
   defaultAdaptiveThinkingEnabled: boolean
   isImageGenerator?: boolean
   isAudioTranscriber?: boolean
   /** LiteLLM entries only: whether this gateway model can search the web. */
   supportsWebSearch?: boolean
+  maxInputTokens: number
   inputTokenRatePerMillion: number | null
   outputTokenRatePerMillion: number | null
   tier: string | null
@@ -622,10 +674,25 @@ export interface AttachedImage {
   type: string
 }
 
+export interface AttachChatFilesResponse {
+  files: MyFile[]
+  /** The chat's full-text files as saved, the newly attached ones included. */
+  selectedFileIds: number[]
+}
+
+/** A document dropped into the composer, shown until the message is sent. */
+export interface ChatAttachment {
+  key: string
+  /** The upload this document arrived in. */
+  requestId: string
+  name: string
+  /** Null while the upload is still in flight. */
+  fileId: number | null
+}
+
 export interface ImageGenerationSettings {
   size: ImageSizeType
   quality: ImageQualityType
-  style: ImageStyleType
 }
 
 export interface AudioTranscriptionSettings {
@@ -646,6 +713,10 @@ export interface ConversationState {
   pendingActiveGenerationIds: string[]
   // Opaque dispatch id from the picker — echoed back to the BE on send.
   selectedModel: string | null
+  /** The chat model to return to when image or audio mode is switched off. */
+  textModeModel: string | null
+  /** Request id of the newest save per conversation; only its reply updates the open chat. */
+  latestConversationSave: Record<string, string>
   // Multi-model composition from the picker. Inactive until depth leaves
   // 'single' and at least two responders are picked.
   ensemble: EnsembleConfig
@@ -661,6 +732,7 @@ export interface ConversationState {
   selectedTags: Tag[]
   selectedFolders: MyFolder[]
   selectedLibraries: SharedLibrary[]
+  selectedGraphIds: number[]
   sourcePickerOpen: boolean
   memoryEnabled: boolean
   selectedConversations: string[]
@@ -679,6 +751,7 @@ export interface ConversationState {
   conversationDrafts: ConversationDraft[]
   autoSaveEnabled: boolean
   attachedImages: AttachedImage[]
+  chatAttachments: ChatAttachment[]
   webSearchEnabled: boolean
   webFetchEnabled: boolean
   codeSandboxEnabled: boolean

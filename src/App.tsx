@@ -11,6 +11,7 @@ import PageTourOverlay from '@/components/ConversationTour/PageTourOverlay'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { clearOldDrafts } from './redux/conversationSlice'
 import { useSocketConnection } from './hooks/useSocketConnection'
+import { finishSignOut, whenSessionChangesElsewhere } from './utils/authTokens'
 import { fetchFeatureFlags, clearFeatureFlags } from './redux/featureFlagsSlice'
 
 function App() {
@@ -25,6 +26,17 @@ function App() {
   useSocketConnection()
 
   useEffect(() => {
+    finishSignOut().catch((error) =>
+      console.error(
+        'Revoking the last session failed; it will be retried:',
+        error
+      )
+    )
+    // Reloading starts this tab over as whoever is signed in now, if anyone.
+    return whenSessionChangesElsewhere(() => window.location.reload())
+  }, [])
+
+  useEffect(() => {
     dispatch(clearOldDrafts(1 * 24 * 60 * 60 * 1000))
 
     if (!user) {
@@ -34,11 +46,7 @@ function App() {
 
   useEffect(() => {
     const handleTokenExpiration = async () => {
-      try {
-        await dispatch(userLogout()).unwrap()
-      } catch {
-        // Continue with redirect even if logout fails
-      }
+      await dispatch(userLogout())
 
       const currentPath = window.location.pathname
 
@@ -54,6 +62,8 @@ function App() {
     }
 
     if (isAuthenticated && user) {
+      // Password and SSO sign-in end here, so close the session-expired toast.
+      tokenExpirationService.dismissExpiredToastIfShown()
       tokenExpirationService.startMonitoring(handleTokenExpiration)
       dispatch(fetchFeatureFlags())
     } else {

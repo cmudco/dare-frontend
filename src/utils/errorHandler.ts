@@ -2,6 +2,8 @@ import axios, { AxiosError } from 'axios'
 
 type ErrorResponse = {
   message?: string
+  /** Django REST Framework's key for a refusal such as 403 or 404. */
+  detail?: string
   nonFieldErrors?: string[]
   [key: string]: string[] | string | undefined
 }
@@ -34,6 +36,10 @@ export const getErrorMessage = (error: unknown): string => {
 
       if (errorData.error) {
         return errorData.error as string
+      }
+
+      if (errorData.detail) {
+        return errorData.detail
       }
 
       if (errorData.nonFieldErrors && errorData.nonFieldErrors.length > 0) {

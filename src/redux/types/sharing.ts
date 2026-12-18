@@ -2,6 +2,7 @@ export enum ShareableEntityType {
   Conversation = 'conversation',
   Workflow = 'workflow',
   Prompt = 'prompt',
+  Project = 'project',
 }
 
 export interface ShareRequest {

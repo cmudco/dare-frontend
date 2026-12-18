@@ -1,5 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
+  cloneProjectAPI,
   createProjectAPI,
   deleteProjectAPI,
   getProjectsAPI,
@@ -50,6 +51,19 @@ export const createProject = createAsyncThunk<
 >('project/createProject', async (draft, thunkAPI) => {
   try {
     return await createProjectAPI(draft)
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
+/** Copies a project the user owns or was shared into their own account. */
+export const cloneProject = createAsyncThunk<
+  Project,
+  number,
+  { rejectValue: string }
+>('project/cloneProject', async (projectId, thunkAPI) => {
+  try {
+    return await cloneProjectAPI(projectId)
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)
   }

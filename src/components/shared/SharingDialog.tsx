@@ -35,6 +35,8 @@ import {
   revokeShare,
   toggleEntityVisibility,
 } from '@/redux/asyncThunks/sharing'
+import { ShareableEntityType } from '@/redux/types/sharing'
+import ProjectShareNotice from '../Projects/ProjectShareNotice'
 import { toast } from '@/utils/toast'
 
 const SharingDialog: React.FC = () => {
@@ -196,6 +198,7 @@ const SharingDialog: React.FC = () => {
   if (!entity) return null
 
   const entityLabel = entity.type.charAt(0).toUpperCase() + entity.type.slice(1)
+  const isProject = entity.type === ShareableEntityType.Project
 
   return (
     <Dialog open={isOpen} onOpenChange={handleClose}>
@@ -206,7 +209,9 @@ const SharingDialog: React.FC = () => {
             Access for {entity.title || 'Untitled'}
           </DialogTitle>
           <DialogDescription>
-            Manage who can view and edit this {entity.type}.
+            {isProject
+              ? 'People you share with can make their own copy. Changes made afterwards stay separate.'
+              : `Manage who can view and edit this ${entity.type}.`}
           </DialogDescription>
         </DialogHeader>
 
@@ -222,11 +227,17 @@ const SharingDialog: React.FC = () => {
                 )}
               </div>
               <div>
-                <p className='text-sm font-semibold'>General Access</p>
+                <p className='text-sm font-semibold'>
+                  {isProject ? 'Share with everyone' : 'General Access'}
+                </p>
                 <p className='text-xs text-muted-foreground'>
-                  {entity.isPublished
-                    ? 'Anyone in the library can find and use this.'
-                    : 'Only you and invited collaborators can access.'}
+                  {isProject
+                    ? entity.isPublished
+                      ? 'Everyone on DARE can find this project and make their own copy.'
+                      : 'Only people you invite below can make a copy.'
+                    : entity.isPublished
+                      ? 'Anyone in the library can find and use this.'
+                      : 'Only you and invited collaborators can access.'}
                 </p>
               </div>
             </div>
@@ -238,6 +249,8 @@ const SharingDialog: React.FC = () => {
               />
             )}
           </div>
+
+          {isProject && <ProjectShareNotice projectId={Number(entity.id)} />}
 
           {/* ── Tier 2: Access Code Group ── */}
           <div className='rounded-lg border border-border bg-muted/30'>
@@ -305,7 +318,7 @@ const SharingDialog: React.FC = () => {
 
             {/* Expandable member list */}
             {hasGroup && groupExpanded && (
-              <div className='border-t border-border px-4 pb-3 pt-2'>
+              <div className='border-t border-border px-4 pt-2 pb-3'>
                 <p className='mb-2 text-xs font-medium text-muted-foreground'>
                   Group Members
                 </p>
@@ -346,7 +359,7 @@ const SharingDialog: React.FC = () => {
           <div className='flex border-b border-border'>
             <button
               onClick={() => setActiveTab('share')}
-              className={`pb-2 pr-4 text-sm font-medium transition-colors ${
+              className={`pr-4 pb-2 text-sm font-medium transition-colors ${
                 activeTab === 'share'
                   ? 'border-b-2 border-primary text-foreground'
                   : 'text-muted-foreground hover:text-foreground'
