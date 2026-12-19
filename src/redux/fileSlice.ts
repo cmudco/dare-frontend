@@ -99,6 +99,17 @@ const fileSlice = createSlice({
       state.searchQuery = action.payload
       state.selectedItems = []
     },
+    resetSourceView: (state) => {
+      state.searchQuery = ''
+      state.contentSearch = { query: '', matches: [] }
+      state.selectedItems = []
+      state.selectedTags = []
+      state.mediaTypeFilter = 'all'
+    },
+    retainListedSelection: (state, action: PayloadAction<number[]>) => {
+      const listed = new Set(action.payload)
+      state.selectedItems = state.selectedItems.filter((id) => listed.has(id))
+    },
     setSelectedTags: (state, action: PayloadAction<number[]>) => {
       state.selectedTags = action.payload
       state.selectedItems = []
@@ -528,6 +539,8 @@ export const {
   addSelectedItem,
   removeSelectedItem,
   clearSelectedItems,
+  retainListedSelection,
+  resetSourceView,
   setSelectedItems,
   openMoveModal,
   closeMoveModal,
@@ -572,6 +585,7 @@ export const selectSourceCounts = createSelector(
   [selectLibraryFiles, selectFoldersByFileId],
   (files, foldersByFile) => ({
     all: files.length,
+    tagged: files.filter((file) => file.tags.length > 0).length,
     unfiled: files.filter((file) => !foldersByFile.has(file.id)).length,
     attention: files.filter(needsAttention).length,
   })

@@ -8,6 +8,7 @@ import {
   Inbox,
   Library,
   LucideIcon,
+  Tag,
   Trash2,
   Users,
 } from 'lucide-react'
@@ -68,6 +69,7 @@ const SourcesNav = ({ location, goTo, onNewFolder }: SourcesNavProps) => {
       <div className='flex flex-col gap-0.5'>
         {item({ kind: 'home' }, House, 'Home')}
         {item({ kind: 'all' }, Files, 'All sources', counts.all)}
+        {item({ kind: 'tagged' }, Tag, 'Tagged files', counts.tagged)}
         {item({ kind: 'unfiled' }, Inbox, 'Unfiled', counts.unfiled)}
         {item(
           { kind: 'attention' },
