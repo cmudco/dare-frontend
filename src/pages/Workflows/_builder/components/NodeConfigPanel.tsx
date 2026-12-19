@@ -3,7 +3,7 @@ import type { Node } from '@xyflow/react'
 import { Button } from '@/components/ui/button'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { updateNodeDataById, setSelectedNodeId } from '@/redux/workflowBuilder'
-import { useCallback, useEffect } from 'react'
+import { useCallback, useEffect, useId } from 'react'
 import { getActiveModels } from '@/redux/asyncThunks/conversation'
 
 // Import node-specific config components
@@ -42,12 +42,19 @@ export default function NodeConfigPanel({
   const nodeType = selectedNode.type
   const nodeId = selectedNode.id
 
-  // Update node data helper
+  // Group typing in one Start field without delaying the underlying update.
+  const panelId = useId()
   const updateNodeData = useCallback(
     (updates: Record<string, unknown>) => {
-      dispatch(updateNodeDataById({ nodeId, newData: updates }))
+      const field = Object.keys(updates)[0]
+      const historyGroup =
+        nodeType === WorkflowNodeType.Start &&
+        (field === 'title' || field === 'description')
+          ? `${panelId}:${nodeId}:${field}`
+          : undefined
+      dispatch(updateNodeDataById({ nodeId, newData: updates, historyGroup }))
     },
-    [dispatch, nodeId]
+    [dispatch, nodeId, nodeType, panelId]
   )
 
   // Close panel
@@ -96,7 +103,7 @@ export default function NodeConfigPanel({
   }
 
   return (
-    <div className='absolute top-0 right-0 z-20 flex h-full w-[45vw] flex-col border-l border-border/50 bg-card/95 shadow-lg backdrop-blur-xs'>
+    <div className='absolute top-20 right-0 bottom-0 z-20 flex w-[45vw] flex-col border-l border-border/50 bg-card/95 shadow-lg backdrop-blur-xs'>
       {/* Header */}
       <div className='flex items-center justify-between border-b border-border p-4'>
         <div>
@@ -105,7 +112,12 @@ export default function NodeConfigPanel({
             {getPanelDescription()}
           </p>
         </div>
-        <Button variant='ghost' size='sm' onClick={handleClose}>
+        <Button
+          variant='ghost'
+          size='sm'
+          onClick={handleClose}
+          aria-label='Close configuration'
+        >
           <X size={16} />
         </Button>
       </div>
@@ -117,6 +129,7 @@ export default function NodeConfigPanel({
             case WorkflowNodeType.Start:
               return (
                 <StartNodeConfig
+                  key={nodeId}
                   nodeData={selectedNode.data as StartNodeData}
                   updateNodeData={updateNodeData}
                 />
