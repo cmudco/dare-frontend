@@ -18,6 +18,8 @@ order: 4
 
 Check the status badge beside the file name. It shows the current processing stage and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
 
+A preview opens when the file finishes processing. If the preview fails to load, choose **Try Again**. For a processing failure, check **Metadata** for details.
+
 ### Drop a file into a conversation
 
 You can skip the upload form: drag a file onto an open conversation.

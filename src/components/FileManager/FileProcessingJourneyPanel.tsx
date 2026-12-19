@@ -132,11 +132,10 @@ const FileProcessingJourneyPanel = ({
       {attempts.length === 0 ? (
         <div className='rounded-lg border border-dashed border-border p-8 text-center'>
           <Clock3 className='mx-auto h-8 w-8 text-muted-foreground' />
-          <p className='mt-3 text-sm font-medium'>No detailed trace recorded</p>
-          <p className='mx-auto mt-1 max-w-lg text-sm text-muted-foreground'>
-            This file was processed before journey tracing was enabled.
-            Reprocess it to record Docling, vision, embedding, and indexing
-            timings.
+          <p className='mt-3 text-sm font-medium' role='status'>
+            {data.status === FileStatus.PROCESSING
+              ? 'Waiting for processing details…'
+              : 'No detailed trace recorded'}
           </p>
         </div>
       ) : (
