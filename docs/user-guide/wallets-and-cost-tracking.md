@@ -17,6 +17,8 @@ The **DARE Wallet** records allocated usage credit. Your deployment administrato
 3. After one small conversation, find its usage entry. Review the model, input/output tokens and recorded amount.
 4. Compare the amount with the balance change. Check for other transactions if the difference includes more than that one request.
 
+On narrow screens, each transaction groups its model, token counts and cost. Use the filters above the list to switch between payment sources.
+
 ### Understand tokens and rates
 
 Input tokens can include the selected prompt, current question, included history and document context. Output tokens are the model's generated response. Follow-up questions can send earlier context again; they are not priced only on the new sentence you typed.

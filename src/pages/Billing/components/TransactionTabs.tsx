@@ -13,6 +13,9 @@ interface TransactionTabsProps {
   showPlatformColumn: boolean
 }
 
+const tabClassName =
+  'min-h-11 min-w-0 flex-wrap gap-x-1.5 gap-y-0.5 px-1.5 whitespace-normal @max-md:[&>svg]:hidden'
+
 export const TransactionTabs = ({
   transactions,
   summary,
@@ -25,28 +28,33 @@ export const TransactionTabs = ({
     <Tabs
       value={activeTab}
       onValueChange={(value) => onTabChange(value as TransactionTab)}
-      className='w-full'
+      className='@container w-full'
     >
-      <TabsList className='mb-4 grid w-full grid-cols-4'>
-        <TabsTrigger value={TransactionTab.ALL} className='gap-2'>
+      <TabsList
+        aria-label='Transaction type'
+        className='mb-4 grid h-auto w-full grid-cols-2 items-stretch gap-1 @max-[14rem]:grid-cols-1 @3xl:grid-cols-4'
+      >
+        <TabsTrigger value={TransactionTab.ALL} className={tabClassName}>
           All
           <span className='text-xs text-muted-foreground'>({summary.all})</span>
         </TabsTrigger>
-        <TabsTrigger value={TransactionTab.WALLET} className='gap-2'>
+        <TabsTrigger value={TransactionTab.WALLET} className={tabClassName}>
           <WalletIcon size={14} />
           Wallet
           <span className='text-xs text-muted-foreground'>
             ({summary.wallet})
           </span>
         </TabsTrigger>
-        <TabsTrigger value={TransactionTab.OWN_API} className='gap-2'>
+        <TabsTrigger value={TransactionTab.OWN_API} className={tabClassName}>
           <Key size={14} />
-          Personal API Keys
-          <span className='text-xs text-muted-foreground'>
-            ({summary.ownApi})
+          <span>
+            Personal API Keys{' '}
+            <span className='text-xs text-muted-foreground'>
+              ({summary.ownApi})
+            </span>
           </span>
         </TabsTrigger>
-        <TabsTrigger value={TransactionTab.LITELLM} className='gap-2'>
+        <TabsTrigger value={TransactionTab.LITELLM} className={tabClassName}>
           <Network size={14} />
           LiteLLM
           <span className='text-xs text-muted-foreground'>

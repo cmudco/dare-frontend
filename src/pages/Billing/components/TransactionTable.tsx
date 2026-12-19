@@ -47,8 +47,12 @@ export const TransactionTable = ({
     4
 
   return (
-    <Table className='min-w-[960px] table-fixed'>
-      <TableHeader>
+    <Table
+      role='table'
+      aria-label='Transactions'
+      className='table-fixed @max-[60rem]:block'
+    >
+      <TableHeader role='rowgroup' className='@max-[60rem]:sr-only'>
         <TableRow>
           {showAmount && <TableHead className='w-28'>Amount</TableHead>}
           {showReferenceAmount && (
@@ -64,18 +68,28 @@ export const TransactionTable = ({
           <TableHead className='w-28'>Date</TableHead>
         </TableRow>
       </TableHeader>
-      <TableBody>
+      <TableBody role='rowgroup' className='@max-[60rem]:block'>
         {transactions.length === 0 ? (
-          <TableRow>
-            <TableCell colSpan={columnCount} className='text-center'>
+          <TableRow className='@max-[60rem]:block'>
+            <TableCell
+              colSpan={columnCount}
+              className='text-center @max-[60rem]:block'
+            >
               No transactions found.
             </TableCell>
           </TableRow>
         ) : (
           transactions.map((transaction) => (
-            <TableRow key={transaction.id}>
+            <TableRow
+              key={transaction.id}
+              role='row'
+              className='@max-[60rem]:grid @max-[60rem]:grid-cols-[minmax(0,1fr)_auto] @max-[60rem]:items-center @max-[60rem]:gap-2 @max-[60rem]:py-4 @max-[60rem]:[&>td]:min-w-0 @max-[60rem]:[&>td]:p-0'
+            >
               {showAmount && (
-                <TableCell className='tabular-nums'>
+                <TableCell
+                  role='cell'
+                  className='tabular-nums @max-[60rem]:col-start-2 @max-[60rem]:row-start-1 @max-[60rem]:max-w-24 @max-[60rem]:self-start @max-[60rem]:text-right @max-[60rem]:wrap-anywhere'
+                >
                   <div className='flex flex-col'>
                     <span>{transaction.displayAmount}</span>
                     {transaction.displayReferenceAmount && (
@@ -87,7 +101,10 @@ export const TransactionTable = ({
                 </TableCell>
               )}
               {showReferenceAmount && (
-                <TableCell>
+                <TableCell role='cell' className='@max-[60rem]:col-span-full'>
+                  <span className='block text-xs text-muted-foreground @min-[60rem]:hidden'>
+                    Est. Cost
+                  </span>
                   {transaction.displayReferenceAmount ? (
                     <div className='flex flex-col'>
                       <span>{transaction.displayReferenceAmount}</span>
@@ -100,19 +117,35 @@ export const TransactionTable = ({
                   )}
                 </TableCell>
               )}
-              <TableCell>
+              <TableCell
+                role='cell'
+                className={
+                  showAmount
+                    ? '@max-[60rem]:col-start-1 @max-[60rem]:row-start-1'
+                    : '@max-[60rem]:col-span-full'
+                }
+              >
                 <span
-                  className='line-clamp-2 text-sm'
+                  className='line-clamp-2 text-sm wrap-anywhere @max-[60rem]:font-medium'
                   title={transaction.message}
                 >
                   {transaction.message}
                 </span>
               </TableCell>
-              <TableCell className='break-words'>
+              <TableCell
+                role='cell'
+                className='wrap-anywhere @max-[60rem]:col-span-full @max-[60rem]:text-muted-foreground'
+              >
                 {transaction.llmName || 'N/A'}
               </TableCell>
-              <TableCell className='whitespace-nowrap tabular-nums'>
-                <div className='flex flex-col'>
+              <TableCell
+                role='cell'
+                className='whitespace-nowrap tabular-nums @max-[60rem]:col-span-full'
+              >
+                <div className='flex flex-col @max-[60rem]:flex-row @max-[60rem]:flex-wrap @max-[60rem]:items-baseline @max-[60rem]:gap-x-3'>
+                  <span className='text-xs font-medium @min-[60rem]:hidden'>
+                    Tokens
+                  </span>
                   <div className='text-center'>
                     <span className='text-xs text-muted-foreground'>
                       input{' '}
@@ -143,7 +176,7 @@ export const TransactionTable = ({
                 </div>
               </TableCell>
               {showBillingMode && (
-                <TableCell>
+                <TableCell role='cell'>
                   <div className='flex items-center gap-1'>
                     {transaction.billingMode === BillingMode.WALLET && (
                       <>
@@ -167,7 +200,7 @@ export const TransactionTable = ({
                 </TableCell>
               )}
               {showPlatform && (
-                <TableCell>
+                <TableCell role='cell'>
                   <div className='flex items-center gap-1'>
                     {transaction.platform === PlatformFilter.SOCRATIC_BOTS ? (
                       <>
@@ -181,8 +214,11 @@ export const TransactionTable = ({
                   </div>
                 </TableCell>
               )}
-              <TableCell className='whitespace-nowrap'>
-                <div className='flex flex-col'>
+              <TableCell
+                role='cell'
+                className='whitespace-nowrap @max-[60rem]:col-span-full'
+              >
+                <div className='flex flex-col @max-[60rem]:flex-row @max-[60rem]:flex-wrap @max-[60rem]:items-baseline @max-[60rem]:gap-x-2'>
                   <span className='text-sm'>
                     {new Date(transaction.createdAt).toLocaleDateString()}
                   </span>
