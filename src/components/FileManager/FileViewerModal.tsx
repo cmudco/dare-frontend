@@ -1,10 +1,11 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect } from 'react'
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '../ui/dialog'
 import { Button } from '../ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
 import { FileText, AlertCircle, Download, ExternalLink } from 'lucide-react'
-import axios from 'axios'
-import { accessToken } from '@/utils/authTokens'
+import { fetchFileBlobAPI } from '@/api/files'
+import { FileStatus } from '@/utils/constants/file'
+import { getErrorMessage } from '@/utils/errorHandler'
 import FileStructurePanel from './FileStructurePanel'
 import FileProcessingJourneyPanel from './FileProcessingJourneyPanel'
 import FileMapPanel from './FileMapPanel'
@@ -50,40 +51,72 @@ interface FileViewerModalProps {
   fileId: number | null
   fileName: string
   fileType?: string
+  fileStatus?: FileStatus
 }
 
-/**
- * Modal component for viewing files (PDF, TXT, DOCX) with proper authentication.
- * Uses blob URLs for secure file display in iframe.
- *
- * The Structure tab shows the parsed document model behind the file. Metadata
- * explains how the file moved through parsing, vision, embeddings, and search.
- */
-const FileViewerModal = ({
-  isOpen,
+type Preview =
+  | { state: 'loading' }
+  | { state: 'error'; message: string }
+  | { state: 'ready'; blob: Blob; url: string }
+
+// Closing or switching files must discard the previous preview, tab and page.
+const FileViewerModal = (props: FileViewerModalProps) =>
+  props.isOpen && props.fileId !== null ? (
+    <FileViewerSession key={props.fileId} {...props} fileId={props.fileId} />
+  ) : null
+
+const FileViewerSession = ({
   onClose,
   fileId,
   fileName,
   fileType,
-}: FileViewerModalProps) => {
+  fileStatus,
+}: FileViewerModalProps & { fileId: number }) => {
   const dispatch = useAppDispatch()
-  const capabilities = useAppSelector((state) =>
-    fileId === null ? undefined : state.files.viewerCapabilities[fileId]
+  const capabilities = useAppSelector(
+    (state) => state.files.viewerCapabilities[fileId]
   )
-
-  useEffect(() => {
-    if (isOpen && fileId !== null) {
-      const request = dispatch(fetchFileViewerCapabilities(fileId))
-      return () => request.abort()
-    }
-  }, [dispatch, isOpen, fileId])
-
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [blobUrl, setBlobUrl] = useState<string | null>(null)
-  const [blob, setBlob] = useState<Blob | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  const [preview, setPreview] = useState<Preview>({ state: 'loading' })
   const [tab, setTab] = useState('document')
   const [page, setPage] = useState<number | null>(null)
+  const blobUrl = preview.state === 'ready' ? preview.url : null
+  const blob = preview.state === 'ready' ? preview.blob : null
+
+  useEffect(() => {
+    const request = dispatch(fetchFileViewerCapabilities(fileId))
+    return () => request.abort()
+  }, [dispatch, fileId, fileStatus])
+
+  useEffect(() => {
+    setPreview({ state: 'loading' })
+    if (
+      fileStatus === FileStatus.PROCESSING ||
+      fileStatus === FileStatus.FAILED
+    )
+      return
+
+    let disposed = false
+    let url: string | undefined
+    const load = async () => {
+      try {
+        const result = await fetchFileBlobAPI(fileId)
+        if (disposed) return
+        const blob = toPassiveBlob(result.blob)
+        url = URL.createObjectURL(blob)
+        setPreview({ state: 'ready', blob, url })
+      } catch (error) {
+        if (!disposed)
+          setPreview({ state: 'error', message: getErrorMessage(error) })
+      }
+    }
+    void load()
+
+    return () => {
+      disposed = true
+      if (url) URL.revokeObjectURL(url)
+    }
+  }, [fileId, fileStatus, attempt])
 
   /**
    * Show a page of the document from the Structure tab.
@@ -97,96 +130,8 @@ const FileViewerModal = ({
     setTab('document')
   }
 
-  /**
-   * Fetches file from backend using authenticated request and converts to blob URL
-   */
-  const fetchFileAsBlob = useCallback(async () => {
-    if (!fileId) return
-
-    try {
-      const token = await accessToken()
-      const baseUrl =
-        import.meta.env.VITE_DJANGO_BACKEND_URL || 'http://localhost:8000'
-
-      const response = await axios({
-        url: `${baseUrl}/api/files/${fileId}/view/`,
-        method: 'GET',
-        responseType: 'blob',
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      })
-
-      const fileBlob = toPassiveBlob(response.data)
-      setBlob(fileBlob)
-      setBlobUrl(URL.createObjectURL(fileBlob))
-      setLoading(false)
-    } catch (err: unknown) {
-      console.error('File fetch error:', err)
-
-      let errorMessage = 'Failed to load file'
-      if (axios.isAxiosError(err)) {
-        if (err.response?.status === 401) {
-          errorMessage =
-            'Authentication expired. Please log in again to view files.'
-        } else if (err.response?.data) {
-          try {
-            errorMessage =
-              err.response.data.detail ||
-              err.response.data.error ||
-              errorMessage
-          } catch {
-            errorMessage = err.message || errorMessage
-          }
-        } else {
-          errorMessage = err.message || errorMessage
-        }
-      } else {
-        errorMessage = err instanceof Error ? err.message : errorMessage
-      }
-
-      setError(errorMessage)
-      setLoading(false)
-    }
-  }, [fileId])
-
-  useEffect(() => {
-    if (isOpen && fileId) {
-      setLoading(true)
-      setError(null)
-      fetchFileAsBlob()
-    }
-
-    // Cleanup blob URL when component unmounts or modal closes
-    return () => {
-      if (blobUrl) {
-        URL.revokeObjectURL(blobUrl)
-        setBlobUrl(null)
-        setBlob(null)
-      }
-    }
-  }, [isOpen, fileId, fetchFileAsBlob]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  const handleClose = () => {
-    setError(null)
-    setLoading(false)
-    setTab('document')
-    setPage(null)
-    if (blobUrl) {
-      URL.revokeObjectURL(blobUrl)
-      setBlobUrl(null)
-      setBlob(null)
-    }
-    onClose()
-  }
-
-  const handleIframeLoad = () => {
-    setLoading(false)
-  }
-
   const handleIframeError = () => {
-    setError('Failed to load file. The file may not be supported for preview.')
-    setLoading(false)
+    setPreview({ state: 'error', message: 'This file could not be displayed.' })
   }
 
   const openInNewTab = () => {
@@ -236,7 +181,6 @@ const FileViewerModal = ({
           sandbox={blob?.type === 'application/pdf' ? undefined : ''}
           className='w-full flex-1 rounded-md border-0'
           title={fileName}
-          onLoad={handleIframeLoad}
           onError={handleIframeError}
           style={{ minHeight: '600px' }}
         />
@@ -245,38 +189,45 @@ const FileViewerModal = ({
   }
 
   const renderContent = () => {
-    if (loading) {
+    if (
+      fileStatus === FileStatus.PROCESSING ||
+      fileStatus === FileStatus.FAILED
+    ) {
       return (
-        <div className='flex items-center justify-center py-12'>
+        <p role='status' className='py-12 text-center text-muted-foreground'>
+          {fileStatus === FileStatus.PROCESSING
+            ? 'This file is processing. The preview will open when it is ready.'
+            : 'Processing failed. Check Metadata for details.'}
+        </p>
+      )
+    }
+
+    if (preview.state === 'loading') {
+      return (
+        <div role='status' className='flex items-center justify-center py-12'>
           <div className='h-8 w-8 animate-spin rounded-full border-b-2 border-primary'></div>
           <span className='ml-3 text-muted-foreground'>Loading file...</span>
         </div>
       )
     }
 
-    if (error) {
+    if (preview.state === 'error') {
       return (
         <div className='flex flex-col items-center justify-center space-y-4 py-12'>
-          <AlertCircle className='h-12 w-12 text-red-500' />
-          <div className='text-center'>
-            <p className='font-medium text-red-600'>Error loading file</p>
-            <p className='mb-4 text-sm text-muted-foreground'>{error}</p>
-            <div className='flex space-x-2'>
-              <>
-                <Button
-                  variant='outline'
-                  size='sm'
-                  onClick={() => fetchFileAsBlob()}
-                >
-                  Try Again
-                </Button>
-                <Button variant='outline' size='sm' onClick={openInNewTab}>
-                  <ExternalLink className='mr-2 h-4 w-4' />
-                  Open in New Tab
-                </Button>
-              </>
-            </div>
+          <AlertCircle className='h-12 w-12 text-destructive' />
+          <div role='alert' className='text-center'>
+            <p className='font-medium text-destructive'>Error loading file</p>
+            <p className='mb-4 text-sm text-muted-foreground'>
+              {preview.message}
+            </p>
           </div>
+          <Button
+            variant='outline'
+            size='sm'
+            onClick={() => setAttempt((value) => value + 1)}
+          >
+            Try Again
+          </Button>
         </div>
       )
     }
@@ -285,7 +236,12 @@ const FileViewerModal = ({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={handleClose}>
+    <Dialog
+      open
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
       <DialogContent className='max-h-[90vh] max-w-6xl overflow-hidden'>
         <DialogHeader className='flex flex-row items-center justify-between'>
           <DialogTitle className='truncate pr-4 text-lg font-semibold'>
