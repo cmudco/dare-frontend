@@ -34,7 +34,7 @@ export const getMcpServersAPI = async (): Promise<McpServer[]> => {
 }
 
 /**
- * Staff-only: add a hosted remote MCP server to the curated catalog
+ * Add a hosted remote MCP server; it stays pending until a reviewer approves it
  */
 export const createMcpServerAPI = async (
   data: CreateMcpServerRequest
@@ -43,6 +43,18 @@ export const createMcpServerAPI = async (
     url: 'mcp/api/servers/',
     method: METHOD.POST,
     data,
+  })
+}
+
+/**
+ * Reviewer-only: show a pending server to everyone
+ */
+export const approveMcpServerAPI = async (
+  serverSlug: string
+): Promise<McpServer> => {
+  return await baseRequest<McpServer>({
+    url: `mcp/api/servers/${serverSlug}/approve/`,
+    method: METHOD.POST,
   })
 }
 
