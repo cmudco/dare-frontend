@@ -1,7 +1,15 @@
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { AnimatePresence, motion } from 'framer-motion'
-import { Gauge, Lock, Unplug, WalletMinimal, X } from 'lucide-react'
+import {
+  Gauge,
+  Lock,
+  PencilOff,
+  Unplug,
+  WalletMinimal,
+  X,
+  type LucideIcon,
+} from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { fetchMyAssessments } from '@/redux/asyncThunks/assessment'
@@ -15,7 +23,24 @@ const TITLES: Record<SendRefusalCode, string> = {
   [SendRefusalCode.PROVIDER_NOT_CONFIGURED]: 'Model not available',
   [SendRefusalCode.ASSESSMENT_LOCKED]: 'Locked during your assessment',
   [SendRefusalCode.ASSESSMENT_ENDED]: 'Assessment closed',
+  [SendRefusalCode.INVALID_EDIT]: 'Message not edited',
 }
+
+const ICONS: Record<SendRefusalCode, LucideIcon> = {
+  [SendRefusalCode.INSUFFICIENT_CREDITS]: WalletMinimal,
+  [SendRefusalCode.INSUFFICIENT_BALANCE]: WalletMinimal,
+  [SendRefusalCode.SPEND_LIMIT_REACHED]: Gauge,
+  [SendRefusalCode.PROVIDER_NOT_CONFIGURED]: Unplug,
+  [SendRefusalCode.ASSESSMENT_LOCKED]: Lock,
+  [SendRefusalCode.ASSESSMENT_ENDED]: Lock,
+  [SendRefusalCode.INVALID_EDIT]: PencilOff,
+}
+
+const WALLET_CODES: ReadonlySet<SendRefusalCode> = new Set([
+  SendRefusalCode.INSUFFICIENT_CREDITS,
+  SendRefusalCode.INSUFFICIENT_BALANCE,
+  SendRefusalCode.SPEND_LIMIT_REACHED,
+])
 
 const ASSESSMENT_CODES: ReadonlySet<SendRefusalCode> = new Set([
   SendRefusalCode.ASSESSMENT_LOCKED,
@@ -26,13 +51,11 @@ const SendRefusalAlert = () => {
   const dispatch = useAppDispatch()
   const sendRefusal = useAppSelector((state) => state.socket.sendRefusal)
 
-  const isProvider =
-    sendRefusal?.code === SendRefusalCode.PROVIDER_NOT_CONFIGURED
   // A member cannot fund an allowance; only their instructor can raise it.
   const isAllowance = sendRefusal?.code === SendRefusalCode.SPEND_LIMIT_REACHED
   const isAssessment =
     sendRefusal !== null && ASSESSMENT_CODES.has(sendRefusal.code)
-  const isWallet = sendRefusal !== null && !isProvider && !isAssessment
+  const isWallet = sendRefusal !== null && WALLET_CODES.has(sendRefusal.code)
 
   useEffect(() => {
     if (isWallet) dispatch(getWallets())
@@ -44,13 +67,7 @@ const SendRefusalAlert = () => {
   }, [isAssessment, dispatch])
 
   const dismiss = () => dispatch(clearSendRefusal())
-  const Icon = isAssessment
-    ? Lock
-    : isProvider
-      ? Unplug
-      : isAllowance
-        ? Gauge
-        : WalletMinimal
+  const Icon = sendRefusal && ICONS[sendRefusal.code]
 
   return (
     <AnimatePresence>
@@ -66,7 +83,7 @@ const SendRefusalAlert = () => {
           <div className='h-1 w-full bg-destructive/70' />
           <div className='flex gap-3 p-4'>
             <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-destructive/10 text-destructive'>
-              <Icon className='h-4 w-4' aria-hidden />
+              {Icon && <Icon className='h-4 w-4' aria-hidden />}
             </div>
             <div className='min-w-0 flex-1 space-y-1'>
               <p className='text-sm font-semibold'>

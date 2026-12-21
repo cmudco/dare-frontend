@@ -1194,6 +1194,10 @@ const conversationSlice = createSlice({
               ...action.payload,
             }
             const message = state.activeConversationMessages[existingIndex]
+            // The placeholder that opens a new run carries no tool calls.
+            if (message.streaming && action.payload.regenerate) {
+              message.toolCalls = []
+            }
             if (
               !message.streaming &&
               message.toolLoopState !== ToolLoopState.INTERRUPTED
@@ -1258,8 +1262,7 @@ const conversationSlice = createSlice({
       )
       .addMatcher(
         (action): action is { type: string; payload: Partial<Message> } =>
-          action.type === 'socket/edit_message' ||
-          action.type === 'socket/regenerate_response',
+          action.type === 'socket/edit_message',
         (state, action) => {
           const index = state.activeConversationMessages.findIndex(
             (msg) => msg.id === action.payload.id

@@ -97,7 +97,9 @@ const messageQueueSlice = createSlice({
         (
           action
         ): action is { type: string; payload: { conversationId: string } } =>
-          action.type === 'socket/sendMessage',
+          action.type === 'socket/sendMessage' ||
+          action.type === 'socket/editMessage' ||
+          action.type === 'socket/regenerate',
         (state, action) => {
           state.awaitingReplyConversationId = action.payload.conversationId
         }
