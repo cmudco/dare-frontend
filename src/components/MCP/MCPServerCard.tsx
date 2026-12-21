@@ -6,6 +6,7 @@ import { McpServer } from '@/redux/types/mcp'
 import { McpCatalogSlug, McpReviewStatus } from '@/utils/constants/mcp'
 import { Button } from '@/components/ui/button'
 import { MCPServerLogo } from './MCPServerLogo'
+import MCPServerReviewDetails from './MCPServerReviewDetails'
 import { INTEGRATIONS_PATH } from '@/routes/paths'
 
 interface MCPServerCardProps {
@@ -81,15 +82,7 @@ const MCPServerCard = ({ server, onApprove }: MCPServerCardProps) => {
         {server.description || 'No description available'}
       </p>
 
-      {/* The submitter picks the name, so a reviewer needs the real address. */}
-      {isPending && server.remoteUrl && (
-        <p className='mt-3 text-xs text-muted-foreground'>
-          Connects to
-          <span className='block font-medium wrap-anywhere text-foreground'>
-            {new URL(server.remoteUrl).host}
-          </span>
-        </p>
-      )}
+      {isPending && onApprove && <MCPServerReviewDetails server={server} />}
 
       {/* Footer */}
       <div className='mt-4 flex items-center justify-between text-xs text-muted-foreground'>

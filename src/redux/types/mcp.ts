@@ -21,6 +21,11 @@ export interface CredentialSchema {
   helpText?: string
 }
 
+export interface McpServerSubmitter {
+  name: string
+  email: string
+}
+
 /**
  * MCP Server - Available integration
  */
@@ -33,10 +38,15 @@ export interface McpServer {
   transport: McpTransport
   authType: McpAuthType
   remoteUrl: string
+  oauthAuthorizeUrl: string
+  oauthTokenUrl: string
+  oauthRegistrationUrl: string
   requiredCredentials: CredentialSchema[]
   credentialsHelpUrl: string
   setupGuide: string
   reviewStatus: McpReviewStatus
+  /** Sent only to reviewers. */
+  createdBy: McpServerSubmitter | null
   isActive: boolean
   createdAt: string
 }
