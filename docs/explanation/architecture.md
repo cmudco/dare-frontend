@@ -143,8 +143,11 @@ has the full contract: payload shapes, directions and error codes.
   `docs-site/out` at `/docs`.
 - Vite fingerprints asset names, so production can cache them as immutable (see
   [docs/how-to/deploy.md](../how-to/deploy.md)).
-- **Sentry** reports browser errors, traces and session replays (inputs masked) when
-  `VITE_SENTRY_DSN` is set; it is initialized in `src/main.tsx`.
+- **Sentry** reports browser errors, traces and session replays (text and inputs masked, media
+  blocked) when `VITE_SENTRY_DSN` is set; it is initialized in `src/main.tsx`. It never receives
+  Redux state, actions or console output, because they hold chats, files and transcripts. It
+  stays off on pages whose address is a credential: the password reset and email confirmation links
+  (`CREDENTIAL_PAGES`).
 
 ## Further reading
 
