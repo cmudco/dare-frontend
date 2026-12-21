@@ -2,6 +2,7 @@ import { useSelector } from 'react-redux'
 import { useEffect, useRef, useMemo } from 'react'
 import { ChevronDown } from 'lucide-react'
 import { RootState } from '../../redux/store'
+import { isSenderMessage } from '../../redux/types/conversation'
 import Message from './Message'
 import { useAutoScroll } from '../../hooks/useAutoScroll'
 
@@ -39,6 +40,16 @@ const MessageList = ({
     return last?.streaming ? last.id : undefined
   }, [messages])
   const isStreaming = Boolean(streamingMessageId)
+
+  // Later turns answer the old text, so only the latest message can change,
+  // and only once its reply is done.
+  const editableMessageId = useMemo(
+    () =>
+      isStreaming
+        ? undefined
+        : [...messages].reverse().find(isSenderMessage)?.id,
+    [messages, isStreaming]
+  )
 
   // Force scroll on conversation switch
   useEffect(() => {
@@ -89,7 +100,9 @@ const MessageList = ({
               <Message
                 key={message.id || idx}
                 message={message}
-                onEditMessage={onEditMessage}
+                onEditMessage={
+                  message.id === editableMessageId ? onEditMessage : undefined
+                }
                 shouldShowAutoFeedback={
                   shouldShowAutoFeedbackModal && isLastMessage
                 }

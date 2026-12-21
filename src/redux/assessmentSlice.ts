@@ -67,7 +67,7 @@ const assessmentSlice = createSlice({
     builder
       // Reset once the account is gone, not while it signs out: clearing
       // `loaded` any earlier makes the app ask again with a dying token.
-      .addCase(userLogout.fulfilled, () => initialState)
+      .addCase(userLogout.pending, () => initialState)
       .addCase(userLogin.pending, () => initialState)
       .addCase(fetchMyAssessments.fulfilled, (state, action) => {
         const { running, upcoming, clockOffsetMs } = action.payload

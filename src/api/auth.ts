@@ -2,13 +2,13 @@ import { User } from '../redux/types/user'
 import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import { config } from '@/config/environment'
+import { hasSession } from '@/utils/authTokens'
 import {
   AuthResponse,
   SsoConfig,
   RegistrationResponse,
   EmailVerificationSentResponse,
   VerifyEmailResponse,
-  Setup2FAResponse,
   ResetPasswordResponse,
   UploadProfilePictureResponse,
 } from '@/redux/types/auth'
@@ -35,6 +35,8 @@ export const verifyEmailKey = async (data: {
     url: 'users/api/dj-rest-auth/registration/verify-email/',
     method: METHOD.POST,
     data,
+    includeAuthToken: false,
+    withCredentials: true,
   })
 }
 
@@ -46,6 +48,8 @@ export const loginUser = async (data: {
     url: 'users/api/dj-rest-auth/login/',
     method: METHOD.POST,
     data,
+    includeAuthToken: false,
+    withCredentials: true,
   })
 }
 
@@ -67,15 +71,12 @@ export const exchangeSsoCode = async (code: string): Promise<AuthResponse> => {
     method: METHOD.POST,
     data: { code },
     includeAuthToken: false,
+    withCredentials: true,
   })
 }
 
 export const getUserDataFromAPI = async (): Promise<User | null> => {
-  // farhat: it is only needed for this endpoint
-  const token = localStorage.getItem('token')
-  if (!token) {
-    return null
-  }
+  if (!hasSession()) return null
 
   return await baseRequest<User>({
     url: 'users/api/dj-rest-auth/user/',
@@ -91,29 +92,11 @@ export const getUserStatsFromAPI = async (): Promise<AuthResponse> => {
   })
 }
 
-export const logoutUser = async (): Promise<void> => {
-  return await baseRequest<void>({
-    url: 'users/api/dj-rest-auth/logout/',
-    method: METHOD.POST,
-  })
-}
-
 export const forgotPasswordUser = async (data: {
   email: string
 }): Promise<void> => {
   return await baseRequest<void>({
     url: 'users/api/dj-rest-auth/password/reset/',
-    method: METHOD.POST,
-    data,
-  })
-}
-
-export const verifyCodeUser = async (data: {
-  otp: string
-  temp_token: string
-}): Promise<Setup2FAResponse> => {
-  return await baseRequest<Setup2FAResponse>({
-    url: 'users/api/verify-otp/',
     method: METHOD.POST,
     data,
   })
@@ -137,17 +120,6 @@ export const resetPasswordUser = async (data: {
 }): Promise<ResetPasswordResponse> => {
   return await baseRequest<ResetPasswordResponse>({
     url: 'users/api/dj-rest-auth/password/reset/confirm/',
-    method: METHOD.POST,
-    data,
-  })
-}
-
-export const setup2FA = async (data: {
-  temp_token: string
-  skip_2fa: boolean
-}): Promise<Setup2FAResponse> => {
-  return await baseRequest<Setup2FAResponse>({
-    url: 'users/api/setup-2fa/',
     method: METHOD.POST,
     data,
   })

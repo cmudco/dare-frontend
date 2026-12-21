@@ -149,8 +149,8 @@ const Sidebar = () => {
   // noopener keeps the new tab from reaching back through window.opener --
   // it is a different origin holding a signed-in session, so it should not be
   // scriptable from here.
-  const handleGoToResearchTools = () => {
-    const url = researchToolsSignInUrl()
+  const handleGoToResearchTools = async () => {
+    const url = await researchToolsSignInUrl()
     if (url) window.open(url, '_blank', 'noopener,noreferrer')
   }
 

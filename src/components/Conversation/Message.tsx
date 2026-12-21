@@ -71,7 +71,9 @@ const Message: React.FC<MessageProps> = ({
     (state: RootState) => state.conversation.activeConversationMessages
   )
   const [isSnippetsOpen, setIsSnippetsOpen] = useState(false)
-  const [showOriginal, setShowOriginal] = useState(false)
+  // Holds the text the original stands in for, so a new version of the message
+  // always shows itself.
+  const [originalShownFor, setOriginalShownFor] = useState<string | null>(null)
   const [feedbackIsLike, setFeedbackIsLike] = useState<boolean | undefined>(
     undefined
   )
@@ -153,9 +155,9 @@ const Message: React.FC<MessageProps> = ({
   const usageIsEstimated = estimatedUsageFields(message).size > 0
 
   const toggleSnippets = () => setIsSnippetsOpen(!isSnippetsOpen)
-  const toggleVersion = () => {
-    setShowOriginal(!showOriginal)
-  }
+  const showOriginal = originalShownFor === message.message
+  const toggleVersion = () =>
+    setOriginalShownFor(showOriginal ? null : message.message)
 
   const handleReaction = (isLike: boolean) => {
     if (!message.id) return
@@ -217,12 +219,6 @@ const Message: React.FC<MessageProps> = ({
 
   const handleModalClose = () => {
     setFeedbackModalState({ ...feedbackModalState, isOpen: false })
-  }
-
-  const handleEdit = () => {
-    if (isSenderMessage(message) && onEditMessage) {
-      onEditMessage(message.id, message.message)
-    }
   }
 
   const handleRegenerate = () => {
@@ -327,19 +323,15 @@ const Message: React.FC<MessageProps> = ({
                 <Copy className='h-4 w-4' />
               )}
             </button>
-            <button
-              className={`mr-1 flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 transition-colors ${
-                message.isEdited || message.isRegenerated
-                  ? showOriginal
-                    ? 'text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              onClick={handleEdit}
-              aria-label='Edit message'
-            >
-              <PencilIcon className='h-4 w-4' />
-            </button>
+            {onEditMessage && (
+              <button
+                className='mr-1 flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 text-muted-foreground transition-colors hover:text-foreground'
+                onClick={() => onEditMessage(message.id, message.message)}
+                aria-label='Edit message'
+              >
+                <PencilIcon className='h-4 w-4' />
+              </button>
+            )}
             <button
               className='mr-1 flex h-7 min-w-[28px] items-center justify-center rounded-sm bg-transparent p-1 text-muted-foreground transition-colors hover:text-red-500'
               onClick={() => setIsDeleteModalOpen(true)}

@@ -35,12 +35,16 @@ export const Hero: React.FC = () => {
             <span className='rounded-full bg-dare/10 px-2 py-0.5 font-mono text-[0.65rem] tracking-wider text-dare uppercase'>
               CMU
             </span>
-            2,000+ students · piloting across institutions
+            3,000+ students · piloting across institutions
           </a>
 
           <h1 className='mt-7 font-serif text-[2.75rem] leading-[1.04] font-semibold tracking-tight text-foreground sm:text-6xl lg:text-[4.25rem]'>
             AI infrastructure built for{' '}
-            <span className='text-dare'>academia and non-profits</span>.
+            <span className='text-dare'>
+              academia, <span className='whitespace-nowrap'>non-profits</span>{' '}
+              and the public sector
+            </span>
+            .
           </h1>
 
           <p className='mx-auto mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground'>

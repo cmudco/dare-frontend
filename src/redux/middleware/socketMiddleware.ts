@@ -23,6 +23,7 @@ interface SocketActionWithPayload {
 }
 import { io, Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
+import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
 import { SenderType } from '@/utils/constants/conversation'
@@ -73,7 +74,7 @@ export interface ClientToServerEvents {
     callback: (response: SocketResponse) => void
   ) => void
   edit_message: (
-    data: { conversationId: string; messageId: string; message: string },
+    data: Record<string, unknown>,
     callback: (response: SocketResponse) => void
   ) => void
   regenerate_response: (
@@ -126,6 +127,17 @@ export const SOCKET_REGENERATE = 'socket/regenerate'
 export const SOCKET_CONTINUE_ARTIFACT = 'socket/continueArtifact'
 export const SOCKET_PAUSE_ARTIFACT = 'socket/pauseArtifact'
 export const SOCKET_STOP_GENERATION = 'socket/stopGeneration'
+
+// Commands that start a reply, and the server event each one is sent as.
+const TURN_EVENTS: Record<
+  string,
+  'send_message' | 'edit_message' | 'regenerate_response'
+> = {
+  [SOCKET_SEND_MESSAGE]: 'send_message',
+  [SOCKET_EDIT_MESSAGE]: 'edit_message',
+  [SOCKET_REGENERATE]: 'regenerate_response',
+}
+
 const STOP_ACK_TIMEOUT_MS = 5000
 export type StopFailure = string | null
 
@@ -133,9 +145,8 @@ export type StopFailure = string | null
 // ACTION CREATORS
 // ════════════════════════════════════════════════════════════════════════════
 
-export const socketConnect = (jwtToken: string) => ({
+export const socketConnect = () => ({
   type: SOCKET_CONNECT as typeof SOCKET_CONNECT,
-  payload: { jwtToken },
 })
 
 export const socketDisconnect = () => ({
@@ -163,10 +174,10 @@ export const socketSendMessage = (
 export const socketEditMessage = (
   conversationId: string,
   messageId: string,
-  message: string
+  payload: Record<string, unknown>
 ) => ({
   type: SOCKET_EDIT_MESSAGE as typeof SOCKET_EDIT_MESSAGE,
-  payload: { conversationId, messageId, message },
+  payload: { conversationId, message_id: messageId, ...payload },
 })
 
 export const socketRegenerate = (
@@ -255,8 +266,6 @@ export function createSocketMiddleware(): Middleware {
       // ─────────────────────────────────────────────────────────────────────
 
       case SOCKET_CONNECT: {
-        const { jwtToken } = typedAction.payload as { jwtToken: string }
-
         // Already connected or connecting - don't create another socket
         if (socket) {
           debugLog('🔌 Socket already exists, skipping connection')
@@ -270,7 +279,7 @@ export function createSocketMiddleware(): Middleware {
         // Create socket connecting to /chat namespace
         socket = io(socketUrl, {
           path: '/socket.io/',
-          auth: { token: jwtToken },
+          auth: socketAuth,
           transports: ['websocket', 'polling'],
           multiplex: false,
           reconnection: true,
@@ -445,7 +454,9 @@ export function createSocketMiddleware(): Middleware {
       // Messages
       // ─────────────────────────────────────────────────────────────────────
 
-      case SOCKET_SEND_MESSAGE: {
+      case SOCKET_SEND_MESSAGE:
+      case SOCKET_EDIT_MESSAGE:
+      case SOCKET_REGENERATE: {
         if (!socket?.connected) {
           console.warn('Cannot send: not connected')
           const error = new Error(
@@ -462,52 +473,12 @@ export function createSocketMiddleware(): Middleware {
         }
 
         socket.emit(
-          'send_message',
+          TURN_EVENTS[typedAction.type],
           typedAction.payload as Record<string, unknown>,
           (response) => {
             if (!response.success) {
               dispatch({
                 type: 'socket/sendError',
-                payload: { error: response.error },
-              })
-            }
-          }
-        )
-        break
-      }
-
-      case SOCKET_EDIT_MESSAGE: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'edit_message',
-          typedAction.payload as {
-            conversationId: string
-            messageId: string
-            message: string
-          },
-          (response) => {
-            if (!response.success) {
-              dispatch({
-                type: 'socket/editError',
-                payload: { error: response.error },
-              })
-            }
-          }
-        )
-        break
-      }
-
-      case SOCKET_REGENERATE: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'regenerate_response',
-          typedAction.payload as Record<string, unknown>,
-          (response) => {
-            if (!response.success) {
-              dispatch({
-                type: 'socket/regenerateError',
                 payload: { error: response.error },
               })
             }

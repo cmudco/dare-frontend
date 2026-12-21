@@ -20,6 +20,7 @@
 import { createAction, type Middleware } from '@reduxjs/toolkit'
 import { io, Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
+import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
 import {
@@ -133,9 +134,7 @@ type TypedWorkflowSocket = Socket<
 // socket events instead.
 // ════════════════════════════════════════════════════════════════════════════
 
-export const workflowSocketConnect = createAction<{ jwtToken: string }>(
-  'workflowSocket/connect'
-)
+export const workflowSocketConnect = createAction('workflowSocket/connect')
 export const workflowSocketDisconnect = createAction(
   'workflowSocket/disconnect'
 )
@@ -226,8 +225,6 @@ export function createWorkflowSocketMiddleware(): Middleware {
     // ─────────────────────────────────────────────────────────────────────
 
     if (workflowSocketConnect.match(action)) {
-      const { jwtToken } = action.payload
-
       // Already connected or connecting - don't create another socket
       if (socket) {
         debugLog('🔧 Workflow socket already exists, skipping connection')
@@ -249,7 +246,7 @@ export function createWorkflowSocketMiddleware(): Middleware {
       // Use websocket first, with polling fallback for compatibility
       socket = io(socketUrl, {
         path: '/socket.io/',
-        auth: { token: jwtToken },
+        auth: socketAuth,
         transports: ['websocket', 'polling'],
         multiplex: false,
         reconnection: true,

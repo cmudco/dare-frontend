@@ -77,8 +77,6 @@ export interface UserState {
   isAuthenticated: boolean
   loading: boolean
   error: string | null
-  temp_token: string
-  token: string
   userLoading: boolean
   successMessage: string | null
   stats: UserStats | null

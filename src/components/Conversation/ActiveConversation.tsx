@@ -190,8 +190,13 @@ const ActiveConversation: React.FC = () => {
     if (
       prevConversation?.conversationId !== currentConversation?.conversationId
     ) {
-      // Save draft for previous conversation
-      if (prevConversation && autoSaveEnabled && conversationInput.trim()) {
+      // Save draft for previous conversation; text being edited is not one
+      if (
+        prevConversation &&
+        !editMessageId &&
+        autoSaveEnabled &&
+        conversationInput.trim()
+      ) {
         dispatch(
           saveDraftForConversation({
             conversationId: prevConversation.conversationId,
@@ -281,14 +286,30 @@ const ActiveConversation: React.FC = () => {
     setScrollToBottomRequest((request) => request + 1)
   }, [])
 
-  const handleEditMessage = (id: string, content: string) => {
-    setEditMessageId(id)
+  // Editing borrows the composer: an unsent message is put aside as the draft
+  // and comes back when the edit is sent or cancelled.
+  const handleEditMessage = (messageId: string, content: string) => {
+    if (
+      activeConversation &&
+      !editMessageId &&
+      autoSaveEnabled &&
+      conversationInput.trim()
+    ) {
+      dispatch(
+        saveDraftForConversation({
+          conversationId: activeConversation.conversationId,
+          text: conversationInput,
+        })
+      )
+    }
+    setEditMessageId(messageId)
     dispatch(updateConversationInput(content))
   }
 
-  const handleCancelEdit = () => {
+  const handleEditEnd = () => {
+    if (!activeConversation) return
     setEditMessageId(null)
-    dispatch(updateConversationInput(''))
+    dispatch(loadDraftForConversation(activeConversation.conversationId))
   }
 
   const handleForkAndContinue = () => {
@@ -338,7 +359,9 @@ const ActiveConversation: React.FC = () => {
             )}
             {activeConversation && conversationHistory.length > 0 && (
               <MessageList
-                onEditMessage={handleEditMessage}
+                onEditMessage={
+                  closedByAssessment ? undefined : handleEditMessage
+                }
                 shouldShowAutoFeedbackModal={shouldShowAutoFeedbackModal}
                 conversationId={activeConversation?.conversationId}
                 scrollToBottomRequest={scrollToBottomRequest}
@@ -366,7 +389,7 @@ const ActiveConversation: React.FC = () => {
               ) : (
                 <ConversationPill
                   editMessageId={editMessageId}
-                  onCancelEdit={handleCancelEdit}
+                  onEditEnd={handleEditEnd}
                   onMessageSent={handleMessageSent}
                   disabled={
                     !activeConversation || activeConversation.isOwner === false

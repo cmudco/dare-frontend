@@ -1,16 +1,14 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
-import { ChunkSettings, User, UserState, UserStats } from '../types/user'
+import { endSession, hasSession, signIn, signOut } from '@/utils/authTokens'
+import { ChunkSettings, User, UserStats } from '../types/user'
 import {
   exchangeSsoCode,
   forgotPasswordUser,
   loginUser,
   registerUser,
   resetPasswordUser,
-  verifyCodeUser,
-  setup2FA as setup2FAAPI,
   getUserDataFromAPI,
   verifyEmailKey,
-  logoutUser,
   uploadProfilePicture,
   resendVerificationEmail,
   getUserStatsFromAPI,
@@ -50,15 +48,7 @@ export const verifyEmailRegistration = createAsyncThunk(
   'user/verifyEmailRegistration',
   async (formData: { key: string }, thunkAPI) => {
     try {
-      const data = await verifyEmailKey(formData)
-      // Store tokens if returned (auto-login after verification)
-      if (data.access) {
-        localStorage.setItem('token', data.access)
-      }
-      if (data.refresh) {
-        localStorage.setItem('refresh_token', data.refresh)
-      }
-      return data
+      return await signIn(() => verifyEmailKey(formData))
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }
@@ -69,11 +59,7 @@ export const userLogin = createAsyncThunk(
   'user/login',
   async (credentials: { email: string; password: string }, thunkAPI) => {
     try {
-      const data = await loginUser(credentials)
-      if (data.access) {
-        localStorage.setItem('token', data.access)
-      }
-      return data
+      return await signIn(() => loginUser(credentials))
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }
@@ -84,12 +70,27 @@ export const ssoLogin = createAsyncThunk(
   'user/ssoLogin',
   async (code: string, thunkAPI) => {
     try {
-      return await exchangeSsoCode(code)
+      return await signIn(() => exchangeSsoCode(code))
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }
   }
 )
+
+const USER_DATA_ATTEMPTS = 10
+const USER_DATA_RETRY_MS = 3000
+
+// A failure that leaves the session standing is the network or the backend, for
+// example mid-deploy. Showing the login page then would look like a sign-out.
+const loadUserData = async (attempt = 1): Promise<User | null> => {
+  try {
+    return await getUserDataFromAPI()
+  } catch (error) {
+    if (!hasSession() || attempt === USER_DATA_ATTEMPTS) throw error
+    await new Promise((resolve) => setTimeout(resolve, USER_DATA_RETRY_MS))
+    return loadUserData(attempt + 1)
+  }
+}
 
 export const getUserData = createAsyncThunk<
   User,
@@ -97,14 +98,13 @@ export const getUserData = createAsyncThunk<
   { rejectValue: string }
 >('user/getUserData', async (_, thunkAPI) => {
   try {
-    const user = await getUserDataFromAPI()
+    const user = await loadUserData()
     if (!user) {
       return thunkAPI.rejectWithValue('No user data found')
     }
 
     if (!user.isActive) {
-      localStorage.removeItem('token')
-      localStorage.removeItem('refresh_token')
+      endSession()
       return thunkAPI.rejectWithValue(
         'This user has been set inactive. Please contact your administrator for assistance.'
       )
@@ -132,39 +132,21 @@ export const getUserStats = createAsyncThunk<
   }
 })
 
-export const userLogout = createAsyncThunk(
-  'user/logoutUser',
-  async (_, thunkAPI) => {
-    try {
-      const data = await logoutUser()
-      localStorage.removeItem('token')
-      localStorage.removeItem('refresh_token')
-      return data
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
+// Signing out takes effect when this is dispatched: state resets and sockets
+// close on `pending`, whatever becomes of the revocation.
+export const userLogout = createAsyncThunk('user/logoutUser', async () => {
+  try {
+    await signOut()
+  } catch (error) {
+    console.error('Revoking the session failed; it will be retried:', error)
   }
-)
+})
 
 export const forgotPassword = createAsyncThunk(
   'user/forgotPassword',
   async (formData: { email: string }, thunkAPI) => {
     try {
       const data = await forgotPasswordUser(formData)
-      return data
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
-  }
-)
-
-export const verifyCode = createAsyncThunk(
-  'user/verifyCode',
-  async (otp: string, thunkAPI) => {
-    try {
-      const state = thunkAPI.getState() as { user: UserState }
-      const { token } = state.user
-      const data = await verifyCodeUser({ otp: otp, temp_token: token })
       return data
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
@@ -197,23 +179,6 @@ export const resetPassword = createAsyncThunk(
   ) => {
     try {
       const data = await resetPasswordUser(formData)
-      return data
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
-  }
-)
-
-export const setup2FA = createAsyncThunk(
-  'user/setup2FA',
-  async (_, thunkAPI) => {
-    const state = thunkAPI.getState() as { user: UserState }
-    const { token } = state.user
-    try {
-      const data = await setup2FAAPI({
-        temp_token: token,
-        skip_2fa: false,
-      })
       return data
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)

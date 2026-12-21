@@ -38,13 +38,9 @@ const Header: React.FC = () => {
 
   // Wallet state is fetched once by <WalletPopover /> on mount.
 
-  const handleLogout = async () => {
-    try {
-      await dispatch(userLogout()).unwrap()
-      navigate('/login')
-    } catch (error) {
-      console.error('Logout failed:', error)
-    }
+  const handleLogout = () => {
+    dispatch(userLogout())
+    navigate('/login')
   }
 
   return (
