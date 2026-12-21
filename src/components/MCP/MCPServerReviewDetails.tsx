@@ -4,6 +4,15 @@ interface MCPServerReviewDetailsProps {
   server: McpServer
 }
 
+const ParsedAddress = ({ url }: { url: URL }) => (
+  <>
+    {url.protocol}//
+    <span className='font-medium text-foreground'>{url.host}</span>
+    {url.pathname}
+    {url.search}
+  </>
+)
+
 /** The submitter picks the name, so a reviewer decides on who added it and where it leads. */
 const MCPServerReviewDetails = ({ server }: MCPServerReviewDetailsProps) => {
   const addresses = [
@@ -31,20 +40,14 @@ const MCPServerReviewDetails = ({ server }: MCPServerReviewDetailsProps) => {
           )}
         </dd>
       </div>
-      {addresses.map(({ label, url }) => {
-        const { protocol, host, pathname, search } = new URL(url)
-        return (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd className='wrap-anywhere'>
-              {protocol}//
-              <span className='font-medium text-foreground'>{host}</span>
-              {pathname}
-              {search}
-            </dd>
-          </div>
-        )
-      })}
+      {addresses.map(({ label, url }) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd className='wrap-anywhere'>
+            {URL.canParse(url) ? <ParsedAddress url={new URL(url)} /> : url}
+          </dd>
+        </div>
+      ))}
     </dl>
   )
 }
