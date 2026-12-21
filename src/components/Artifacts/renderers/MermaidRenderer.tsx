@@ -14,7 +14,7 @@ import {
 mermaid.initialize({
   startOnLoad: false,
   theme: 'default',
-  securityLevel: 'loose',
+  securityLevel: 'strict',
 })
 
 interface ZoomControlsProps {
