@@ -16,7 +16,7 @@ Open [**Settings**](/settings). The **Account** tab contains profile, avatar and
 
 ### Add a remote MCP server
 
-Researchers, supervisors and admins can add a hosted MCP server in [**Settings → Integrations**](/settings/integrations) with **Add Remote MCP**. Its address, and any OAuth token or registration address, must be reachable on the public internet; the form marks an address that is not. A server a researcher adds shows **Pending review** and only that researcher sees it. Once a supervisor or admin selects **Approve** on its card, everyone sees it. A server a supervisor or admin adds is visible to everyone right away.
+Researchers, supervisors and admins can add a hosted MCP server in [**Settings → Integrations**](/settings/integrations) with **Add Remote MCP**. Its address, and any OAuth token or registration address, must be reachable on the public internet; the form marks an address that is not. A server a researcher adds shows **Pending review** and only that researcher sees it. The card shows the address the server connects to; once a supervisor or admin selects **Approve** on it, everyone sees the server. A server a supervisor or admin adds is visible to everyone right away.
 
 Use **Set as Default Prompt** when saving a prompt in **Templates → Prompts** if you want it assigned to new conversations. It is separate from the font-size preference.
 
