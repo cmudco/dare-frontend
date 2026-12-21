@@ -41,12 +41,12 @@ Editing makes another model request and can add usage. Only your latest message 
 
 Open the gear icon in the conversation toolbar to view **Configuration**.
 
-| Control           | What it changes                                                                                                                                             | What to check                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Temperature**   | Variation in generated responses. The control is hidden for models that do not support it.                                                                  | Keep it unchanged while comparing prompts. A lower value does not guarantee a correct answer. |
-| **Max Tokens**    | The configured output-token limit for a response.                                                                                                           | If a response ends early, check this limit and any error before repeating the request.        |
-| **History Limit** | The number of previous messages included in context.                                                                                                        | If a follow-up loses earlier details, check the limit and the context available to the model. |
-| **Effort**        | How long the model reasons before answering, from **Faster** to **Smarter**. It appears only for models that support it, with the levels that model offers. | Higher effort can take longer and use more tokens. Keep it unchanged while comparing prompts. |
+| Control | What it changes | What to check |
+| --- | --- | --- |
+| **Temperature** | Variation in generated responses. The control is hidden for models that do not support it. | Keep it unchanged while comparing prompts. A lower value does not guarantee a correct answer. |
+| **Max Tokens** | The configured output-token limit for a response. | If a response ends early, check this limit and any error before repeating the request. |
+| **History Limit** | The number of previous messages included in context. | If a follow-up loses earlier details, check the limit and the context available to the model. |
+| **Effort** | How long the model reasons before answering, from **Faster** to **Smarter**. It appears only for models that support it, with the levels that model offers. | Higher effort can take longer and use more tokens. Keep it unchanged while comparing prompts. |
 
 A token is a piece of text, not a fixed number of words. Prompts, included history, document text and generated responses can all contribute to token usage. Model context limits still apply when you select more history or documents. The History Limit setting does not delete older messages from the saved conversation.
 
