@@ -47,7 +47,7 @@ flowchart TB
     browser["Browser"]
 
     subgraph frontend["DARE Frontend (React 18)"]
-        routes["React Router v6\nRoutes -> Pages"]
+        routes["React Router v7\nRoutes -> Pages"]
         components["Feature Components\nConversation, Workflows, Files, Artifacts"]
         primitives["UI Primitives\nRadix + Tailwind"]
         store["Redux Toolkit Store\nSlices + async thunks"]
@@ -83,7 +83,7 @@ events. [docs/explanation/architecture.md](docs/explanation/architecture.md) has
 
 ## Quick start
 
-You need Node.js 22+ and a running [DARE backend](https://github.com/cmudco/dare-backend/) on
+You need Node.js 22.12+ and a running [DARE backend](https://github.com/cmudco/dare-backend/) on
 `http://localhost:8000`.
 
 ```bash
@@ -120,7 +120,7 @@ production.
 - **React 18** and **TypeScript**
 - **Vite** for the dev server and build
 - **Redux Toolkit** for state
-- **React Router v6**
+- **React Router v7**
 - **Tailwind CSS v4** and **shadcn/ui** (Radix UI primitives)
 - **Socket.IO client** for live chat and workflow streaming
 - **Formik + Yup** for forms
