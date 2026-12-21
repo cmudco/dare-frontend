@@ -216,9 +216,9 @@ A change is ready only when:
 - **State split.** Server data in TanStack Query; streaming and UI state in Zustand. The two chat
   stores, `websocketStore` (signed in) and `publicWebSocketStore` (public bots), share their event
   handling through `src/stores/core/chatSocketCore.ts`.
-- **Auth storage.** `access_token` and `refresh_token` live in `localStorage`. `baseRequest` sends
-  the access token as `Bearer`; the socket sends it as `auth.token`. Token refresh is disabled
-  (`authService.refreshToken` throws), so expiry means logging in again.
+- **Auth storage.** Never put a token in `localStorage`. The refresh token is an HttpOnly cookie and
+  the access token stays in memory, in `src/utils/authTokens.ts`. Ask `accessToken()` for a token: it
+  renews one about to expire. The socket passes `socketAuth`, so every reconnection gets a fresh token.
 - **Roles.** The user payload has `isCreator` and `platformRole`. Creator-only navigation is in
   `src/types/navigation.ts`. The backend enforces permissions; UI gating is cosmetic.
 - **Routes.** All routes are in `src/App.tsx`; protected routes sit under `ProtectedRoute` +

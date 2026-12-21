@@ -26,6 +26,7 @@ export enum SendRefusalCode {
   PROVIDER_NOT_CONFIGURED = 'provider_not_configured',
   ASSESSMENT_LOCKED = 'assessment_locked',
   ASSESSMENT_ENDED = 'assessment_ended',
+  INVALID_EDIT = 'invalid_edit',
 }
 
 /** A chat send the backend refused, with a reason the user can act on. */

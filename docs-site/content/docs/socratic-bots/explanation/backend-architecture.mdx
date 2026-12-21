@@ -72,7 +72,7 @@ flowchart TB
 | Prefix | What it serves |
 | --- | --- |
 | `admin/` | Django admin (local data only) |
-| `api/users/` | `login/`, `register/`, `token/refresh/`, `token/verify/`, `logout/`, `me/`, `forgot-password/`, notifications, internal user deletion |
+| `api/users/` | `login/`, `register/`, `token/refresh/` and `logout/` (all proxied to DARE, which issues, rotates and revokes the tokens; the refresh token stays in the HttpOnly `socratic_refresh` cookie), `me/`, `forgot-password/`, notifications, internal user deletion |
 | `api/bot-groups/`, `api/bot-groups/<id>/bots/` | Tutor groups and tutors (nested routers) |
 | `api/bots/dare-llms/` | Models available to the user, from DARE |
 | `api/bots/internal/` | Endpoints DARE calls with `X-Internal-Key`: budgets, billing config, model and LiteLLM key dependents |
