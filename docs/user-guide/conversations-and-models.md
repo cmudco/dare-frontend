@@ -52,6 +52,22 @@ A token is a piece of text, not a fixed number of words. Prompts, included histo
 
 Tool settings such as Web Search appear only when supported and enabled. Asking a model to search in a message does not enable a disabled tool.
 
+### Choose how much the AI does on its own
+
+The mode control in the conversation toolbar shows the chat's current mode. Open it to switch:
+
+| Mode | What the AI does |
+| --- | --- |
+| **Manual** | Takes one tool step per reply, then stops so you can decide what is next. |
+| **Augmented** | Works through the task and asks before a connected service changes anything. |
+| **Automated** | Carries the task through without asking. It uses only the tools you turned on. |
+
+In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. Tools that a service marks as read-only do not ask. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
+
+You can switch while a reply is running, and the new mode applies from the next step. A chat where you pick a mode keeps it when you change your default; **Use my default** clears it. The same menu lists the tools you always approve, so you can remove one.
+
+A panel or council cannot stop to ask, so it skips steps that need approval. Use a single model for those. Web search and the code sandbox run without asking whenever they are turned on for the chat.
+
 ### Watch the context window
 
 The ring next to the send button shows how much of the model's context window the last reply used. Open it to see the prompt and reply tokens, the space left, and token totals for the last reply and the whole conversation.

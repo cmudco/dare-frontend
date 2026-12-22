@@ -1,3 +1,4 @@
+import type { InteractionMode } from '@/utils/constants/interactionMode'
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import { endSession, hasSession, signIn, signOut } from '@/utils/authTokens'
 import { ChunkSettings, User, UserStats } from '../types/user'
@@ -278,6 +279,7 @@ export const updateUserProfile = createAsyncThunk<
     industry?: string
     purpose?: string
     referralSource?: string
+    interactionMode?: InteractionMode
   },
   { rejectValue: string }
 >('user/updateUserProfile', async (formData, thunkAPI) => {

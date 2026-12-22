@@ -1,3 +1,4 @@
+import type { InteractionMode } from '@/utils/constants/interactionMode'
 import { User } from '../redux/types/user'
 import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
@@ -158,6 +159,7 @@ export const updateUserData = async (data: {
   industry?: string
   purpose?: string
   referralSource?: string
+  interactionMode?: InteractionMode
 }): Promise<User> => {
   return await baseRequest<User>({
     url: 'users/api/dj-rest-auth/user/',

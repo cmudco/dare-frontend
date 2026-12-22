@@ -38,6 +38,7 @@ import clsx from 'clsx'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
 import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
+import { InteractionModePicker } from '@/components/InteractionMode/InteractionModePicker'
 import { QuillPicker } from './QuillPicker'
 import { useStopGeneration } from '@/hooks/useStopGeneration'
 import { useMessageQueue } from '@/hooks/useMessageQueue'
@@ -510,6 +511,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             )}
 
             <ModelPicker openRequest={modelPickerRequest} />
+            <InteractionModePicker />
             {enableMcp && (
               <MCPServerSelector
                 selectedIds={activeConversation?.selectedMcpServerIds || []}

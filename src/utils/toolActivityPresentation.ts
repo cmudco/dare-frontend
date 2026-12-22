@@ -6,7 +6,7 @@ export interface ToolPresentation {
   executingLabel: string
 }
 
-const humanizeIdentifier = (value: string): string => {
+export const humanizeIdentifier = (value: string): string => {
   const normalized = value
     .replace(/^mcp__[^_]+__/, '')
     .replace(/[_-]+/g, ' ')
@@ -15,6 +15,14 @@ const humanizeIdentifier = (value: string): string => {
 
   if (!normalized) return 'Tool'
   return normalized.charAt(0).toUpperCase() + normalized.slice(1)
+}
+
+/** A connected service's tools are named `<server>__<tool>`. */
+export const splitToolName = (toolName: string) => {
+  const at = toolName.indexOf('__')
+  return at === -1
+    ? { serverSlug: '', name: toolName }
+    : { serverSlug: toolName.slice(0, at), name: toolName.slice(at + 2) }
 }
 
 export const getToolPresentation = (toolName: string): ToolPresentation => {
@@ -95,7 +103,7 @@ export const getToolPresentation = (toolName: string): ToolPresentation => {
     }
   }
 
-  const title = humanizeIdentifier(toolName)
+  const title = humanizeIdentifier(splitToolName(toolName).name)
   return {
     title,
     pendingLabel: `Preparing ${title.toLowerCase()}`,
@@ -107,12 +115,16 @@ export const getToolStatusLabel = (status: ToolCallStatus): string => {
   switch (status) {
     case ToolCallStatus.PENDING:
       return 'Preparing'
+    case ToolCallStatus.AWAITING_APPROVAL:
+      return 'Waiting for you'
     case ToolCallStatus.EXECUTING:
       return 'Running'
     case ToolCallStatus.COMPLETED:
       return 'Complete'
     case ToolCallStatus.FAILED:
       return 'Needs attention'
+    case ToolCallStatus.CANCELLED:
+      return 'Not run'
   }
 }
 

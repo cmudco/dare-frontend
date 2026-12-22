@@ -4,6 +4,7 @@ import {
   ChevronDown,
   ChevronRight,
   CircleAlert,
+  CirclePause,
   ExternalLink,
   Fingerprint,
   Globe,
@@ -19,6 +20,7 @@ import {
 } from '@/redux/types/conversation'
 import { getToolPresentation } from '@/utils/toolActivityPresentation'
 import { ToolActivityRow } from '../ToolActivity/ToolActivityRow'
+import { ToolApprovalCard } from '../ToolActivity/ToolApprovalCard'
 import { getStatusIcon } from '../ToolActivity/toolStatusIcon'
 import { StepHeader, TimelineStep } from '../Timeline'
 import { contextStageSteps, type ActivityStep } from './ContextStages'
@@ -124,6 +126,10 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
       tc.status === ToolCallStatus.PENDING ||
       tc.status === ToolCallStatus.EXECUTING
   )
+  // Only a running turn can act on an answer.
+  const waitingCalls = message.streaming
+    ? toolCalls.filter((tc) => tc.status === ToolCallStatus.AWAITING_APPROVAL)
+    : []
   const failedCalls = toolCalls.filter(
     (tc) => tc.status === ToolCallStatus.FAILED
   )
@@ -157,6 +163,7 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   }
 
   const renderLiveText = () => {
+    if (waitingCalls.length) return 'Waiting for your approval'
     if (activeCalls.length === 1) {
       const active = activeCalls[0]
       const presentation = getToolPresentation(active.toolName)
@@ -184,12 +191,17 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
     const parts: string[] = trace
       ? contextSummaryPieces(trace, toolSearches)
       : []
-    if (toolCalls.length) {
-      const steps = `${toolCalls.length} step${toolCalls.length === 1 ? '' : 's'}`
+    const notRun = toolCalls.filter(
+      (tc) => tc.status === ToolCallStatus.CANCELLED
+    ).length
+    const stepCount = toolCalls.length - notRun
+    if (stepCount) {
+      const steps = `${stepCount} step${stepCount === 1 ? '' : 's'}`
       parts.push(
         roundCount > 1 ? `${steps} across ${roundCount} rounds` : steps
       )
     }
+    if (notRun) parts.push(`${notRun} not run`)
     if (webSources.length) {
       parts.push(
         `${webSources.length} web source${webSources.length === 1 ? '' : 's'}`
@@ -212,6 +224,9 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   }
 
   const renderStatusIcon = () => {
+    if (waitingCalls.length) {
+      return <CirclePause className='h-3.5 w-3.5 text-primary' />
+    }
     if (live) {
       return (
         <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
@@ -301,7 +316,7 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
         <span className='flex min-w-0 items-center gap-2'>
           {renderStatusIcon()}
           <span
-            className={`truncate font-medium ${live ? 'text-shimmer' : ''}`}
+            className={`truncate font-medium ${live && !waitingCalls.length ? 'text-shimmer' : ''}`}
             aria-live='polite'
             aria-atomic='true'
           >
@@ -314,6 +329,18 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
           <ChevronRight size={14} className='shrink-0' />
         )}
       </button>
+
+      {waitingCalls.length > 0 && (
+        <div className='space-y-2 border-t border-border p-3'>
+          {waitingCalls.map((toolCall) => (
+            <ToolApprovalCard
+              key={toolCall.id}
+              messageId={message.id}
+              toolCall={toolCall}
+            />
+          ))}
+        </div>
+      )}
 
       {isExpanded && (
         <div className='border-t border-border p-3'>

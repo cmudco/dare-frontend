@@ -7,11 +7,14 @@ import {
   runProposalCommandAPI,
   startAssistantThreadAPI,
 } from '@/api/assistant'
+import { getConversationAPI } from '@/api/conversation'
 import type {
   AssistantProposal,
   AssistantThread,
   AssistantThreadSummary,
 } from '@/schemas/assistantSocket'
+import type { ProjectState } from '../projectSlice'
+import type { Conversation, ConversationState } from '../types/conversation'
 import type { RootState } from '../store'
 import { getConversations } from './conversation'
 import { getDeletedFiles, getFiles, getFolders } from './file'
@@ -76,6 +79,35 @@ export interface ProposalCommandRequest {
   modelChoices?: Record<string, string>
 }
 
+/** The slices a refresh reads; the root type would refer back to this file. */
+export interface ChangedViewsState {
+  project: ProjectState
+  conversation: ConversationState
+}
+
+/**
+ * Files, chats, projects and agents may all have changed; reload their views.
+ * Returns the open chat as saved, since the next message sends its own copy.
+ */
+export const refreshChangedViews = createAsyncThunk<
+  Conversation | null,
+  void,
+  { state: ChangedViewsState }
+>('assistant/refreshChangedViews', async (_, { dispatch, getState }) => {
+  dispatch(getFiles())
+  dispatch(getDeletedFiles())
+  dispatch(getFolders())
+  dispatch(getTags())
+  dispatch(fetchProjects())
+  dispatch(getConversations())
+  dispatch(getAgents())
+  Object.keys(getState().project.chats).forEach((projectId) =>
+    dispatch(fetchProjectChats(Number(projectId)))
+  )
+  const openChat = getState().conversation.activeConversation
+  return openChat ? await getConversationAPI(openChat.conversationId) : null
+})
+
 export const runProposalCommand = createAsyncThunk<
   AssistantProposal,
   ProposalCommandRequest,
@@ -94,18 +126,7 @@ export const runProposalCommand = createAsyncThunk<
         command === ProposalCommand.APPLY ||
         command === ProposalCommand.UNDO
       ) {
-        // Files, chats, projects and agents may all have changed; refresh their views.
-        const { dispatch, getState } = thunkAPI
-        dispatch(getFiles())
-        dispatch(getDeletedFiles())
-        dispatch(getFolders())
-        dispatch(getTags())
-        dispatch(fetchProjects())
-        dispatch(getConversations())
-        dispatch(getAgents())
-        Object.keys(getState().project.chats).forEach((projectId) =>
-          dispatch(fetchProjectChats(Number(projectId)))
-        )
+        thunkAPI.dispatch(refreshChangedViews())
       }
       return proposal
     } catch (error) {
