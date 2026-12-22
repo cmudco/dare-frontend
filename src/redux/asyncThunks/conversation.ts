@@ -257,45 +257,6 @@ export const updateMessageThunk = createAsyncThunk<
   }
 })
 
-export const updateConversationSelectedIds = createAsyncThunk<
-  Conversation,
-  {
-    conversationId: string
-    selectedEmbeddingIds: number[]
-    selectedFileIds: number[]
-    selectedMediaIds: number[]
-    selectedLibraryIds: number[]
-    selectedGraphIds: number[]
-  },
-  { rejectValue: string }
->(
-  'conversation/updateConversationSelectedIds',
-  async (
-    {
-      conversationId,
-      selectedEmbeddingIds,
-      selectedFileIds,
-      selectedMediaIds,
-      selectedLibraryIds,
-      selectedGraphIds,
-    },
-    thunkAPI
-  ) => {
-    try {
-      const updatedConversation = await updateConversationAPI(conversationId, {
-        selectedEmbeddingIds,
-        selectedFileIds,
-        selectedMediaIds,
-        selectedLibraryIds,
-        selectedGraphIds,
-      })
-      return updatedConversation
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
-  }
-)
-
 export interface SwitchChatSourceModeRequest {
   /** The chat's project files; other selections are left alone. */
   fileIds: number[]

@@ -39,6 +39,8 @@ export interface MyFile {
   // Document parsing. Headline numbers only — the elements behind them come
   // from the dedicated structure endpoint.
   pageCount?: number | null
+  /** Tokens of the whole text, counted once; null until then. */
+  textTokens?: number | null
   pagesWithoutText?: number
   processingMode?: DocumentProcessingMode
   parserName?: DocumentParser | null
