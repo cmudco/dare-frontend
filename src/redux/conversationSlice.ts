@@ -814,7 +814,24 @@ const conversationSlice = createSlice({
         if (!saved || saved.conversationId !== open?.conversationId) return
         open.ragMode = saved.ragMode
         open.selectedGraphIds = saved.selectedGraphIds
-        state.selectedGraphIds = saved.selectedGraphIds ?? []
+        open.selectedFolderIds = saved.selectedFolderIds
+        open.selectedReadFolderIds = saved.selectedReadFolderIds
+        open.selectedFileIds = saved.selectedFileIds
+        open.selectedEmbeddingIds = saved.selectedEmbeddingIds
+        selectGroups(state, saved)
+        // A change moves documents between read and searched; it adds none.
+        const picked = new Map(
+          [...state.selectedFiles, ...state.selectedEmbeddings].map((file) => [
+            file.id,
+            file,
+          ])
+        )
+        selectSources(
+          state,
+          [...picked.values()],
+          saved.selectedFileIds ?? [],
+          saved.selectedEmbeddingIds ?? []
+        )
       })
       .addCase(answerToolApproval.fulfilled, (state, action) => {
         const { decision, toolName } = action.meta.arg

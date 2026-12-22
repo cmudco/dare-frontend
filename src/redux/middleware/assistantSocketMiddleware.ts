@@ -28,11 +28,11 @@ import {
   assistantSendRequested,
 } from '@/redux/assistantSlice'
 import {
+  hasAppliedChanges,
   refreshChangedViews,
   type ChangedViewsState,
 } from '@/redux/asyncThunks/assistant'
 import { userLogout } from '@/redux/asyncThunks/user'
-import { ProposalStatus } from '@/utils/constants/assistant'
 
 interface SendAck {
   ok?: boolean
@@ -86,12 +86,9 @@ export const assistantSocketMiddleware: Middleware<
         const parsed = AssistantEventSchema.safeParse(raw)
         if (!parsed.success) return
         dispatch(assistantEventReceived(parsed.data))
-        // In Automated mode the reply arrives with its changes already made.
         if (
           parsed.data.type === 'assistant_message' &&
-          parsed.data.message.proposals.some(
-            (proposal) => proposal.status !== ProposalStatus.PENDING
-          )
+          hasAppliedChanges(parsed.data.message)
         )
           dispatch(refreshChangedViews())
       })

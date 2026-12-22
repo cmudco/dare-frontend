@@ -6,6 +6,7 @@ import {
   FeedbackCategory,
   FeedbackStep,
   FeedbackState,
+  HelpTab,
 } from './types/feedback'
 
 // Re-export types for convenience
@@ -21,6 +22,7 @@ export type {
 
 const initialState: FeedbackState = {
   isOpen: false,
+  tab: HelpTab.ASSISTANT,
   currentStep: 'emotion',
   direction: 1,
   data: {
@@ -56,6 +58,12 @@ const triggerConfetti = () => {
   })
 }
 
+/** Closed with an empty form; the tab is kept for the next visit. */
+const closed = ({ tab }: FeedbackState): FeedbackState => ({
+  ...initialState,
+  tab,
+})
+
 const feedbackSlice = createSlice({
   name: 'feedback',
   initialState,
@@ -63,15 +71,13 @@ const feedbackSlice = createSlice({
     openFeedback: (state) => {
       state.isOpen = true
     },
-    closeFeedback: () => {
-      return initialState
-    },
+    closeFeedback: closed,
     toggleFeedback: (state) => {
-      if (state.isOpen) {
-        return initialState
-      } else {
-        state.isOpen = true
-      }
+      if (state.isOpen) return closed(state)
+      state.isOpen = true
+    },
+    feedbackTabChanged: (state, action: PayloadAction<HelpTab>) => {
+      state.tab = action.payload
     },
     nextStep: (state) => {
       const currentIndex = STEP_ORDER.indexOf(state.currentStep)
@@ -155,6 +161,7 @@ export const {
   openFeedback,
   closeFeedback,
   toggleFeedback,
+  feedbackTabChanged,
   nextStep,
   prevStep,
   goToStep,
