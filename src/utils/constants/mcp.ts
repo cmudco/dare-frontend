@@ -22,6 +22,15 @@ export enum McpAuthType {
   OAUTH2 = 'oauth2',
 }
 
+/** A pending server is shown only to its creator and to reviewers. */
+export enum McpReviewStatus {
+  PENDING = 'pending',
+  APPROVED = 'approved',
+}
+
+/** Mirrors the backend's reviewers; superusers without one of these roles approve in admin. */
+export const MCP_SERVER_REVIEWER_ROLES = new Set(['SUPERADMIN', 'SUPERVISOR'])
+
 /**
  * Execution status for MCP tool calls
  */
