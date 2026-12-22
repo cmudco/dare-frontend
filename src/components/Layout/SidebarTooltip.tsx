@@ -14,7 +14,8 @@ export const SidebarTooltip = ({
   enabled,
   children,
 }: SidebarTooltipProps) => (
-  <Tooltip>
+  // A name the mouse can move onto would block the next icon's.
+  <Tooltip disableHoverableContent delayDuration={200}>
     <TooltipTrigger asChild>{children}</TooltipTrigger>
     {enabled && <TooltipContent side='right'>{label}</TooltipContent>}
   </Tooltip>
