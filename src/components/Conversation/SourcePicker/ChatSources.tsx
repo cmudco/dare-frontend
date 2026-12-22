@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ChevronDown } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -14,7 +15,6 @@ import SearchSettings from './SearchSettings'
 import { SEARCH_STYLES } from './searchStyles'
 import { tableHint } from './tableHint'
 import type { PickerSource, SourceUse, UsedSource } from './types'
-import { useSettingsOpen } from './useSettingsOpen'
 
 const HEADING = 'flex h-8 items-center justify-between gap-2 px-2'
 const EMPTY = 'px-2 py-2 text-xs text-muted-foreground'
@@ -41,12 +41,14 @@ const ChatSources = ({
   const style = conversation?.ragMode ?? RagMode.ADVANCED
   const passages =
     conversation?.maxContextSnippets ?? MODEL_CONFIG.maxContextSnippets
-  const [settingsOpen, setSettingsOpen] = useSettingsOpen()
+  const [settingsOpen, setSettingsOpen] = useState(false)
   const readSize = useReadSize()
   const { tooLong, sandboxAvailable, sandboxTakesFiles } = readSize
   const hint = tableHint(used, sandboxAvailable, sandboxTakesFiles)
   const searched = used.filter(({ use }) => use === 'search')
   const read = used.filter(({ use }) => use === 'read')
+  // Folded again once nothing is searched, so they return folded too.
+  if (settingsOpen && searched.length === 0) setSettingsOpen(false)
 
   const row = ({ source, use }: UsedSource) => (
     <ChatSourceRow
@@ -89,22 +91,24 @@ const ChatSources = ({
               className={HEADING}
             >
               <h4 className='text-xs font-semibold'>Searched</h4>
-              <button
-                type='button'
-                aria-expanded={settingsOpen}
-                aria-label={`Search settings: ${SEARCH_STYLES[style].label}, ${passages} passages`}
-                onClick={() => setSettingsOpen(!settingsOpen)}
-                className='-mr-2 flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
-              >
-                {SEARCH_STYLES[style].label}, {passages}{' '}
-                {passages === 1 ? 'passage' : 'passages'}
-                <ChevronDown
-                  className={cn(
-                    'h-3.5 w-3.5 transition-transform',
-                    settingsOpen && 'rotate-180'
-                  )}
-                />
-              </button>
+              {searched.length > 0 && (
+                <button
+                  type='button'
+                  aria-expanded={settingsOpen}
+                  aria-label={`Search settings: ${SEARCH_STYLES[style].label}, ${passages} passages`}
+                  onClick={() => setSettingsOpen(!settingsOpen)}
+                  className='-mr-2 flex h-7 cursor-pointer items-center gap-1 rounded-md px-2 text-xs text-muted-foreground tabular-nums transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+                >
+                  {SEARCH_STYLES[style].label}, {passages}{' '}
+                  {passages === 1 ? 'passage' : 'passages'}
+                  <ChevronDown
+                    className={cn(
+                      'h-3.5 w-3.5 transition-transform',
+                      settingsOpen && 'rotate-180'
+                    )}
+                  />
+                </button>
+              )}
             </motion.div>
             {settingsOpen && (
               <motion.div

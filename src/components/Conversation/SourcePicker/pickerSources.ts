@@ -171,21 +171,6 @@ export const graphSource = (
   }
 }
 
-const AUTO_READ_FILE_TOKENS = 20_000
-const AUTO_READ_CHAT_TOKENS = 100_000
-
-/** Short files are read in full while they leave most of the model free. */
-export const automaticUse = (
-  source: PickerSource,
-  readTokens: number,
-  modelLimit: number
-): SourceUse => {
-  if (source.uses.length === 1) return source.uses[0]
-  const budget = Math.min(AUTO_READ_CHAT_TOKENS, modelLimit / 2)
-  const short =
-    source.kind === 'file' &&
-    source.tokens !== null &&
-    source.tokens <= AUTO_READ_FILE_TOKENS &&
-    readTokens + source.tokens <= budget
-  return short ? 'read' : 'search'
-}
+/** A new pick is searched; one that has no index can only be read in full. */
+export const defaultUse = ({ uses }: PickerSource): SourceUse =>
+  uses.includes('search') ? 'search' : 'read'
