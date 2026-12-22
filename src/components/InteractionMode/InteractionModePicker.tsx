@@ -57,7 +57,7 @@ export const InteractionModePicker = () => {
           aria-label={`AI interaction mode: ${INTERACTION_MODE_LABELS[mode]}`}
         >
           <InteractionModeIcon mode={mode} className='h-4 w-4' />
-          <span className='hidden sm:inline'>
+          <span className='hidden @lg:inline'>
             {INTERACTION_MODE_LABELS[mode]}
           </span>
           <ChevronDown className='h-3 w-3 opacity-60' />

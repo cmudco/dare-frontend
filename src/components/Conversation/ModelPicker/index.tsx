@@ -249,7 +249,7 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
           data-tour='model-picker'
           layout
           whileTap={{ scale: 0.98 }}
-          className={`group flex h-9 max-w-full min-w-0 items-center gap-2 rounded-full border px-3 font-medium transition-all focus:ring-2 focus:ring-offset-1 focus:ring-offset-background focus:outline-hidden sm:px-4 ${open ? 'ring-2 ring-primary' : ''} ${multi ? '' : open ? 'bg-accent/50' : 'bg-accent/30 hover:bg-accent/60'} ${triggerTone}`}
+          className={`group flex h-9 max-w-full min-w-24 items-center gap-2 rounded-full border px-3 font-medium transition-all focus:ring-2 focus:ring-offset-1 focus:ring-offset-background focus:outline-hidden sm:px-4 ${open ? 'ring-2 ring-primary' : ''} ${multi ? 'shrink-0' : open ? 'bg-accent/50' : 'bg-accent/30 hover:bg-accent/60'} ${triggerTone}`}
         >
           {multi ? (
             <>
@@ -260,7 +260,7 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
                 {responders.length}
               </span>
               {active && (
-                <span className='hidden text-xs whitespace-nowrap tabular-nums opacity-70 lg:inline'>
+                <span className='hidden text-xs whitespace-nowrap tabular-nums opacity-70 @lg:inline'>
                   {formatEstimateCost(estimate.costUsd)}
                 </span>
               )}

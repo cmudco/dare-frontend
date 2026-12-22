@@ -500,7 +500,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             disabled && 'pointer-events-none opacity-50'
           )}
         >
-          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
+          <div className='@container flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
             {enableRag && <SourcePicker />}
             {!assessmentLocked && (
               <>
