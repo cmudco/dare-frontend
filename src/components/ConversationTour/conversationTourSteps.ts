@@ -75,7 +75,7 @@ const BASE_STEPS: ConversationTourStep[] = [
     target: '[data-tour="interaction-mode"]',
     title: 'Choose How Much the AI Does',
     description:
-      'Manual takes one step at a time, Augmented asks before a connected service changes anything, and Automated carries the task through.',
+      'Manual does one action per reply, Augmented asks before it uses a connected service, and Automated carries the task through.',
     icon: ShieldCheck,
     placement: 'top',
   },

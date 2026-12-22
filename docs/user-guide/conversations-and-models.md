@@ -58,11 +58,11 @@ The mode icon, left of the model in the conversation toolbar, shows the chat's c
 
 | Mode | What the AI does |
 | --- | --- |
-| **Manual** | Takes one tool step per reply, then stops so you can decide what is next. |
-| **Augmented** | Works through the task and asks before a connected service changes anything. |
+| **Manual** | Does one action per reply, then stops so you can decide what is next. A web search, a code run, or one use of a connected service each count as an action. One web search may look up several things. |
+| **Augmented** | Works through the task and asks before it uses a connected service. |
 | **Automated** | Carries the task through without asking. It uses only the tools you turned on. |
 
-In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. Tools that a service marks as read-only do not ask. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
+In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
 
 You can switch while a reply is running, and the new mode applies from the next step. A chat where you pick a mode keeps it when you change your default; **Use my default** clears it. The same menu lists the tools you always approve, so you can remove one.
 

@@ -16,13 +16,13 @@ export const INTERACTION_MODE_OPTIONS: InteractionModeOption[] = [
     value: InteractionMode.MANUAL,
     label: 'Manual',
     description:
-      'You guide each step. One tool step per reply, then you decide what is next.',
+      'You guide each step. One action per reply, then you decide what is next.',
   },
   {
     value: InteractionMode.AUGMENTED,
     label: 'Augmented',
     description:
-      'The AI prepares the work and asks before a connected service changes anything.',
+      'The AI prepares the work and asks before it uses a connected service.',
   },
   {
     value: InteractionMode.AUTOMATED,
