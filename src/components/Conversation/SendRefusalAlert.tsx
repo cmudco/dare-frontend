@@ -14,6 +14,8 @@ import { Button } from '@/components/ui/button'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { fetchMyAssessments } from '@/redux/asyncThunks/assessment'
 import { getWallets } from '@/redux/asyncThunks/billing'
+import { assistantQuestionQueued } from '@/redux/assistantSlice'
+import { openFeedback } from '@/redux/feedbackSlice'
 import { SendRefusalCode, clearSendRefusal } from '@/redux/slices/socketSlice'
 
 const TITLES: Record<SendRefusalCode, string> = {
@@ -42,6 +44,9 @@ const WALLET_CODES: ReadonlySet<SendRefusalCode> = new Set([
   SendRefusalCode.SPEND_LIMIT_REACHED,
 ])
 
+// Asked by the alert's Ask DARE button, which reads the chat's last error.
+const EXPLAIN_QUESTION = "Why wasn't my last message sent, and how do I fix it?"
+
 const ASSESSMENT_CODES: ReadonlySet<SendRefusalCode> = new Set([
   SendRefusalCode.ASSESSMENT_LOCKED,
   SendRefusalCode.ASSESSMENT_ENDED,
@@ -57,6 +62,9 @@ const SendRefusalAlert = () => {
     sendRefusal !== null && ASSESSMENT_CODES.has(sendRefusal.code)
   const isWallet = sendRefusal !== null && WALLET_CODES.has(sendRefusal.code)
 
+  const canExplain =
+    isWallet || sendRefusal?.code === SendRefusalCode.PROVIDER_NOT_CONFIGURED
+
   useEffect(() => {
     if (isWallet) dispatch(getWallets())
   }, [isWallet, dispatch])
@@ -67,6 +75,11 @@ const SendRefusalAlert = () => {
   }, [isAssessment, dispatch])
 
   const dismiss = () => dispatch(clearSendRefusal())
+  const askDare = () => {
+    dismiss()
+    dispatch(assistantQuestionQueued(EXPLAIN_QUESTION))
+    dispatch(openFeedback())
+  }
   const Icon = sendRefusal && ICONS[sendRefusal.code]
 
   return (
@@ -98,7 +111,12 @@ const SendRefusalAlert = () => {
                     <Link to='/billing/'>Add funds</Link>
                   </Button>
                 )}
-                <Button size='sm' variant='outline' onClick={dismiss}>
+                {canExplain && (
+                  <Button size='sm' variant='outline' onClick={askDare}>
+                    Ask DARE
+                  </Button>
+                )}
+                <Button size='sm' variant='ghost' onClick={dismiss}>
                   Got it
                 </Button>
               </div>

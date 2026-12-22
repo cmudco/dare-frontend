@@ -21,8 +21,16 @@ export function AssistantChat() {
   const [draft, setDraft] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLTextAreaElement>(null)
-  const { messages, usage, threadStatus, isAnswering, liveSteps, error } =
-    useAppSelector(selectAssistant)
+  const {
+    messages,
+    usage,
+    threadStatus,
+    connection,
+    isAnswering,
+    liveSteps,
+    pendingQuestion,
+    error,
+  } = useAppSelector(selectAssistant)
   const limitReached = useAppSelector(selectAssistantLimitReached)
   const isLoading = threadStatus === 'loading'
   const intro = assistantIntroFor(location.pathname)
@@ -34,6 +42,19 @@ export function AssistantChat() {
   useEffect(() => {
     inputRef.current?.focus()
   }, [])
+
+  // The question can be asked before this panel, and its socket, exist.
+  const ready =
+    connection === 'connected' && threadStatus === 'succeeded' && !isAnswering
+  useEffect(() => {
+    if (!pendingQuestion || !ready || limitReached) return
+    dispatch(
+      assistantSocketSend({
+        message: pendingQuestion,
+        path: location.pathname,
+      })
+    )
+  }, [pendingQuestion, ready, limitReached, location.pathname, dispatch])
 
   const submit = (text: string) => {
     if (!text.trim() || isAnswering || limitReached) return

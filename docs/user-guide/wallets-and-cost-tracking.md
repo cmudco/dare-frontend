@@ -32,6 +32,32 @@ Where cached-input pricing is configured and reported, that part of the input ca
 
 For a locally hosted model, a configured token rate is an accounting rate. It does not automatically measure electricity, GPU time or the full operating cost. A zero recorded amount does not establish that hosting the model costs nothing.
 
+### Pay less for repeated input: caching
+
+Every question sends the chat again: your prompt, the files read in full, earlier messages, then the new question. When a prompt starts exactly like the one before it, the provider reuses that part from its **cache** and charges less for it, usually a tenth of the price or less. DARE uses this automatically. A small database icon next to a reply's cost means part of its input was cached; point at the cost to see how much.
+
+What keeps the cache working:
+
+- **Ask your questions close together.** Providers drop the cache after a few minutes without use.
+- **Choose your files first, then ask.** Adding, removing or switching a file that is read in full charges the whole prompt at full price once. The next question is cached again.
+- **Stay on one model.** Each model has its own cache.
+- **Keep the prompt and earlier messages as they are.** Once a chat is longer than its **History Limit**, the oldest message drops out each time and less can be reused.
+
+Very short chats are not cached.
+
+### Use fewer tokens
+
+| If you                                                      | Then                                                                                                           |
+| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| Have one or two questions about long documents              | Set them to **Searched**. DARE sends only the passages that match, not the whole document.                     |
+| Have many questions about the same documents in one sitting | **Read in full** can cost about the same per question after the first one, because the documents are cached.   |
+| Start a new topic                                           | Start a new chat. Earlier messages are sent again with every question.                                         |
+| Have a simple task                                          | Pick a cheaper model, or lower **Effort**. Thinking counts as output, which costs the most.                    |
+| Use a panel or council                                      | Expect to pay for every model, plus the reviews and the chairman. A single model is enough for most questions. |
+| Work with a very large spreadsheet                          | The code sandbox can cost less than reading it in full. For a small file it costs more.                        |
+
+The ring next to the send button shows how full the last prompt was. Ask DARE can tell you which model you spend the most on and how much of your input was cached.
+
 ### See your environmental impact
 
 Open the [Dashboard](/dashboard) and choose **Environmental Impact**. It estimates the energy, carbon and water behind your AI replies, in total and per model, for the period you pick. These are estimates from published model data, not meter readings, and replies from models without data are left out.

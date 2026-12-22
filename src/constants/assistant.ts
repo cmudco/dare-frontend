@@ -29,7 +29,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
       title: 'Questions about this chat?',
       suggestions: [
         "What's set up in this chat?",
-        'How do I attach files to a chat?',
+        'Why did my last reply fail?',
         'Which retrieval mode should I use?',
       ],
     },
