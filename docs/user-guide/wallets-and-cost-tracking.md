@@ -32,6 +32,10 @@ Where cached-input pricing is configured and reported, that part of the input ca
 
 For a locally hosted model, a configured token rate is an accounting rate. It does not automatically measure electricity, GPU time or the full operating cost. A zero recorded amount does not establish that hosting the model costs nothing.
 
+### See your environmental impact
+
+Open the [Dashboard](/dashboard) and choose **Environmental Impact**. It estimates the energy, carbon and water behind your AI replies, in total and per model, for the period you pick. These are estimates from published model data, not meter readings, and replies from models without data are left out.
+
 ### Handle insufficient credit
 
 An allowance is not unlimited access. An insufficient-balance error can prevent a request. Send your deployment administrator the model name, time and error when requesting more credit.

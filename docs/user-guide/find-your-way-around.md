@@ -14,6 +14,7 @@ order: 2
 | [Conversations](/conversation) | Start a chat, reopen its history and export a conversation. |
 | [Projects](/projects) | Organize related conversations and source selections. |
 | [Sources](/files) | Upload files and check document-processing status. |
+| [Knowledge graphs](/knowledge-graphs) | See the names in your documents and how they connect. |
 | [Templates — Prompts](/templates/prompts) | Save instructions and manage their versions. |
 | [Templates — Agents](/templates/agents) | Save a prompt, model and settings as an agent template. |
 | [Workflows](/workflows) | Connect processing steps and inspect their results. |
@@ -31,7 +32,16 @@ Research and Research Tools depend on enabled features and permissions. My Group
 
 ### Ask DARE for help
 
-The question-bubble control in the bottom-right opens **Ask DARE**. Ask a specific question about the page or task you are working on. The assistant can explain controls and propose supported actions. Review the proposal before choosing **Apply**; opening help is not permission to change your files. Check the result in the application after applying an action. Each applied change has an **Undo**, and **Undo all** reverses the whole proposal.
+The question-bubble control in the bottom-right opens **Ask DARE**. Ask a specific question about the page or task you are working on. The assistant can explain controls, look things up in your account and propose supported actions. For example:
+
+- **Why isn't my graph finished?** or **Did my last workflow run fail?** It reads the status and the error.
+- **Which graph is this chat using?** It reads the open chat's setup.
+- **Which model did I spend the most on this month?** It adds up your usage, cost and energy.
+- **Use the Watergate graph in my history chats.** It prepares the change for you.
+
+It sees only your own account. Review the proposal before choosing **Apply**; opening help is not permission to change your files. Check the result in the application after applying an action. Each applied change has an **Undo**, and **Undo all** reverses the whole proposal.
+
+Ask DARE follows your [AI interaction mode](/settings/chat), or the mode of the chat you have open. In **Manual** it only explains the steps. In **Augmented** it proposes changes for you to apply. In **Automated** it applies them right away, and each one still has an **Undo**.
 
 When DARE adds something new, a **What's New** dialog opens the next time you sign in.
 

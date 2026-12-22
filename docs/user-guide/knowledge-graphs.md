@@ -8,6 +8,28 @@ order: 4.5
 
 # Knowledge graphs
 
+### Build a graph
+
+1. Open [**Knowledge graphs**](/knowledge-graphs) and choose **New graph**.
+2. Enter a **Graph name**, pick documents under **Files** or **Folders**, and choose **Create graph**. A folder adds the files it holds at that moment.
+3. Wait about a minute. DARE finds the names in the documents and their spellings. This part is free.
+
+If the graph stays empty, check that its documents finished processing in [Sources](/files).
+
+### Read relationships
+
+Names alone show who appears together. Relationships also say how: who married, hired or testified for whom, with the sentence that says so. Reading them is optional and costs credit.
+
+1. Open the graph and choose **Relationships**.
+2. Say what you want to learn, then choose **Suggest types**, or add your own. Remove any you don't need.
+3. Check the estimated cost and choose **Approve and start**. Nothing is read before you approve.
+
+The page counts the passages read so far. If it says the last run didn't finish, read the reason and run it again. When you add documents later, the graph shows how many are **not read for relationships yet**; approve those to include them.
+
+### Use a graph in a chat
+
+Open **Sources** in a chat and pick the graph. Its documents are searched, and answers can follow the graph's relationships. A graph belongs to chats, not to projects, so pick it in each chat that needs it. You can also ask **Ask DARE** to add a graph to several chats at once.
+
 ### Names and their spellings
 
 A knowledge graph shows the names found in the documents you chose. Spellings of one name become
