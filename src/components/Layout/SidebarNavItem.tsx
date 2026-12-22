@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { LockClosedIcon } from '@heroicons/react/20/solid'
-import { Tooltip, TooltipContent, TooltipTrigger } from '../ui/tooltip'
 import { cn } from '@/lib/utils'
+import { SidebarTooltip } from './SidebarTooltip'
 
 interface SidebarNavItemProps {
   name: string
@@ -62,35 +62,41 @@ const SidebarNavItem = ({
 
   if (lockedUntil) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <span
-            tabIndex={0}
-            aria-disabled
-            aria-label={`${name}, locked until ${lockedUntil}`}
-            className={cn(shape, 'cursor-not-allowed text-muted-foreground')}
-          >
-            {content}
-          </span>
-        </TooltipTrigger>
-        <TooltipContent side='right'>Locked until {lockedUntil}</TooltipContent>
-      </Tooltip>
+      <SidebarTooltip
+        label={
+          isCollapsed
+            ? `${name}, locked until ${lockedUntil}`
+            : `Locked until ${lockedUntil}`
+        }
+        enabled
+      >
+        <span
+          tabIndex={0}
+          aria-disabled
+          aria-label={`${name}, locked until ${lockedUntil}`}
+          className={cn(shape, 'cursor-not-allowed text-muted-foreground')}
+        >
+          {content}
+        </span>
+      </SidebarTooltip>
     )
   }
 
   return (
-    <Link
-      to={path}
-      className={cn(
-        shape,
-        'press [--press-scale:1.03_0.92]',
-        isActive
-          ? 'bg-sidebar-accent text-sidebar-accent-foreground'
-          : 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground'
-      )}
-    >
-      {content}
-    </Link>
+    <SidebarTooltip label={name} enabled={isCollapsed}>
+      <Link
+        to={path}
+        className={cn(
+          shape,
+          'press [--press-scale:1.03_0.92]',
+          isActive
+            ? 'bg-sidebar-accent text-sidebar-accent-foreground'
+            : 'hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground active:bg-sidebar-accent active:text-sidebar-accent-foreground'
+        )}
+      >
+        {content}
+      </Link>
+    </SidebarTooltip>
   )
 }
 

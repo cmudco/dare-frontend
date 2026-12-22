@@ -26,7 +26,7 @@ order: 2
 
 The DARE logo opens the dashboard. The wallet control shows the selected wallet and balance. The bell opens notifications, the theme button switches appearance, and the avatar opens the account menu.
 
-Use the sidebar arrow to collapse or expand navigation. On narrow screens, entries can appear as icons; their navigation labels remain available. The header can hide your name and email while retaining the avatar.
+The sidebar starts closed and shows icons; point at one to read its name. Use the sidebar arrow to open or close it. The header can hide your name and email while retaining the avatar.
 
 Research and Research Tools depend on enabled features and permissions. My Groups appears for users who own groups; it holds each group's wallet and assessment. Memory and Integrations are tabs in Settings when enabled. Ask your deployment administrator about a missing tool; changing your profile does not grant access to it.
 
