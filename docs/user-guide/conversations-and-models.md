@@ -66,7 +66,7 @@ In Manual and Augmented, a card shows the exact content before it is sent. Choos
 
 You can switch while a reply is running, and the new mode applies from the next step. A chat where you pick a mode keeps it when you change your default; **Use my default** clears it. The same menu lists the tools you always approve, so you can remove one.
 
-A panel or council cannot stop to ask, so it skips steps that need approval. Use a single model for those. Web search and the code sandbox run without asking whenever they are turned on for the chat.
+In every mode, a panel or council skips steps that could change something in a connected service, because each model would repeat them. It also skips tools that the service does not mark as read-only. Use a single model for those. Web search and the code sandbox run without asking whenever they are turned on for the chat.
 
 ### Watch the context window
 
