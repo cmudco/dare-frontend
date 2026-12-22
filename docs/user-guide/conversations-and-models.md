@@ -54,7 +54,7 @@ Tool settings such as Web Search appear only when supported and enabled. Asking 
 
 ### Choose how much the AI does on its own
 
-The mode control in the conversation toolbar shows the chat's current mode. Open it to switch:
+The mode icon, left of the model in the conversation toolbar, shows the chat's current mode: a hand for **Manual**, a shield for **Augmented** and two arrows for **Automated**. Point at it to read the name, or open it to switch:
 
 | Mode | What the AI does |
 | --- | --- |

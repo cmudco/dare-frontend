@@ -1,4 +1,3 @@
-import { ChevronDown } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -50,17 +49,15 @@ export const InteractionModePicker = () => {
         <Button
           data-tour='interaction-mode'
           variant='ghost'
-          size='sm'
           disabled={!conversation}
-          className='shrink-0 gap-1 rounded-lg px-2.5 py-1.5 text-muted-foreground'
-          title='AI interaction mode'
+          className='h-9 w-9 shrink-0 p-0 hover:bg-accent'
+          title={`AI interaction mode: ${INTERACTION_MODE_LABELS[mode]}`}
           aria-label={`AI interaction mode: ${INTERACTION_MODE_LABELS[mode]}`}
         >
-          <InteractionModeIcon mode={mode} className='h-4 w-4' />
-          <span className='hidden @lg:inline'>
-            {INTERACTION_MODE_LABELS[mode]}
-          </span>
-          <ChevronDown className='h-3 w-3 opacity-60' />
+          <InteractionModeIcon
+            mode={mode}
+            className='h-5 w-5 text-muted-foreground transition-colors hover:text-foreground'
+          />
         </Button>
       </PopoverTrigger>
       <PopoverContent

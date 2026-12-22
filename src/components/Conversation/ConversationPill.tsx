@@ -510,8 +510,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
               </>
             )}
 
-            <ModelPicker openRequest={modelPickerRequest} />
             <InteractionModePicker />
+            <ModelPicker openRequest={modelPickerRequest} />
             {enableMcp && (
               <MCPServerSelector
                 selectedIds={activeConversation?.selectedMcpServerIds || []}
