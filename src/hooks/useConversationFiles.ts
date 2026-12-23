@@ -48,7 +48,8 @@ export function useConversationFiles(
   const effectiveOwnerId = getConversationFileOwnerId(conversation)
   const { allFiles, ownerFiles, isLoading } = useOwnerFiles(
     files,
-    effectiveOwnerId
+    effectiveOwnerId,
+    conversation?.conversationId
   )
 
   useEffect(() => {
