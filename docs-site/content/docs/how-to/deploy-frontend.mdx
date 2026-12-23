@@ -155,6 +155,12 @@ DARE's own servers deploy over SSH from GitHub Actions. Staging deploys on every
 on the server, runs `npm run build` with Node 22, copies `dist/` into `/var/www/dare-frontend`
 next to the previous builds, removes files no build has shipped for two weeks, and restarts Nginx.
 
+Both workflows connect only to a server whose host key is pinned in the `SSH_KNOWN_HOSTS` repository
+secret, and stop when it is empty. The secret holds `known_hosts` lines for the staging and
+production servers, each starting with the exact host name or address in `STAGING_SSH_HOST` or
+`SSH_HOST`. Read the keys on the server itself (`/etc/ssh/ssh_host_*_key.pub`), and update the secret
+when a server's keys change.
+
 ## Troubleshooting
 
 - **White screen, or deep links return 404.** The server has no SPA fallback. Add
