@@ -15,6 +15,7 @@ import type {
   PickerModel,
 } from '@/redux/types/conversation'
 import { SenderType } from '@/utils/constants/conversation'
+import { seatLabels } from '@/utils/ensemble'
 
 type SimulateOptions = { depth?: 'panel' | 'council'; messageId?: string }
 
@@ -46,7 +47,13 @@ const FALLBACK: PickerModel[] = [
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
-const participant = (model: PickerModel): DeliberationParticipant => ({
+const participant = (
+  model: PickerModel,
+  seat: number | null,
+  label: string
+): DeliberationParticipant => ({
+  seat,
+  label,
   modelId: model.id,
   modelName: model.name,
   provider: model.provider,
@@ -96,13 +103,14 @@ export const installDeliberationDevTools = (store: Store<RootState>) => {
     }
 
     const defaults = store.getState().ensemble.defaults
+    const labels = seatLabels(models.map((model) => model.name))
     const deliberation: Deliberation = {
       depth,
       responders: models.map((model, i) => ({
-        ...participant(model),
+        ...participant(model, i + 1, labels[i]),
         angle: state.ensemble.briefs.angles[i] || null,
       })),
-      chairman: participant(chairmanModel),
+      chairman: participant(chairmanModel, null, chairmanModel.name),
       briefs: defaults
         ? {
             responder: {
@@ -154,9 +162,9 @@ export const installDeliberationDevTools = (store: Store<RootState>) => {
 
     if (depth === 'council') {
       await sleep(900)
-      deliberation.evaluations = models.map((m, i) => ({
-        evaluatorName: m.name,
-        ranking: [...models].map((x) => x.name).sort(() => (i % 2 ? -1 : 1)),
+      deliberation.evaluations = labels.map((label, i) => ({
+        evaluatorName: label,
+        ranking: [...labels].sort(() => (i % 2 ? -1 : 1)),
       }))
       emit()
       await sleep(600)

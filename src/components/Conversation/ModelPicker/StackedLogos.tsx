@@ -17,6 +17,14 @@ const StackedLogos: React.FC<StackedLogosProps> = ({
 }) => {
   const shown = entries.slice(0, max)
   const extra = entries.length - shown.length
+  // A model can fill several seats, so each logo is keyed by model and the
+  // how-many-th seat of that model it is.
+  const seen = new Map<string, number>()
+  const keys = shown.map((entry) => {
+    const n = (seen.get(entry.id) ?? 0) + 1
+    seen.set(entry.id, n)
+    return `${entry.id}#${n}`
+  })
 
   return (
     <div className={`flex items-center ${className}`}>
@@ -25,7 +33,7 @@ const StackedLogos: React.FC<StackedLogosProps> = ({
           const brand = getProviderBrand(entry.provider)
           return (
             <motion.div
-              key={entry.id}
+              key={keys[index]}
               layout
               initial={{ scale: 0.4, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
