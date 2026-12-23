@@ -297,7 +297,11 @@ const ConversationFileSelect: React.FC = () => {
 
   // Fetch and merge owner files for forked or shared conversations
   const effectiveOwnerId = getConversationFileOwnerId(activeConversation)
-  const { allFiles, ownerFiles } = useOwnerFiles(files, effectiveOwnerId)
+  const { allFiles, ownerFiles } = useOwnerFiles(
+    files,
+    effectiveOwnerId,
+    activeConversation?.conversationId
+  )
 
   // Helper to check if a file is from the owner (shared)
   const isOwnerFile = useCallback(
