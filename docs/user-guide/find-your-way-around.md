@@ -21,6 +21,12 @@ order: 2
 | [Help](/help) | Read model information and find other support resources. |
 | [Settings](/settings) | Change appearance, message font size, password and account data settings. |
 
+### Use Dashboard shortcuts
+
+Choose **AI Messages**, **Conversations** or **Messages** to open your conversations. **Files** opens all sources. **Tagged Files** lists files with one or more tags. Both file shortcuts clear previous filters and selections. **Prompts** opens your saved prompt templates.
+
+Select **Input Tokens**, **Output Tokens** or **Total Tokens** to see usage by model. **Wallet Balance** opens Cost Tracking. Select an information icon for an explanation without leaving the Dashboard.
+
 ### Use the header and sidebar
 
 The DARE logo opens the dashboard. The wallet control shows the selected wallet and balance. The bell opens notifications, the theme button switches appearance, and the avatar opens the account menu.
