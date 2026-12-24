@@ -4,6 +4,7 @@ import type { WorkflowRun, Workflow, PendingValidation } from './workflow'
 export type { PendingValidation }
 
 export interface HistorySnapshot {
+  historyGroup?: string
   nodes: Node[]
   edges: Edge[]
 }

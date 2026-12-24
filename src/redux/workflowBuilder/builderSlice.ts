@@ -172,11 +172,20 @@ const builderSlice = createSlice({
       action: PayloadAction<{
         nodeId: string
         newData: Record<string, unknown>
+        historyGroup?: string
       }>
     ) => {
-      const snapshot = createSnapshot(state.nodes, state.edges)
-      pushToHistory(state, snapshot)
-      const { nodeId, newData } = action.payload
+      const { nodeId, newData, historyGroup } = action.payload
+      const { past, future } = state.history
+      if (
+        !historyGroup ||
+        future.length ||
+        past[past.length - 1]?.historyGroup !== historyGroup
+      ) {
+        const snapshot = createSnapshot(state.nodes, state.edges)
+        if (historyGroup) snapshot.historyGroup = historyGroup
+        pushToHistory(state, snapshot)
+      }
       state.nodes = updateNodeDataHelper(nodeId, newData, state.nodes)
     },
     updateStepApiIds: (
