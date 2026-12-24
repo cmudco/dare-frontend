@@ -31,7 +31,8 @@ export const useSourceCatalog = () => {
   const librariesLoaded = useAppSelector(selectLibrariesLoaded)
   const { allFiles, ownerFiles } = useOwnerFiles(
     files,
-    getConversationFileOwnerId(conversation)
+    getConversationFileOwnerId(conversation),
+    conversation?.conversationId
   )
   const [graphs, setGraphs] = useState<KnowledgeGraphSummary[] | null>(null)
 

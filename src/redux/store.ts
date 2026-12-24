@@ -1,5 +1,4 @@
 import { configureStore } from '@reduxjs/toolkit'
-import * as Sentry from '@sentry/react'
 import userReducer from './userSlice'
 import accessRequestReducer from './accessRequestSlice'
 import fileReducer from './fileSlice'
@@ -37,8 +36,6 @@ import ensembleReducer from './ensembleSlice'
 import messageQueueReducer from './messageQueueSlice'
 import { saveDraftsToLocalStorage } from '../utils/draftStorage'
 import { debugLog, setDebugLogsAccessor } from '@/utils/debugLogger'
-
-const sentryReduxEnhancer = Sentry.createReduxEnhancer({})
 
 export const store = configureStore({
   reducer: {
@@ -111,8 +108,6 @@ export const store = configureStore({
       .concat(workflowSocketMiddleware)
       .concat(assistantSocketMiddleware)
   },
-  enhancers: (getDefaultEnhancers) =>
-    getDefaultEnhancers().concat(sentryReduxEnhancer),
 })
 
 export type RootState = ReturnType<typeof store.getState>

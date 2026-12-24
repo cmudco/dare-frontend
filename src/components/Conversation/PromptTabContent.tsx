@@ -30,27 +30,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { PROMPT_TEMPLATES_PATH } from '@/routes/paths'
 
-const RichTextPreview = ({ content }: { content: string }) => {
-  const truncateHtml = (html: string, maxLength: number = 150): string => {
-    if (!html) return ''
-
-    const tempDiv = document.createElement('div')
-    tempDiv.innerHTML = html
-
-    const textContent = tempDiv.textContent || tempDiv.innerText || ''
-    if (textContent.length <= maxLength) return html
-
-    return html.substring(0, Math.min(html.length, maxLength * 2)) + '...'
-  }
-
-  return (
-    <div
-      className='prose prose-sm max-w-none overflow-hidden text-sm wrap-anywhere text-muted-foreground **:max-w-full **:overflow-hidden **:text-ellipsis focus:outline-hidden dark:prose-invert [&_pre]:whitespace-pre-wrap'
-      dangerouslySetInnerHTML={{ __html: truncateHtml(content || '') }}
-    />
-  )
-}
-
 const PromptTabContent = () => {
   const dispatch = useDispatch<AppDispatch>()
   const enableSharing = useFeatureFlag('enableSharing')
@@ -257,9 +236,9 @@ const PromptTabContent = () => {
             )}
           </div>
         </div>
-        <div className='max-h-[4.5em] overflow-hidden'>
-          <RichTextPreview content={prompt.content || 'No content'} />
-        </div>
+        <p className='text-sm wrap-anywhere text-muted-foreground'>
+          {stripHtml(prompt.content) || 'No content'}
+        </p>
       </div>
     )
   }
@@ -290,9 +269,9 @@ const PromptTabContent = () => {
             </span>
           </div>
         </div>
-        <div className='max-h-[4.5em] overflow-hidden'>
-          <RichTextPreview content={published.content || 'No content'} />
-        </div>
+        <p className='text-sm wrap-anywhere text-muted-foreground'>
+          {stripHtml(published.content) || 'No content'}
+        </p>
       </div>
     )
   }

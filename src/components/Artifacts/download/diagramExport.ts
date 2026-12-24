@@ -7,7 +7,7 @@ interface MermaidExportOptions {
 const DEFAULT_MERMAID_CONFIG = {
   startOnLoad: false,
   theme: 'default',
-  securityLevel: 'loose',
+  securityLevel: 'strict',
   flowchart: { htmlLabels: true },
 } as const
 

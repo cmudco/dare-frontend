@@ -1106,7 +1106,7 @@ const conversationSlice = createSlice({
         // Add forked conversation to user's list and switch to "mine" tab
         state.conversations.unshift(action.payload)
         state.activeTab = ConversationTab.MINE
-        state.activeConversation = action.payload
+        setActiveConversation(state, action.payload)
       })
       .addCase(fetchConversationMessages.fulfilled, (state, action) => {
         // A reply still running server-side is stored empty until it ends;
