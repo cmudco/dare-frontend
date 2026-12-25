@@ -1,4 +1,5 @@
 import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/dareTools'
+import { ToolRequest } from '@/utils/constants/interactionMode'
 
 export interface ToolPresentation {
   title: string
@@ -6,7 +7,7 @@ export interface ToolPresentation {
   executingLabel: string
 }
 
-export const humanizeIdentifier = (value: string): string => {
+const humanizeIdentifier = (value: string): string => {
   const normalized = value
     .replace(/^mcp__[^_]+__/, '')
     .replace(/[_-]+/g, ' ')
@@ -34,17 +35,17 @@ export const splitToolName = (toolName: string) => {
 
 /** What the AI asks the user for when a provider tool is off in Manual. */
 const TOOL_REQUESTS: Record<string, ToolPresentation> = {
-  use_web_search: {
+  [ToolRequest.WEB_SEARCH]: {
     title: 'Search the web',
     pendingLabel: 'Preparing a web search',
     executingLabel: 'Searching the web',
   },
-  use_web_fetch: {
+  [ToolRequest.WEB_FETCH]: {
     title: 'Open a web page',
     pendingLabel: 'Preparing to read a webpage',
     executingLabel: 'Reading a webpage',
   },
-  use_code_sandbox: {
+  [ToolRequest.CODE_SANDBOX]: {
     title: 'Run code',
     pendingLabel: 'Preparing code',
     executingLabel: 'Running code',

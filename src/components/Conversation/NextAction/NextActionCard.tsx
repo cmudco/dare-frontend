@@ -3,6 +3,7 @@ import {
   dismissNextAction,
   sendMessage,
 } from '@/redux/asyncThunks/conversation'
+import { selectChatJoined } from '@/redux/conversationSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { NextAction } from '@/redux/types/conversation'
 import { NextActionKind } from '@/utils/constants/interactionMode'
@@ -28,6 +29,7 @@ export const NextActionCard = ({
       state.messageQueue.awaitingReplyConversationId ===
         state.conversation.activeConversation?.conversationId
   )
+  const joined = useAppSelector(selectChatJoined)
   const carryOn = kind === NextActionKind.CARRY_ON
   const label = carryOn
     ? 'Paused: this reply used all its tool steps. Still to do'
@@ -59,7 +61,7 @@ export const NextActionCard = ({
         <Button
           size='sm'
           className='h-8'
-          disabled={awaitingReply}
+          disabled={awaitingReply || !joined}
           onClick={runStep}
         >
           {carryOn ? 'Carry on' : 'Run this step'}

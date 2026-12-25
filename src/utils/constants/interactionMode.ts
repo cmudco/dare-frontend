@@ -43,6 +43,13 @@ export enum ProviderTool {
   CODE_SANDBOX = 'code_sandbox',
 }
 
+/** The calls that ask for one in Manual. Mirrors the backend's REQUESTED_TOOLS. */
+export enum ToolRequest {
+  WEB_SEARCH = 'use_web_search',
+  WEB_FETCH = 'use_web_fetch',
+  CODE_SANDBOX = 'use_code_sandbox',
+}
+
 /** The chat setting that turns each one on outside Manual mode. */
 export const PROVIDER_TOOL_SETTINGS = {
   [ProviderTool.WEB_SEARCH]: 'webSearchEnabled',

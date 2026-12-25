@@ -11,9 +11,9 @@ export interface ToolApprovalAnswers {
   answers: ToolCallAnswer[]
 }
 
-/** Answers the waiting tool calls of one step; resolves to the chat they were in. */
+/** Answers the waiting tool calls of one step. */
 export const answerToolApprovals = createAsyncThunk<
-  string,
+  void,
   ToolApprovalAnswers,
   { dispatch: AppDispatch; state: RootState; rejectValue: string }
 >(
@@ -26,6 +26,6 @@ export const answerToolApprovals = createAsyncThunk<
     const failure = await (dispatch(
       socketRespondToolApproval({ conversationId, messageId, answers })
     ) as unknown as Promise<SocketFailure>)
-    return failure ? rejectWithValue(failure) : conversationId
+    if (failure) return rejectWithValue(failure)
   }
 )

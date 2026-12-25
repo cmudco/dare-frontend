@@ -389,9 +389,19 @@ const conversationSlice = createSlice({
         ...draft,
       }
     },
-    updateManualTools(state, action: PayloadAction<ProviderTool[]>) {
-      if (state.activeConversation)
-        state.activeConversation.manualTools = action.payload
+    updateManualTool(
+      state,
+      action: PayloadAction<{
+        conversationId: string
+        tool: ProviderTool
+        on: boolean
+      }>
+    ) {
+      const { conversationId, tool, on } = action.payload
+      const chat = state.activeConversation
+      if (chat?.conversationId !== conversationId) return
+      const others = (chat.manualTools ?? []).filter((item) => item !== tool)
+      chat.manualTools = on ? [...others, tool] : others
     },
     updateSearchSettings(
       state,
@@ -632,6 +642,7 @@ const conversationSlice = createSlice({
     builder
       .addCase(userLogout.pending, (state) => {
         state.ensemble = initialState.ensemble
+        state.approvalDrafts = initialState.approvalDrafts
       })
       .addCase(userLogin.pending, (state) => {
         state.ensemble = initialState.ensemble
@@ -1616,7 +1627,7 @@ export const {
   setIsTranscribingAudio,
   updateModelSettings,
   draftApproval,
-  updateManualTools,
+  updateManualTool,
   updateSearchSettings,
   toggleDropdown,
   setHoveredModel,
@@ -1745,6 +1756,14 @@ export const selectAttachmentsUploading = (state: RootState) =>
   state.conversation.chatAttachments.some((item) => item.fileId === null)
 
 /** The mode the open chat runs in: its own, else the user's default. */
+/** The server refuses a send until this socket has joined the chat's room. */
+export const selectChatJoined = ({ conversation, socket }: RootState) =>
+  socket.connected &&
+  !!conversation.activeConversation &&
+  socket.subscribedConversations.includes(
+    conversation.activeConversation.conversationId
+  )
+
 export const selectInteractionMode = (state: RootState) =>
   state.conversation.activeConversation?.interactionMode ??
   selectDefaultInteractionMode(state)

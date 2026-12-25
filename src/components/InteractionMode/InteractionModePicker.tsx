@@ -65,8 +65,9 @@ export const InteractionModePicker = () => {
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className='w-80 rounded-xl border border-border bg-popover p-3 shadow-2xl'
+        className='max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-border bg-popover p-3 shadow-2xl'
         align='start'
+        collisionPadding={8}
       >
         <p className='text-sm font-semibold text-foreground'>
           Mode for this chat

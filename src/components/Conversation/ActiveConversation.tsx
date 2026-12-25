@@ -374,7 +374,9 @@ const ActiveConversation: React.FC = () => {
                   closedByAssessment ? undefined : handleEditMessage
                 }
                 onChangeStep={
-                  closedByAssessment || activeConversation.isOwner === false
+                  closedByAssessment ||
+                  activeConversation.isOwner === false ||
+                  editMessageId
                     ? undefined
                     : handleChangeStep
                 }

@@ -1,33 +1,30 @@
 import { updateConversation } from '@/redux/asyncThunks/conversation'
-import { updateManualTools } from '@/redux/conversationSlice'
+import { updateManualTool } from '@/redux/conversationSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { ProviderTool } from '@/utils/constants/interactionMode'
 import { toast } from '@/utils/toast'
 
-/** The provider tools the open chat may use in Manual mode, where all start off. */
-export const useManualTools = () => {
+/** Turns a provider tool on or off for the open chat in Manual, where all start off. */
+export const useSetManualTool = () => {
   const dispatch = useAppDispatch()
   const conversation = useAppSelector(
     (state) => state.conversation.activeConversation
   )
-  const manualTools = conversation?.manualTools ?? []
 
-  const setManualTool = async (tool: ProviderTool, on: boolean) => {
+  return async (tool: ProviderTool, on: boolean) => {
     if (!conversation) return
+    const { conversationId, manualTools = [] } = conversation
     const others = manualTools.filter((item) => item !== tool)
-    const next = on ? [...others, tool] : others
-    dispatch(updateManualTools(next))
+    dispatch(updateManualTool({ conversationId, tool, on }))
     const result = await dispatch(
       updateConversation({
-        conversationId: conversation.conversationId,
-        updates: { manualTools: next },
+        conversationId,
+        updates: { manualTools: on ? [...others, tool] : others },
       })
     )
     if (updateConversation.rejected.match(result)) {
-      dispatch(updateManualTools(manualTools))
+      dispatch(updateManualTool({ conversationId, tool, on: !on }))
       toast.error("Couldn't change this chat's tools. Please try again.")
     }
   }
-
-  return { manualTools, setManualTool }
 }

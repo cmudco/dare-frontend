@@ -1,5 +1,4 @@
 import { useFormik } from 'formik'
-import * as Yup from 'yup'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
@@ -20,31 +19,42 @@ interface ArgumentField {
 }
 
 /** Text stays text; anything else is typed as JSON and keeps its type. */
-const parseArgument = ({ text, original }: ArgumentField): unknown =>
-  typeof original === 'string' ? text : JSON.parse(text)
-
-const keepsType = (field: ArgumentField) => {
+const parseArgument = ({ text, original }: ArgumentField): unknown => {
+  if (typeof original === 'string') return text
   try {
-    const value = parseArgument(field)
+    return JSON.parse(text)
+  } catch (error) {
+    // An empty value never said which type it takes.
+    if (original === null) return text
+    throw error
+  }
+}
+
+const kindOf = (value: unknown) => {
+  if (value === null) return 'null'
+  return Array.isArray(value) ? 'array' : typeof value
+}
+
+const keepsKind = (field: ArgumentField) => {
+  try {
     return (
       field.original === null ||
-      (typeof value === typeof field.original &&
-        Array.isArray(value) === Array.isArray(field.original))
+      kindOf(parseArgument(field)) === kindOf(field.original)
     )
   } catch {
     return false
   }
 }
 
-const validationSchema = Yup.object({
-  fields: Yup.array().of(
-    Yup.mixed<ArgumentField>().test(
-      'keeps-type',
-      'Use the same kind of value as before.',
-      (field) => !!field && keepsType(field)
-    )
-  ),
-})
+// Not a Yup schema: Formik hands those an empty text as undefined.
+const validate = ({ fields }: { fields: ArgumentField[] }) =>
+  fields.every(keepsKind)
+    ? {}
+    : {
+        fields: fields.map((field) =>
+          keepsKind(field) ? undefined : 'Use the same kind of value as before.'
+        ),
+      }
 
 /** Changes what a waiting tool call will send. */
 export const ToolArgumentsForm = ({
@@ -61,7 +71,7 @@ export const ToolArgumentsForm = ({
         original,
       })),
     },
-    validationSchema,
+    validate,
     validateOnChange: false,
     onSubmit: ({ fields }) =>
       onSave(

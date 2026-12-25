@@ -1,9 +1,11 @@
+import { useEffect, useRef } from 'react'
 import { Code, FileText, Globe, Pencil, type LucideIcon } from 'lucide-react'
 import { MCPServerLogo } from '@/components/MCP/MCPServerLogo'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { ToolCall } from '@/redux/types/conversation'
 import { ToolCallOrigin } from '@/utils/constants/dareTools'
+import { ToolRequest } from '@/utils/constants/interactionMode'
 import {
   argumentLabel,
   argumentText,
@@ -13,9 +15,9 @@ import {
 import { ToolArgumentsForm } from './ToolArgumentsForm'
 
 const REQUEST_ICONS: Record<string, LucideIcon | undefined> = {
-  use_web_search: Globe,
-  use_web_fetch: FileText,
-  use_code_sandbox: Code,
+  [ToolRequest.WEB_SEARCH]: Globe,
+  [ToolRequest.WEB_FETCH]: FileText,
+  [ToolRequest.CODE_SANDBOX]: Code,
 }
 
 interface ToolApprovalItemProps {
@@ -45,6 +47,14 @@ export const ToolApprovalItem = ({
   const { title } = getToolPresentation(toolCall.toolName)
   const details = Object.entries(toolArguments)
   const RequestIcon = REQUEST_ICONS[toolCall.toolName]
+  const editButton = useRef<HTMLButtonElement>(null)
+  const wasEditing = useRef(editing)
+
+  // The form the keyboard was in is gone once editing ends.
+  useEffect(() => {
+    if (wasEditing.current && !editing) editButton.current?.focus()
+    wasEditing.current = editing
+  }, [editing])
 
   return (
     <div>
@@ -72,9 +82,11 @@ export const ToolApprovalItem = ({
         </p>
         {details.length > 0 && !editing && (
           <Button
+            ref={editButton}
             type='button'
             size='sm'
             variant='ghost'
+            aria-label={`Edit ${title}`}
             className='h-8 px-2 text-muted-foreground'
             disabled={disabled}
             onClick={() => onEditingChange(true)}

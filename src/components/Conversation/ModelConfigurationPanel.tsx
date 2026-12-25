@@ -5,7 +5,7 @@ import { Info, Settings } from 'lucide-react'
 import { MODEL_CONFIG } from '@/config/modelConfig'
 import { TOOLTIP_CONTENT } from '@/constants/tooltipContent'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
-import { useManualTools } from '@/hooks/useManualTools'
+import { useSetManualTool } from '@/hooks/useSetManualTool'
 import {
   getActiveModels,
   updateConversation,
@@ -47,7 +47,7 @@ const ModelConfigurationPanel: React.FC = () => {
 
   const providerTools = useSelector(selectProviderTools)
   const interactionMode = useSelector(selectInteractionMode)
-  const { setManualTool } = useManualTools()
+  const setManualTool = useSetManualTool()
   const defaultArtifacts = useSelector(
     (state: RootState) => state.conversation.artifactsEnabled
   )
