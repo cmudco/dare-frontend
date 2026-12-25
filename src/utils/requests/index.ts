@@ -9,6 +9,7 @@ import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { config } from '@/config/environment'
 import {
   renewToken,
+  requireSession,
   SessionExpiredError,
   sessionToken,
 } from '@/utils/authTokens'
@@ -38,18 +39,19 @@ const isUnauthorized = (error: unknown): boolean =>
 // A token can be refused before it expires, so a 401 earns one renewal and retry;
 // a second 401 means the session is over. The renewal is for the session that
 // sent the request: if that one ended meanwhile it throws, so a write is never
-// replayed under another account.
+// replayed under another account. A response that arrives after its session ended
+// is dropped the same way, so it never reaches the next person's store.
 const sendSignedIn = async (
   send: (token: string | null) => Promise<AxiosResponse>
 ): Promise<AxiosResponse> => {
   const session = await sessionToken()
   if (!session) return send(null)
-  try {
-    return await send(session.token)
-  } catch (error) {
+  const response = await send(session.token).catch(async (error) => {
     if (!isUnauthorized(error)) throw error
     return send(await renewToken(session.token, session.sessionId))
-  }
+  })
+  requireSession(session.sessionId)
+  return response
 }
 
 // Overload signatures for different response types
