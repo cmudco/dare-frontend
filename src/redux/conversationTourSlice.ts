@@ -10,6 +10,7 @@ export type TourPageKey =
   | 'conversation'
   | 'dashboard'
   | 'files'
+  | 'knowledge_graphs'
   | 'prompts'
   | 'workflows'
   | 'agents'

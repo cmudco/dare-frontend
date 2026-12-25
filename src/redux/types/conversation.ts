@@ -1,3 +1,4 @@
+import type { InteractionMode } from '@/utils/constants/interactionMode'
 import {
   SenderType,
   FeedbackType,
@@ -59,6 +60,10 @@ export interface Conversation {
   audioTranscriptionEnabled?: boolean
   artifactsEnabled?: boolean
   memoryEnabled?: boolean
+  /** This chat's own mode; null follows the user's default. */
+  interactionMode?: InteractionMode | null
+  /** Tools the user stopped being asked about in this chat. */
+  approvedTools?: string[]
   // Conversation persists the *real* LLM FK only — LiteLLM-routed models are
   // never persisted at conversation level (they're per-message audit fields).
   selectedModel?: number | null

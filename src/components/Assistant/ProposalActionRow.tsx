@@ -5,6 +5,7 @@ import {
   FolderKanban,
   FolderPlus,
   Loader2,
+  Network,
   Tag,
   Trash2,
   type LucideIcon,
@@ -31,6 +32,8 @@ const ICONS: Record<ProposalActionType, LucideIcon> = {
   [ProposalActionType.REMOVE_FROM_PROJECT]: FolderKanban,
   [ProposalActionType.DELETE_PROJECT]: Trash2,
   [ProposalActionType.DELETE_CONVERSATIONS]: Trash2,
+  [ProposalActionType.ADD_GRAPH_TO_CHATS]: Network,
+  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: Network,
   [ProposalActionType.CREATE_AGENT]: Bot,
 }
 

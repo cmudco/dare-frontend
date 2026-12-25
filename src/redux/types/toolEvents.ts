@@ -49,6 +49,19 @@ export interface ToolCallArgsProgressEvent extends ToolEventCorrelation {
 }
 
 /**
+ * `tool_call_awaiting_approval` — the call is ready and waits for the user.
+ */
+export interface ToolCallAwaitingApprovalEvent extends ToolEventCorrelation {
+  toolCallId: string
+  toolName: string
+  serverSlug: string
+  origin: ToolCallOrigin
+  round: number
+  status: ToolCallStatus.AWAITING_APPROVAL
+  arguments: Record<string, unknown>
+}
+
+/**
  * `tool_call_executing` — arguments are complete and the tool is running.
  */
 export interface ToolCallExecutingEvent extends ToolEventCorrelation {
@@ -71,7 +84,10 @@ export interface ToolCallResultEvent extends ToolEventCorrelation {
   serverSlug: string
   origin: ToolCallOrigin
   round: number
-  status: ToolCallStatus.COMPLETED | ToolCallStatus.FAILED
+  status:
+    | ToolCallStatus.COMPLETED
+    | ToolCallStatus.FAILED
+    | ToolCallStatus.CANCELLED
   error?: string
   dareResult?: DareToolResult
   mcpResult?: McpToolResult

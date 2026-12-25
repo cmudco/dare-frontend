@@ -61,6 +61,7 @@ import {
 import { EMPTY_BRIEFS, isEnsembleActive } from '@/utils/ensemble'
 import type {
   ToolCallPendingEvent,
+  ToolCallAwaitingApprovalEvent,
   ToolCallArgsProgressEvent,
   ToolCallExecutingEvent,
   ToolCallResultEvent,
@@ -78,6 +79,10 @@ import {
 import { userLogin, userLogout } from './asyncThunks/user'
 import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
+import { ToolApprovalDecision } from '@/utils/constants/interactionMode'
+import { selectDefaultInteractionMode } from './userSlice'
+import { refreshChangedViews } from './asyncThunks/assistant'
+import { answerToolApproval } from './asyncThunks/toolApproval'
 import { FileStatus } from '@/utils/constants/file'
 
 const isTextMode = (state: ConversationState) =>
@@ -772,6 +777,26 @@ const conversationSlice = createSlice({
           state.activeConversation = action.payload
         }
       })
+      .addCase(refreshChangedViews.fulfilled, (state, action) => {
+        const saved = action.payload
+        const open = state.activeConversation
+        // The user may have opened another chat meanwhile.
+        if (!saved || saved.conversationId !== open?.conversationId) return
+        open.ragMode = saved.ragMode
+        open.selectedGraphIds = saved.selectedGraphIds
+      })
+      .addCase(answerToolApproval.fulfilled, (state, action) => {
+        const { decision, toolName } = action.meta.arg
+        const conversation = state.activeConversation
+        if (
+          decision !== ToolApprovalDecision.APPROVE_IN_CHAT ||
+          conversation?.conversationId !== action.payload
+        )
+          return
+        conversation.approvedTools = [
+          ...new Set([...(conversation.approvedTools ?? []), toolName]),
+        ]
+      })
       .addCase(updateConversation.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
@@ -1284,9 +1309,15 @@ const conversationSlice = createSlice({
           }
         }
       )
-      // Tool Call Executing - arguments complete, tool is running
+      // Arguments complete: the call waits for the user, or is running
       .addMatcher(
-        (action): action is { type: string; payload: ToolCallExecutingEvent } =>
+        (
+          action
+        ): action is {
+          type: string
+          payload: ToolCallAwaitingApprovalEvent | ToolCallExecutingEvent
+        } =>
+          action.type === 'socket/tool_call_awaiting_approval' ||
           action.type === 'socket/tool_call_executing',
         (state, action) => {
           const { messageId, toolCallId } = action.payload
@@ -1305,7 +1336,8 @@ const conversationSlice = createSlice({
           let toolCall = msg.toolCalls.find((tc) => tc.id === toolCallId)
           if (
             toolCall?.status === ToolCallStatus.COMPLETED ||
-            toolCall?.status === ToolCallStatus.FAILED
+            toolCall?.status === ToolCallStatus.FAILED ||
+            toolCall?.status === ToolCallStatus.CANCELLED
           ) {
             return
           }
@@ -1316,12 +1348,12 @@ const conversationSlice = createSlice({
               toolName: action.payload.toolName,
               serverSlug: action.payload.serverSlug,
               origin: action.payload.origin,
-              status: ToolCallStatus.EXECUTING,
+              status: action.payload.status,
               round: action.payload.round,
             }
             msg.toolCalls.push(toolCall)
           }
-          toolCall.status = ToolCallStatus.EXECUTING
+          toolCall.status = action.payload.status
           toolCall.arguments = action.payload.arguments
         }
       )
@@ -1355,10 +1387,7 @@ const conversationSlice = createSlice({
             }
             msg.toolCalls.push(toolCall)
           }
-          toolCall.status =
-            status === ToolCallStatus.COMPLETED
-              ? ToolCallStatus.COMPLETED
-              : ToolCallStatus.FAILED
+          toolCall.status = status
           // Exactly one result field is set, keyed by origin
           switch (origin) {
             case ToolCallOrigin.DARE:
@@ -1492,6 +1521,7 @@ const conversationSlice = createSlice({
             const activeCalls = message.toolCalls?.filter(
               (toolCall) =>
                 toolCall.status === ToolCallStatus.PENDING ||
+                toolCall.status === ToolCallStatus.AWAITING_APPROVAL ||
                 toolCall.status === ToolCallStatus.EXECUTING
             )
             if (!message.streaming && !activeCalls?.length) return
@@ -1655,5 +1685,10 @@ export const selectChatTokenTotals = createSelector(
 /** A dropped document still uploading; sending now would leave it out. */
 export const selectAttachmentsUploading = (state: RootState) =>
   state.conversation.chatAttachments.some((item) => item.fileId === null)
+
+/** The mode the open chat runs in: its own, else the user's default. */
+export const selectInteractionMode = (state: RootState) =>
+  state.conversation.activeConversation?.interactionMode ??
+  selectDefaultInteractionMode(state)
 
 export default conversationSlice.reducer

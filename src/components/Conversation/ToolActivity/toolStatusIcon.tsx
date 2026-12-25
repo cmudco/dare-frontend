@@ -1,4 +1,10 @@
-import { CheckCircle, Loader2, Wrench, XCircle } from 'lucide-react'
+import {
+  CheckCircle,
+  CirclePause,
+  CircleSlash,
+  Loader2,
+  XCircle,
+} from 'lucide-react'
 import { ToolCallStatus } from '@/utils/constants/dareTools'
 
 /** Status icon for a tool call, shared by the row and the timeline rail. */
@@ -13,7 +19,9 @@ export const getStatusIcon = (status: ToolCallStatus) => {
       return <CheckCircle className='h-3.5 w-3.5 text-green-500' />
     case ToolCallStatus.FAILED:
       return <XCircle className='h-3.5 w-3.5 text-destructive' />
-    default:
-      return <Wrench className='h-3.5 w-3.5 text-muted-foreground' />
+    case ToolCallStatus.AWAITING_APPROVAL:
+      return <CirclePause className='h-3.5 w-3.5 text-primary' />
+    case ToolCallStatus.CANCELLED:
+      return <CircleSlash className='h-3.5 w-3.5 text-muted-foreground' />
   }
 }

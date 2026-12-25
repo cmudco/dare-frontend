@@ -14,6 +14,7 @@ export function getTourPageKeyFromPath(pathname: string): TourPageKey | null {
   if (pathname.startsWith('/conversation')) return 'conversation'
   if (pathname.startsWith('/dashboard')) return 'dashboard'
   if (pathname.startsWith('/files')) return 'files'
+  if (/^\/knowledge-graphs\/?$/.test(pathname)) return 'knowledge_graphs'
   if (pathname.startsWith('/workflows')) return 'workflows'
   if (pathname === '/help' || pathname === '/help/') return 'help'
   if (pathname.startsWith('/billing')) return 'billing'
@@ -35,6 +36,7 @@ const TOUR_PAGE_PATHS: Record<string, string> = {
   conversation: '/conversation',
   projects: '/projects',
   files: '/files',
+  knowledge_graphs: '/knowledge-graphs',
   prompts: PROMPT_TEMPLATES_PATH,
   workflows: '/workflows',
   agents: AGENT_TEMPLATES_PATH,

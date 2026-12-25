@@ -1,4 +1,5 @@
 import { VectorDbSource, AvatarType } from '@/utils/constants/user'
+import { InteractionMode } from '@/utils/constants/interactionMode'
 import { Prompt } from './prompt'
 
 export interface UserStats {
@@ -41,6 +42,7 @@ export interface User {
   profile_picture?: string
   vectorDb?: VectorDbSource
   defaultPrompt?: Prompt
+  interactionMode: InteractionMode
   chunkSettings?: ChunkSettings
   conversationSettings?: ConversationSettings
   modelGroup?: {

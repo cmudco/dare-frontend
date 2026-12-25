@@ -56,6 +56,8 @@ interface AssistantState {
     actionId: string | null
   } | null
   pendingTour: AssistantTourRequest | null
+  /** Asked from elsewhere in the app; sent once the panel is connected. */
+  pendingQuestion: string | null
   error: string | null
 }
 
@@ -71,6 +73,7 @@ const initialState: AssistantState = {
   liveSteps: [],
   busyProposal: null,
   pendingTour: null,
+  pendingQuestion: null,
   error: null,
 }
 
@@ -130,8 +133,12 @@ const assistantSlice = createSlice({
     assistantDisconnected(state) {
       state.connection = 'disconnected'
     },
+    assistantQuestionQueued(state, action: PayloadAction<string>) {
+      state.pendingQuestion = action.payload
+    },
     assistantSendRequested(state) {
       state.isAnswering = true
+      state.pendingQuestion = null
       state.error = null
     },
     assistantSendRejected(state, action: PayloadAction<string>) {
@@ -293,6 +300,7 @@ export const {
   assistantConnected,
   assistantConnectionFailed,
   assistantDisconnected,
+  assistantQuestionQueued,
   assistantSendRequested,
   assistantSendRejected,
   assistantEventReceived,

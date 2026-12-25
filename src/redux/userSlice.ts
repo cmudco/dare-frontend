@@ -2,6 +2,8 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/user'
 import { User, UserState, ConversationSettings } from './types/user'
 import { AuthResponse } from './types/auth'
+import type { RootState } from './store'
+import { InteractionMode } from '@/utils/constants/interactionMode'
 import {
   forgotPassword,
   userLogin,
@@ -253,5 +255,8 @@ const userSlice = createSlice({
 
 export const { updateUser, resetError, updateConversationSettings } =
   userSlice.actions
+
+export const selectDefaultInteractionMode = (state: RootState) =>
+  state.user.user?.interactionMode ?? InteractionMode.AUGMENTED
 
 export default userSlice.reducer

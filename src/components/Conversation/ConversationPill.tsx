@@ -38,6 +38,7 @@ import clsx from 'clsx'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
 import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
+import { InteractionModePicker } from '@/components/InteractionMode/InteractionModePicker'
 import { QuillPicker } from './QuillPicker'
 import { useStopGeneration } from '@/hooks/useStopGeneration'
 import { useMessageQueue } from '@/hooks/useMessageQueue'
@@ -499,7 +500,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             disabled && 'pointer-events-none opacity-50'
           )}
         >
-          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
+          <div className='@container flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
             {enableRag && <SourcePicker />}
             {!assessmentLocked && (
               <>
@@ -509,6 +510,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
               </>
             )}
 
+            <InteractionModePicker />
             <ModelPicker openRequest={modelPickerRequest} />
             {enableMcp && (
               <MCPServerSelector

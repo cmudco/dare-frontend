@@ -8,6 +8,29 @@ order: 10
 
 # Troubleshooting and support
 
+### When a chat reply fails
+
+Open **Ask DARE** in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
+
+| What it says                                            | What it means                                                         | What to do                                                                                                                                         |
+| ------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Insufficient wallet balance, or Out of credits          | The selected wallet can't pay for this model.                         | Pick a cheaper model in the message box, or another wallet at the top of the page. Otherwise add funds, or ask your administrator for more credit. |
+| Allowance used up, or a spend limit was reached         | You used your share of a group's budget.                              | Wait until it refills, or ask the group's owner to raise it. Adding your own funds does not change it.                                             |
+| Model not available, or the provider is not set up      | Your deployment has no key for this model's provider.                 | Pick a model from another provider, or ask your administrator to add the key.                                                                      |
+| Too long for this model                                 | The files and messages don't fit in the model's context window.       | Switch files to **Searched**, start a new chat, or pick a model with a larger window.                                                              |
+| High traffic, overloaded, or services are unavailable   | The provider is busy. Nothing is wrong with your chat.                | Wait a minute and choose **Regenerate AI response**, or pick another model.                                                                        |
+| Rate limit, too many requests, or quota                 | Too many requests reached the provider in a short time.               | Wait a minute and try again, or pick another model. If it keeps happening, tell your administrator.                                                |
+| Invalid or incorrect API key, or not authorized         | The key for this provider was refused.                                | If you added your own key, check it under **Settings → Chat**. Otherwise tell your administrator.                                                  |
+| Unsupported parameter, or not supported with this model | DARE sent the model a setting it does not accept.                     | Pick another model. Send your administrator the message, since only they can correct it.                                                           |
+| The model stopped responding                            | The provider went quiet before it finished.                           | Choose **Regenerate AI response**. If it happens again, use another model or ask for a shorter answer.                                             |
+| The model ended without writing anything                | It returned an empty reply, often after using its whole output limit. | Raise **Max Tokens** in the chat's settings, lower **Effort**, or rephrase the question.                                                           |
+| The response ran out of output tokens                   | The reply hit the output limit.                                       | Raise **Max Tokens**, or ask the model to continue.                                                                                                |
+| The server lost this reply                              | DARE restarted or lost its connection. Your question is saved.        | Choose **Regenerate AI response**.                                                                                                                 |
+
+If the same error returns after these steps, send your administrator the message, the model and the time.
+
+### Other problems
+
 | What happened                                    | What to check first                                                                                                            |
 | ------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------ |
 | No model is available                            | Check the selected wallet and model list. Ask your deployment administrator to confirm model access.                           |

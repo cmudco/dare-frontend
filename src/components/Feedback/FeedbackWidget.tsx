@@ -110,7 +110,9 @@ export function FeedbackWidget() {
   // Runs on open only, however the panel was opened (the FAB or the sidebar's
   // Tutorial); depending on the connection state would retry failures in a loop.
   useEffect(() => {
-    if (isOpen && tab === HelpTab.ASSISTANT) prepareAssistant()
+    if (!isOpen) return
+    if (assistant.pendingQuestion) handleTabChange(HelpTab.ASSISTANT)
+    else if (tab === HelpTab.ASSISTANT) prepareAssistant()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen])
 

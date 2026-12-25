@@ -26,7 +26,7 @@ interface ProjectChats {
   conversations: Conversation[]
 }
 
-interface ProjectState {
+export interface ProjectState {
   projects: Project[]
   status: RequestStatus
   error: string | null
