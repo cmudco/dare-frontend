@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { answerToolApprovals } from '@/redux/asyncThunks/toolApproval'
-import { useAppDispatch } from '@/redux/hooks'
+import { draftApproval } from '@/redux/conversationSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { ToolCall } from '@/redux/types/conversation'
 import { ToolApprovalDecision } from '@/utils/constants/interactionMode'
 import { toast } from '@/utils/toast'
@@ -21,13 +22,10 @@ export const ToolApprovalCard = ({
 }: ToolApprovalCardProps) => {
   const dispatch = useAppDispatch()
   const [sent, setSent] = useState<ToolApprovalDecision | null>(null)
-  const [leftOut, setLeftOut] = useState<string[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
-  const [changes, setChanges] = useState<
-    Record<string, Record<string, unknown>>
-  >({})
+  const drafts = useAppSelector((state) => state.conversation.approvalDrafts)
   const several = toolCalls.length > 1
-  const included = toolCalls.filter(({ id }) => !leftOut.includes(id)).length
+  const included = toolCalls.filter(({ id }) => !drafts[id]?.leftOut).length
 
   const answer = async (decision: ToolApprovalDecision) => {
     setSent(decision)
@@ -35,9 +33,9 @@ export const ToolApprovalCard = ({
       answerToolApprovals({
         messageId: Number(messageId),
         answers: toolCalls.map(({ id }) =>
-          leftOut.includes(id) || decision === ToolApprovalDecision.SKIP
+          drafts[id]?.leftOut || decision === ToolApprovalDecision.SKIP
             ? { toolCallId: id, decision: ToolApprovalDecision.SKIP }
-            : { toolCallId: id, decision, arguments: changes[id] }
+            : { toolCallId: id, decision, arguments: drafts[id]?.arguments }
         ),
       })
     )
@@ -79,26 +77,34 @@ export const ToolApprovalCard = ({
           <ToolApprovalItem
             key={toolCall.id}
             toolCall={toolCall}
-            toolArguments={changes[toolCall.id] ?? toolCall.arguments ?? {}}
-            changed={toolCall.id in changes}
+            toolArguments={
+              drafts[toolCall.id]?.arguments ?? toolCall.arguments ?? {}
+            }
+            changed={!!drafts[toolCall.id]?.arguments}
             editing={editingId === toolCall.id}
             onEditingChange={(editing) =>
               setEditingId(editing ? toolCall.id : null)
             }
             onArgumentsChange={(toolArguments) => {
-              setChanges({ ...changes, [toolCall.id]: toolArguments })
+              dispatch(
+                draftApproval({
+                  toolCallId: toolCall.id,
+                  draft: { arguments: toolArguments },
+                })
+              )
               setEditingId(null)
             }}
             disabled={sent !== null}
             selection={
               several
                 ? {
-                    checked: !leftOut.includes(toolCall.id),
+                    checked: !drafts[toolCall.id]?.leftOut,
                     onChange: (checked) =>
-                      setLeftOut(
-                        checked
-                          ? leftOut.filter((id) => id !== toolCall.id)
-                          : [...leftOut, toolCall.id]
+                      dispatch(
+                        draftApproval({
+                          toolCallId: toolCall.id,
+                          draft: { leftOut: !checked },
+                        })
                       ),
                   }
                 : undefined

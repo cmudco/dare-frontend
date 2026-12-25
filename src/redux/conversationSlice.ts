@@ -33,6 +33,7 @@ import {
   moveConversationsToProject,
 } from './asyncThunks/project'
 import {
+  ApprovalDraft,
   ModelSettings,
   ConversationState,
   SearchSettings,
@@ -65,6 +66,7 @@ import type {
   ToolCallAwaitingApprovalEvent,
   ToolCallArgsProgressEvent,
   ToolCallExecutingEvent,
+  ToolApprovalsAnsweredEvent,
   ToolCallResultEvent,
   ToolRoundsCappedEvent,
   ContextTraceEvent,
@@ -83,11 +85,9 @@ import { ProjectSourceMode } from '@/utils/constants/project'
 import {
   InteractionMode,
   ProviderTool,
-  ToolApprovalDecision,
 } from '@/utils/constants/interactionMode'
 import { selectDefaultInteractionMode } from './userSlice'
 import { refreshChangedViews } from './asyncThunks/assistant'
-import { answerToolApprovals } from './asyncThunks/toolApproval'
 import { FileStatus } from '@/utils/constants/file'
 
 const isTextMode = (state: ConversationState) =>
@@ -377,6 +377,17 @@ const conversationSlice = createSlice({
       }
       if (state.activeConversation)
         Object.assign(state.activeConversation, patch)
+    },
+    /** Keeps what the user changed on an approval card until they answer it. */
+    draftApproval(
+      state,
+      action: PayloadAction<{ toolCallId: string; draft: ApprovalDraft }>
+    ) {
+      const { toolCallId, draft } = action.payload
+      state.approvalDrafts[toolCallId] = {
+        ...state.approvalDrafts[toolCallId],
+        ...draft,
+      }
     },
     updateManualTools(state, action: PayloadAction<ProviderTool[]>) {
       if (state.activeConversation)
@@ -807,32 +818,6 @@ const conversationSlice = createSlice({
           ],
           open
         )
-      })
-      .addCase(answerToolApprovals.fulfilled, (state, action) => {
-        const { messageId, answers } = action.meta.arg
-        const conversation = state.activeConversation
-        if (conversation?.conversationId !== action.payload) return
-        const calls = state.activeConversationMessages.find(
-          (message) => Number(message.id) === messageId
-        )?.toolCalls
-        for (const answer of answers) {
-          const call = calls?.find(({ id }) => id === answer.toolCallId)
-          if (!call) continue
-          if (answer.decision === ToolApprovalDecision.APPROVE_IN_CHAT)
-            conversation.approvedTools = [
-              ...new Set([
-                ...(conversation.approvedTools ?? []),
-                call.toolName,
-              ]),
-            ]
-          // The turn may have moved on before this confirmation arrived.
-          if (call.status !== ToolCallStatus.AWAITING_APPROVAL) continue
-          call.status =
-            answer.decision === ToolApprovalDecision.SKIP
-              ? ToolCallStatus.CANCELLED
-              : ToolCallStatus.PENDING
-          call.arguments = answer.arguments ?? call.arguments
-        }
       })
       .addCase(dismissNextAction.fulfilled, (state, action) => {
         const message = state.activeConversationMessages.find(
@@ -1396,8 +1381,35 @@ const conversationSlice = createSlice({
             }
             msg.toolCalls.push(toolCall)
           }
+          // A new request starts from what the AI sent, whatever an earlier one held.
+          if (action.payload.status === ToolCallStatus.AWAITING_APPROVAL)
+            delete state.approvalDrafts[toolCallId]
           toolCall.status = action.payload.status
           toolCall.arguments = action.payload.arguments
+        }
+      )
+      .addMatcher(
+        (
+          action
+        ): action is { type: string; payload: ToolApprovalsAnsweredEvent } =>
+          action.type === 'socket/tool_approvals_answered',
+        (state, action) => {
+          const { messageId, calls, approvedTools, manualTools } =
+            action.payload
+          const message = state.activeConversationMessages.find(
+            ({ id }) => Number(id) === messageId
+          )
+          if (!message || !state.activeConversation) return
+          state.activeConversation.approvedTools = approvedTools
+          state.activeConversation.manualTools = manualTools
+          for (const answered of calls) {
+            delete state.approvalDrafts[answered.id]
+            const call = message.toolCalls?.find(({ id }) => id === answered.id)
+            // The turn may already have moved on with it.
+            if (call?.status !== ToolCallStatus.AWAITING_APPROVAL) continue
+            call.status = answered.status
+            call.arguments = answered.arguments
+          }
         }
       )
       // Tool Call Result - tool finished (completed or failed)
@@ -1407,6 +1419,7 @@ const conversationSlice = createSlice({
         (state, action) => {
           const { messageId, toolCallId, status, origin, error } =
             action.payload
+          delete state.approvalDrafts[toolCallId]
           if (messageId == null) return
           const msg = state.activeConversationMessages.find(
             (m) => m.id.toString() === messageId.toString()
@@ -1602,6 +1615,7 @@ export const {
   updateAudioTranscriptionSettings,
   setIsTranscribingAudio,
   updateModelSettings,
+  draftApproval,
   updateManualTools,
   updateSearchSettings,
   toggleDropdown,

@@ -32,8 +32,28 @@ export const splitToolName = (toolName: string) => {
     : { serverSlug: toolName.slice(0, at), name: toolName.slice(at + 2) }
 }
 
+/** What the AI asks the user for when a provider tool is off in Manual. */
+const TOOL_REQUESTS: Record<string, ToolPresentation> = {
+  use_web_search: {
+    title: 'Search the web',
+    pendingLabel: 'Preparing a web search',
+    executingLabel: 'Searching the web',
+  },
+  use_web_fetch: {
+    title: 'Open a web page',
+    pendingLabel: 'Preparing to read a webpage',
+    executingLabel: 'Reading a webpage',
+  },
+  use_code_sandbox: {
+    title: 'Run code',
+    pendingLabel: 'Preparing code',
+    executingLabel: 'Running code',
+  },
+}
+
 export const getToolPresentation = (toolName: string): ToolPresentation => {
   const normalized = toolName.toLowerCase()
+  if (normalized in TOOL_REQUESTS) return TOOL_REQUESTS[normalized]
 
   if (normalized === CODE_SANDBOX_TOOL) {
     return {

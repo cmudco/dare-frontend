@@ -8,6 +8,7 @@
  */
 
 import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/dareTools'
+import type { ProviderTool } from '@/utils/constants/interactionMode'
 import type { ContextTrace, Deliberation } from '@/redux/types/conversation'
 import type {
   DareToolResult,
@@ -59,6 +60,21 @@ export interface ToolCallAwaitingApprovalEvent extends ToolEventCorrelation {
   round: number
   status: ToolCallStatus.AWAITING_APPROVAL
   arguments: Record<string, unknown>
+}
+
+/**
+ * `tool_approvals_answered` — the user answered waiting calls, in this tab or
+ * another one, with the chat's tool permissions as they now stand.
+ */
+export interface ToolApprovalsAnsweredEvent {
+  messageId: number
+  calls: {
+    id: string
+    status: ToolCallStatus.PENDING | ToolCallStatus.CANCELLED
+    arguments: Record<string, unknown>
+  }[]
+  approvedTools: string[]
+  manualTools: ProviderTool[]
 }
 
 /**

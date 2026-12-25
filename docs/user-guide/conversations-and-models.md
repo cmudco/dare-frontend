@@ -56,17 +56,17 @@ Tool settings such as Web Search appear only when supported and enabled. Asking 
 
 The mode icon, left of the model in the conversation toolbar, shows the chat's current mode: a hand for **Manual**, a shield for **Augmented** and two arrows for **Automated**. Point at it to read the name, or open it to switch:
 
-| Mode          | What the AI does                                                                                                                                                                                                                                            |
-| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Manual**    | Does one action per reply, then stops so you can decide what is next. Web Search, Web Fetch and the Code sandbox start off. A web search, a code run, or one use of a connected service each count as an action. One web search may look up several things. |
-| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                         |
-| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                              |
+| Mode          | What the AI does                                                                                                                                                                                                                                                        |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manual**    | Does one action per reply, then stops so you can decide what is next. It asks before it uses Web Search, Web Fetch or the Code sandbox. A web search, a code run, or one use of a connected service each count as an action. One web search may look up several things. |
+| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                                     |
+| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                                          |
 
-**Why use Manual?** You see what each step found before the next one runs, so you can check it, add what the AI is missing or change direction. With the web off, you also see what the model knows on its own. For a routine task you trust, Augmented or Automated gets there in one go.
+**Why use Manual?** You see what each step found before the next one runs, so you can check it, add what the AI is missing or change direction. Skip a web search and you also see what the model knows on its own. For a routine task you trust, Augmented or Automated gets there in one go.
 
 **Take the next step in Manual.** When there is more to do, a card under the reply names the next step. Choose **Run this step** to go on, **Change it** to rewrite the step in the message box first, or **Finish here** to close the card. You can also just type your own message.
 
-**Turn on a tool in Manual.** If a request needs a tool that is off, the AI says so and a card offers **Turn on and retry**, which turns it on for this chat and asks again. **Keep this answer** closes the card. You can also open the mode icon and switch on **Web Search**, **Web Fetch** or **Code sandbox** yourself. An agent or a project does not turn them on in Manual. When you leave Manual, the chat goes back to its own tool settings.
+**Web and code in Manual.** Web Search, Web Fetch and the Code sandbox ask first. A card shows what the AI wants to look up, open or run. **Approve** allows it for this reply, which then carries on. **Skip** makes the AI go on without it. **Always approve in this chat** switches the tool on for the chat. You can also switch these tools on or off yourself in the chat settings (the gear icon). An agent or a project does not switch them on in Manual, and when you leave Manual the chat goes back to its own tool settings.
 
 In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. Choose **Edit** to change what is sent, then **Save changes** and approve. When the AI wants to do several things at once, one card lists them all: clear the box beside any you don't want, then approve the rest together. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
 
@@ -74,7 +74,7 @@ In Manual and Augmented, a card shows the exact content before it is sent. Choos
 
 You can switch while a reply is running, and the new mode applies from the next step. A chat where you pick a mode keeps it when you change your default; **Use my default** clears it. The same menu lists the tools you always approve, so you can remove one.
 
-In every mode, a panel or council skips steps that could change something in a connected service, because each model would repeat them. It also skips tools that the service does not mark as read-only. Use a single model for those. Web Search, Web Fetch and the Code sandbox never ask once they are on, because the model's provider runs them; that is why they start off in Manual.
+In every mode, a panel or council skips steps that could change something in a connected service, because each model would repeat them. It also skips tools that the service does not mark as read-only. Use a single model for those. Once Web Search, Web Fetch or the Code sandbox is on, it runs without asking, because the model's provider runs it.
 
 ### Watch the context window
 

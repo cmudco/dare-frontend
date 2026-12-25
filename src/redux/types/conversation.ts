@@ -218,18 +218,11 @@ export interface Message {
   nextAction?: NextAction | null
 }
 
-export interface StepAction {
-  kind: NextActionKind.NEXT_STEP | NextActionKind.CARRY_ON
+export interface NextAction {
+  kind: NextActionKind
   /** An instruction that makes sense on its own. */
   step: string
 }
-
-export interface TurnOnAction {
-  kind: NextActionKind.TURN_ON
-  tool: ProviderTool
-}
-
-export type NextAction = StepAction | TurnOnAction
 
 export type EstimatedUsageField = 'inputTokens' | 'outputTokens'
 
@@ -744,7 +737,15 @@ export interface AudioTranscriptionSettings {
   language: LanguageCode
 }
 
+/** What the user changed on a waiting call before answering it. */
+export interface ApprovalDraft {
+  leftOut?: boolean
+  arguments?: Record<string, unknown>
+}
+
 export interface ConversationState {
+  /** By tool call id; kept here so that leaving the chat loses nothing. */
+  approvalDrafts: Record<string, ApprovalDraft>
   conversationListStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   modelCatalogStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   conversations: Conversation[]

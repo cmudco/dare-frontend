@@ -1,8 +1,9 @@
-import { Pencil } from 'lucide-react'
+import { Code, FileText, Globe, Pencil, type LucideIcon } from 'lucide-react'
 import { MCPServerLogo } from '@/components/MCP/MCPServerLogo'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { ToolCall } from '@/redux/types/conversation'
+import { ToolCallOrigin } from '@/utils/constants/dareTools'
 import {
   argumentLabel,
   argumentText,
@@ -10,6 +11,12 @@ import {
   getToolSourceLabel,
 } from '@/utils/toolActivityPresentation'
 import { ToolArgumentsForm } from './ToolArgumentsForm'
+
+const REQUEST_ICONS: Record<string, LucideIcon | undefined> = {
+  use_web_search: Globe,
+  use_web_fetch: FileText,
+  use_code_sandbox: Code,
+}
 
 interface ToolApprovalItemProps {
   toolCall: ToolCall
@@ -37,6 +44,7 @@ export const ToolApprovalItem = ({
 }: ToolApprovalItemProps) => {
   const { title } = getToolPresentation(toolCall.toolName)
   const details = Object.entries(toolArguments)
+  const RequestIcon = REQUEST_ICONS[toolCall.toolName]
 
   return (
     <div>
@@ -49,12 +57,16 @@ export const ToolApprovalItem = ({
             aria-label={`Include ${title}: ${details.map(([, value]) => argumentText(value)).join(', ')}`}
           />
         )}
-        <MCPServerLogo slug={toolCall.serverSlug} size={18} />
+        {RequestIcon ? (
+          <RequestIcon className='h-4 w-4 shrink-0 text-muted-foreground' />
+        ) : (
+          <MCPServerLogo slug={toolCall.serverSlug} size={18} />
+        )}
         <p className='min-w-0 flex-1 text-sm font-medium text-foreground'>
           {title}
           <span className='font-normal text-muted-foreground'>
-            {' '}
-            in {getToolSourceLabel(toolCall.serverSlug)}
+            {toolCall.origin === ToolCallOrigin.MCP &&
+              ` in ${getToolSourceLabel(toolCall.serverSlug)}`}
             {changed && ' · changed by you'}
           </span>
         </p>
@@ -72,6 +84,11 @@ export const ToolApprovalItem = ({
           </Button>
         )}
       </div>
+      {RequestIcon && (
+        <p className='text-xs text-muted-foreground'>
+          Approving allows this for the rest of the reply.
+        </p>
+      )}
       {editing ? (
         <ToolArgumentsForm
           id={toolCall.id}
