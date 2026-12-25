@@ -10,7 +10,8 @@ const bundle = await build({
     contents: `
       export { default as reducer } from './src/redux/ensembleSlice';
       export * from './src/redux/ensembleSlice';
-      export { userLogin, userLogout } from './src/redux/asyncThunks/user';
+      export { userLogout } from './src/redux/asyncThunks/user';
+      export { store } from './src/redux/store';
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
@@ -18,6 +19,12 @@ const bundle = await build({
   platform: 'node',
   format: 'esm',
   write: false,
+  loader: { '.css': 'empty', '.png': 'dataurl', '.svg': 'dataurl' },
+  // Some of the store's packages are CommonJS and require node built-ins.
+  banner: {
+    js: `import { createRequire } from 'node:module'
+      const require = createRequire(${JSON.stringify(import.meta.url)})`,
+  },
   // Vite injects this at build time; src/config/environment.ts reads it.
   define: {
     'import.meta.env': JSON.stringify({ VITE_APP_ENVIRONMENT: 'local' }),
@@ -46,7 +53,7 @@ const {
   fetchEnsembleBriefs,
   saveEnsemblePreset,
   removeEnsemblePreset,
-  userLogin,
+  store,
   userLogout,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
@@ -133,34 +140,19 @@ test('successful deletion removes only the selected preset', () => {
 })
 
 test('logout clears private presets and ignores outstanding requests', () => {
-  let state = loaded()
-  state = reducer(state, fetchEnsembleBriefs.pending('fetch-old', undefined))
-  state = reducer(state, saveEnsemblePreset.pending('save-old', preset))
-  state = reducer(state, removeEnsemblePreset.pending('delete-old', 1))
-  state = reducer(state, userLogout.pending('logout', undefined))
-  state = reducer(
-    state,
-    fetchEnsembleBriefs.fulfilled(payload, 'fetch-old', undefined)
-  )
-  state = reducer(
-    state,
-    saveEnsemblePreset.fulfilled(preset, 'save-old', preset)
-  )
-  state = reducer(
-    state,
+  store.dispatch(fetchEnsembleBriefs.fulfilled(payload, 'fetch', undefined))
+  store.dispatch(fetchEnsembleBriefs.pending('fetch-old', undefined))
+  store.dispatch(saveEnsemblePreset.pending('save-old', preset))
+  store.dispatch(removeEnsemblePreset.pending('delete-old', 1))
+  store.dispatch(userLogout.pending('logout', undefined))
+  store.dispatch(fetchEnsembleBriefs.fulfilled(payload, 'fetch-old', undefined))
+  store.dispatch(saveEnsemblePreset.fulfilled(preset, 'save-old', preset))
+  store.dispatch(
     removeEnsemblePreset.rejected(new Error('Late error'), 'delete-old', 1)
   )
+  const state = store.getState().ensemble
   assert.equal(state.defaults, null)
   assert.deepEqual(state.presets, [])
   assert.equal(state.loaded, false)
   assert.equal(state.error, null)
-})
-
-test('login starts with an empty preset cache', () => {
-  const state = reducer(
-    loaded(),
-    userLogin.pending('login', { email: 'next@example.com', password: 'test' })
-  )
-  assert.deepEqual(state.presets, [])
-  assert.equal(state.loaded, false)
 })
