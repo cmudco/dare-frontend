@@ -248,8 +248,7 @@ Leave touched code cleaner than you found it, but keep cleanup evidence-driven a
 
 **Tests**
 
-- No test runner is installed. `scripts/test-ensemble-state.mjs`, `scripts/test-suggestion-state.mjs`
-  and `scripts/test-auth-session.mjs` run two reducers and the session module under `node:test` with
-  esbuild.
+- No test runner is installed. The `scripts/test-*.mjs` files run the ensemble and suggestion reducers,
+  the session module and the login URL under `node:test` with esbuild.
 - When you add tests, unit-test pure utilities and reducers, test components with React Testing
   Library, and mock API calls and Socket.IO at the module boundary.

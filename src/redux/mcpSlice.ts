@@ -3,6 +3,7 @@ import { initialMcpState } from './initialState/mcp'
 import {
   getMcpServers,
   createMcpServer,
+  approveMcpServer,
   getMcpConnections,
   createMcpConnection,
   deleteMcpConnection,
@@ -75,8 +76,19 @@ const mcpSlice = createSlice({
       )
       .addCase(createMcpServer.rejected, (state, action) => {
         state.serversLoading = false
-        state.error = action.payload as string
+        state.error = action.payload?.message ?? 'Failed to add MCP server'
       })
+
+      // Approve MCP Server
+      .addCase(
+        approveMcpServer.fulfilled,
+        (state, action: PayloadAction<McpServer>) => {
+          const index = state.servers.findIndex(
+            (server) => server.slug === action.payload.slug
+          )
+          if (index !== -1) state.servers[index] = action.payload
+        }
+      )
 
       // Get MCP Connections
       .addCase(getMcpConnections.pending, (state) => {

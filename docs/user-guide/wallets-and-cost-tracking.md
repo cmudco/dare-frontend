@@ -47,14 +47,14 @@ Very short chats are not cached.
 
 ### Use fewer tokens
 
-| If you                                                      | Then                                                                                                           |
-| ----------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Have one or two questions about long documents              | Set them to **Searched**. DARE sends only the passages that match, not the whole document.                     |
-| Have many questions about the same documents in one sitting | **Read in full** costs much less per question after the first one, because the documents are cached.           |
-| Start a new topic                                           | Start a new chat. Earlier messages are sent again with every question.                                         |
-| Have a simple task                                          | Pick a cheaper model, or lower **Effort**. Thinking counts as output, which costs the most.                    |
-| Use a panel or council                                      | Expect to pay for every model, plus the reviews and the chairman. A single model is enough for most questions. |
-| Work with a very large spreadsheet                          | The code sandbox can cost less than reading it in full. For a small file it costs more.                        |
+| If you                                                      | Then                                                                                                                |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| Have one or two questions about long documents              | Set them to **Searched**. DARE sends only the passages that match, not the whole document.                          |
+| Have many questions about the same documents in one sitting | **Read in full (full context)** costs much less per question after the first one, because the documents are cached. |
+| Start a new topic                                           | Start a new chat. Earlier messages are sent again with every question.                                              |
+| Have a simple task                                          | Pick a cheaper model, or lower **Effort**. Thinking counts as output, which costs the most.                         |
+| Use a panel or council                                      | Expect to pay for every model, plus the reviews and the chairman. A single model is enough for most questions.      |
+| Work with a very large spreadsheet                          | The code sandbox can cost less than reading it in full. For a small file it costs more.                             |
 
 The ring next to the send button shows how full the last prompt was. Ask DARE can tell you which model you spend the most on and how much of your input was cached. When a chat keeps sending long documents in full, it offers **Switch to search**.
 

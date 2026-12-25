@@ -22,8 +22,8 @@ const UseSwitch = ({ source, use, onChange }: UseSwitchProps) => {
       type='button'
       role='switch'
       aria-checked={isRead}
-      aria-label={`Read ${source.label} in full`}
-      title={isRead ? 'Search instead' : 'Read in full instead'}
+      aria-label={`Read ${source.label} in full (full context)`}
+      title={isRead ? 'Search instead' : 'Read in full instead (full context)'}
       onClick={() => onChange(isRead ? 'search' : 'read')}
       className='group/switch flex shrink-0 cursor-pointer rounded-md bg-muted p-0.5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
     >

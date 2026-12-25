@@ -320,9 +320,9 @@ export const detachChatFile = createAsyncThunk<
   if (!active) return thunkAPI.rejectWithValue('No active chat.')
   try {
     return await updateConversationAPI(active.conversationId, {
-      selectedFileIds: conversation.selectedFiles
-        .map((file) => file.id)
-        .filter((id) => id !== fileId),
+      selectedFileIds: (active.selectedFileIds ?? []).filter(
+        (id) => id !== fileId
+      ),
     })
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)

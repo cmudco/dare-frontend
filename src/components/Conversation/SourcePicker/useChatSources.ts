@@ -1,8 +1,7 @@
 import { useMemo } from 'react'
 import { updateConversation } from '@/redux/asyncThunks/conversation'
 import {
-  selectSourceSelection,
-  selectedSourceIds,
+  selectSourceIds,
   updateSearchSettings,
   updateSources,
 } from '@/redux/conversationSlice'
@@ -10,20 +9,20 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type {
   Conversation,
   SearchSettings,
-  SourceSelection,
+  SourceIds,
 } from '@/redux/types/conversation'
 import { RagMode } from '@/utils/constants/conversation'
 import { defaultUse, fileSource, mediaSource } from './pickerSources'
 import type { PickerSource, SourceKind, SourceUse, UsedSource } from './types'
 import type { SourceCatalog } from './useSourceCatalog'
 
-const NOTHING_PICKED: SourceSelection = {
-  selectedFiles: [],
-  selectedEmbeddings: [],
-  selectedMediaFiles: [],
+const NOTHING_PICKED: SourceIds = {
+  selectedFileIds: [],
+  selectedEmbeddingIds: [],
+  selectedMediaIds: [],
   selectedFolderIds: [],
   selectedReadFolderIds: [],
-  selectedLibraries: [],
+  selectedLibraryIds: [],
   selectedGraphIds: [],
 }
 
@@ -32,36 +31,36 @@ const placeId = (ids: number[], id: number, picked: boolean) => {
   return picked ? [...others, id] : others
 }
 
-const placeItem = <T extends { id: number }>(
-  items: T[],
-  item: T,
-  picked: boolean
-) => {
-  const others = items.filter(({ id }) => id !== item.id)
-  return picked ? [...others, item] : others
-}
-
 /** The open chat's picked sources and search settings, and how to change them. */
 export const useChatSources = ({
   sources,
+  allFiles,
   filesById,
   ownerFileIds,
 }: SourceCatalog) => {
   const dispatch = useAppDispatch()
-  const selection = useAppSelector(selectSourceSelection)
   const conversation = useAppSelector(
     (state) => state.conversation.activeConversation
   )
+  const selectedFiles = useAppSelector(
+    (state) => state.conversation.selectedFiles
+  )
+  const selectedEmbeddings = useAppSelector(
+    (state) => state.conversation.selectedEmbeddings
+  )
+  const selectedMediaFiles = useAppSelector(
+    (state) => state.conversation.selectedMediaFiles
+  )
   const libraries = useAppSelector((state) => state.library.libraries)
   const {
-    selectedFiles,
-    selectedEmbeddings,
-    selectedMediaFiles,
+    selectedFileIds,
+    selectedEmbeddingIds,
+    selectedMediaIds,
     selectedFolderIds,
     selectedReadFolderIds,
-    selectedLibraries,
+    selectedLibraryIds,
     selectedGraphIds,
-  } = selection
+  } = useAppSelector(selectSourceIds)
 
   const used = useMemo((): UsedSource[] => {
     const read = new Set(selectedFiles.map((file) => file.id))
@@ -74,11 +73,7 @@ export const useChatSources = ({
     return [
       ...pickedRows('folder', selectedFolderIds, 'search'),
       ...pickedRows('graph', selectedGraphIds, 'search'),
-      ...pickedRows(
-        'library',
-        selectedLibraries.map((library) => library.id),
-        'search'
-      ),
+      ...pickedRows('library', selectedLibraryIds, 'search'),
       ...selectedEmbeddings
         // Chats from before the two sections could hold a file in both.
         .filter((file) => !read.has(file.id))
@@ -111,7 +106,7 @@ export const useChatSources = ({
     selectedMediaFiles,
     selectedFolderIds,
     selectedReadFolderIds,
-    selectedLibraries,
+    selectedLibraryIds,
     selectedGraphIds,
   ])
 
@@ -127,12 +122,12 @@ export const useChatSources = ({
   }
 
   const change = (
-    picked: Partial<SourceSelection>,
+    picked: SourceIds,
     settings: Partial<SearchSettings> = {}
   ) => {
-    dispatch(updateSources(picked))
+    dispatch(updateSources({ picked, files: allFiles, libraries }))
     dispatch(updateSearchSettings(settings))
-    save({ ...selectedSourceIds({ ...selection, ...picked }), ...settings })
+    save({ ...picked, ...settings })
   }
 
   const setSettings = (settings: Partial<SearchSettings>) => {
@@ -164,39 +159,23 @@ export const useChatSources = ({
               : {}
         )
       }
-      case 'library': {
-        const library = libraries.find((item) => item.id === id)
-        if (!library) return
+      case 'library':
         return change({
-          selectedLibraries: placeItem(
-            selectedLibraries,
-            library,
-            use !== null
-          ),
+          selectedLibraryIds: placeId(selectedLibraryIds, id, use !== null),
         })
-      }
-      case 'media': {
-        const file =
-          filesById.get(id) ?? selectedMediaFiles.find((f) => f.id === id)
-        if (!file) return
+      case 'media':
         return change({
-          selectedMediaFiles: placeItem(selectedMediaFiles, file, use !== null),
+          selectedMediaIds: placeId(selectedMediaIds, id, use !== null),
         })
-      }
-      case 'file': {
-        const file =
-          filesById.get(id) ??
-          [...selectedFiles, ...selectedEmbeddings].find((f) => f.id === id)
-        if (!file) return
+      case 'file':
         return change({
-          selectedEmbeddings: placeItem(
-            selectedEmbeddings,
-            file,
+          selectedEmbeddingIds: placeId(
+            selectedEmbeddingIds,
+            id,
             use === 'search'
           ),
-          selectedFiles: placeItem(selectedFiles, file, use === 'read'),
+          selectedFileIds: placeId(selectedFileIds, id, use === 'read'),
         })
-      }
     }
   }
 

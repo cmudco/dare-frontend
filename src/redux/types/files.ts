@@ -350,6 +350,8 @@ export interface FileState {
   sharedFiles: MyFile[]
   deletedFiles: DeletedFile[]
   deletedFilesStatus: 'idle' | 'loading' | 'succeeded' | 'failed'
+  /** The library's first load; reloads keep showing the list they replace. */
+  filesStatus: 'loading' | 'succeeded' | 'failed'
   sharedFilesLoading: boolean
   sharedFilesError: string | null
   shareModalFileId: number | null

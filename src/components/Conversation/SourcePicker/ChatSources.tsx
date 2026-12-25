@@ -78,7 +78,7 @@ const ChatSources = ({
       ) : (
         <motion.div
           layoutScroll
-          role='list'
+          role='group'
           aria-label='Sources in this chat'
           className='min-h-0 flex-1 overflow-y-auto p-2'
         >
@@ -152,7 +152,9 @@ const ChatSources = ({
               transition={{ layout: GLIDE }}
               className={cn(HEADING, 'mt-3')}
             >
-              <h4 className='text-xs font-semibold'>Read in full</h4>
+              <h4 className='text-xs font-semibold'>
+                Read in full (full context)
+              </h4>
               <ReadBudget {...readSize} />
             </motion.div>
             {tooLong && (
