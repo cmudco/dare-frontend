@@ -79,7 +79,11 @@ import {
 import { userLogin, userLogout } from './asyncThunks/user'
 import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
-import { ToolApprovalDecision } from '@/utils/constants/interactionMode'
+import {
+  InteractionMode,
+  ProviderTool,
+  ToolApprovalDecision,
+} from '@/utils/constants/interactionMode'
 import { selectDefaultInteractionMode } from './userSlice'
 import { refreshChangedViews } from './asyncThunks/assistant'
 import { answerToolApproval } from './asyncThunks/toolApproval'
@@ -372,6 +376,10 @@ const conversationSlice = createSlice({
       }
       if (state.activeConversation)
         Object.assign(state.activeConversation, patch)
+    },
+    updateManualTools(state, action: PayloadAction<ProviderTool[]>) {
+      if (state.activeConversation)
+        state.activeConversation.manualTools = action.payload
     },
     updateSearchSettings(
       state,
@@ -1573,6 +1581,7 @@ export const {
   updateAudioTranscriptionSettings,
   setIsTranscribingAudio,
   updateModelSettings,
+  updateManualTools,
   updateSearchSettings,
   toggleDropdown,
   setHoveredModel,
@@ -1704,5 +1713,31 @@ export const selectAttachmentsUploading = (state: RootState) =>
 export const selectInteractionMode = (state: RootState) =>
   state.conversation.activeConversation?.interactionMode ??
   selectDefaultInteractionMode(state)
+
+/** Which provider tools the next message may use: Manual keeps its own list. */
+export const selectProviderTools = createSelector(
+  [
+    (state: RootState) => state.conversation.activeConversation,
+    selectInteractionMode,
+    (state: RootState) => state.conversation.webSearchEnabled,
+    (state: RootState) => state.conversation.webFetchEnabled,
+    (state: RootState) => state.conversation.codeSandboxEnabled,
+  ],
+  (chat, mode, webSearchEnabled, webFetchEnabled, codeSandboxEnabled) => {
+    if (mode === InteractionMode.MANUAL) {
+      const turnedOn = new Set(chat?.manualTools)
+      return {
+        webSearchEnabled: turnedOn.has(ProviderTool.WEB_SEARCH),
+        webFetchEnabled: turnedOn.has(ProviderTool.WEB_FETCH),
+        codeSandboxEnabled: turnedOn.has(ProviderTool.CODE_SANDBOX),
+      }
+    }
+    return {
+      webSearchEnabled: chat?.webSearchEnabled ?? webSearchEnabled,
+      webFetchEnabled: chat?.webFetchEnabled ?? webFetchEnabled,
+      codeSandboxEnabled: chat?.codeSandboxEnabled ?? codeSandboxEnabled,
+    }
+  }
+)
 
 export default conversationSlice.reducer

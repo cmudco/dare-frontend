@@ -41,12 +41,12 @@ Editing makes another model request and can add usage. Only your latest message 
 
 Open the gear icon in the conversation toolbar to view **Configuration**.
 
-| Control | What it changes | What to check |
-| --- | --- | --- |
-| **Temperature** | Variation in generated responses. The control is hidden for models that do not support it. | Keep it unchanged while comparing prompts. A lower value does not guarantee a correct answer. |
-| **Max Tokens** | The configured output-token limit for a response. | If a response ends early, check this limit and any error before repeating the request. |
-| **History Limit** | The number of previous messages included in context. | If a follow-up loses earlier details, check the limit and the context available to the model. |
-| **Effort** | How long the model reasons before answering, from **Faster** to **Smarter**. It appears only for models that support it, with the levels that model offers. | Higher effort can take longer and use more tokens. Keep it unchanged while comparing prompts. |
+| Control           | What it changes                                                                                                                                             | What to check                                                                                 |
+| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Temperature**   | Variation in generated responses. The control is hidden for models that do not support it.                                                                  | Keep it unchanged while comparing prompts. A lower value does not guarantee a correct answer. |
+| **Max Tokens**    | The configured output-token limit for a response.                                                                                                           | If a response ends early, check this limit and any error before repeating the request.        |
+| **History Limit** | The number of previous messages included in context.                                                                                                        | If a follow-up loses earlier details, check the limit and the context available to the model. |
+| **Effort**        | How long the model reasons before answering, from **Faster** to **Smarter**. It appears only for models that support it, with the levels that model offers. | Higher effort can take longer and use more tokens. Keep it unchanged while comparing prompts. |
 
 A token is a piece of text, not a fixed number of words. Prompts, included history, document text and generated responses can all contribute to token usage. Model context limits still apply when you select more history or documents. The History Limit setting does not delete older messages from the saved conversation.
 
@@ -56,17 +56,21 @@ Tool settings such as Web Search appear only when supported and enabled. Asking 
 
 The mode icon, left of the model in the conversation toolbar, shows the chat's current mode: a hand for **Manual**, a shield for **Augmented** and two arrows for **Automated**. Point at it to read the name, or open it to switch:
 
-| Mode | What the AI does |
-| --- | --- |
-| **Manual** | Does one action per reply, then stops so you can decide what is next. A web search, a code run, or one use of a connected service each count as an action. One web search may look up several things. |
-| **Augmented** | Works through the task and asks before it uses a connected service. |
-| **Automated** | Carries the task through without asking. It uses only the tools you turned on. |
+| Mode          | What the AI does                                                                                                                                                                                                                                            |
+| ------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manual**    | Does one action per reply, then stops so you can decide what is next. Web Search, Web Fetch and the Code sandbox start off. A web search, a code run, or one use of a connected service each count as an action. One web search may look up several things. |
+| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                         |
+| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                              |
+
+**Why use Manual?** You see what each step found before the next one runs, so you can check it, add what the AI is missing or change direction. With the web off, you also see what the model knows on its own. For a routine task you trust, Augmented or Automated gets there in one go.
+
+**Turn on a tool in Manual.** Open the mode icon and switch on **Web Search**, **Web Fetch** or **Code sandbox** for this chat. If a request needs one that is off, the AI says so. An agent or a project does not turn them on in Manual. When you leave Manual, the chat goes back to its own tool settings.
 
 In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
 
 You can switch while a reply is running, and the new mode applies from the next step. A chat where you pick a mode keeps it when you change your default; **Use my default** clears it. The same menu lists the tools you always approve, so you can remove one.
 
-In every mode, a panel or council skips steps that could change something in a connected service, because each model would repeat them. It also skips tools that the service does not mark as read-only. Use a single model for those. Web search and the code sandbox run without asking whenever they are turned on for the chat.
+In every mode, a panel or council skips steps that could change something in a connected service, because each model would repeat them. It also skips tools that the service does not mark as read-only. Use a single model for those. Web Search, Web Fetch and the Code sandbox never ask once they are on, because the model's provider runs them; that is why they start off in Manual.
 
 ### Watch the context window
 

@@ -11,11 +11,15 @@ import { selectInteractionMode } from '@/redux/conversationSlice'
 import type { Conversation } from '@/redux/types/conversation'
 import { selectDefaultInteractionMode } from '@/redux/userSlice'
 import { CHAT_SETTINGS_PATH } from '@/routes/paths'
-import { INTERACTION_MODE_LABELS } from '@/utils/constants/interactionMode'
+import {
+  INTERACTION_MODE_LABELS,
+  InteractionMode,
+} from '@/utils/constants/interactionMode'
 import { toast } from '@/utils/toast'
 import { ApprovedTools } from './ApprovedTools'
 import { InteractionModeIcon } from './InteractionModeIcon'
 import { InteractionModeOptions } from './InteractionModeOptions'
+import { ManualTools } from './ManualTools'
 
 /** Shows the open chat's mode in the composer and changes it for this chat. */
 export const InteractionModePicker = () => {
@@ -74,6 +78,11 @@ export const InteractionModePicker = () => {
           value={mode}
           onChange={(interactionMode) => save({ interactionMode })}
         />
+        {mode === InteractionMode.MANUAL && (
+          <div className='mt-3 border-t border-border pt-3'>
+            <ManualTools />
+          </div>
+        )}
         {approvedTools.length > 0 && (
           <div className='mt-3 border-t border-border pt-3'>
             <ApprovedTools
