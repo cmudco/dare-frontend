@@ -45,7 +45,7 @@ const SourcePickerPanel = ({ onDone }: SourcePickerPanelProps) => {
   return (
     <MotionConfig reducedMotion='user'>
       <div className='@container flex min-h-0 flex-col'>
-        <div className='grid min-h-0 overflow-y-auto @xl:h-[29rem] @xl:grid-cols-[minmax(0,1fr)_21rem] @xl:grid-rows-[minmax(0,1fr)] @xl:overflow-hidden'>
+        <div className='grid min-h-0 overflow-y-auto @xl:h-[29rem] @xl:grid-cols-[minmax(0,1fr)_22rem] @xl:grid-rows-[minmax(0,1fr)] @xl:overflow-hidden'>
           <SourceBrowser
             sources={catalog.sources}
             loadingGraphs={catalog.loadingGraphs}

@@ -148,7 +148,9 @@ const ChatSources = ({
               transition={{ layout: GLIDE }}
               className={cn(HEADING, 'mt-3')}
             >
-              <h4 className='text-xs font-semibold'>Read in full</h4>
+              <h4 className='text-xs font-semibold'>
+                Read in full (full context)
+              </h4>
               <ReadBudget {...readSize} />
             </motion.div>
             {tooLong && (
