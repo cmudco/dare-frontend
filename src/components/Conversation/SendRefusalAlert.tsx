@@ -15,7 +15,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { fetchMyAssessments } from '@/redux/asyncThunks/assessment'
 import { getWallets } from '@/redux/asyncThunks/billing'
 import { assistantQuestionQueued } from '@/redux/assistantSlice'
-import { openFeedback } from '@/redux/feedbackSlice'
+import { openAskDare } from '@/redux/asyncThunks/askDare'
 import { SendRefusalCode, clearSendRefusal } from '@/redux/slices/socketSlice'
 
 const TITLES: Record<SendRefusalCode, string> = {
@@ -77,8 +77,10 @@ const SendRefusalAlert = () => {
   const dismiss = () => dispatch(clearSendRefusal())
   const askDare = () => {
     dismiss()
-    dispatch(assistantQuestionQueued(EXPLAIN_QUESTION))
-    dispatch(openFeedback())
+    dispatch(
+      assistantQuestionQueued({ text: EXPLAIN_QUESTION, suggestion: null })
+    )
+    dispatch(openAskDare())
   }
   const Icon = sendRefusal && ICONS[sendRefusal.code]
 

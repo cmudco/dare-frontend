@@ -1,5 +1,6 @@
 import { VectorDbSource, AvatarType } from '@/utils/constants/user'
 import { InteractionMode } from '@/utils/constants/interactionMode'
+import { ProactiveHelp } from '@/utils/constants/suggestion'
 import { Prompt } from './prompt'
 
 export interface UserStats {
@@ -43,6 +44,7 @@ export interface User {
   vectorDb?: VectorDbSource
   defaultPrompt?: Prompt
   interactionMode: InteractionMode
+  proactiveHelp: ProactiveHelp
   chunkSettings?: ChunkSettings
   conversationSettings?: ConversationSettings
   modelGroup?: {

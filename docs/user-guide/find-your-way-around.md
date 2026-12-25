@@ -43,6 +43,25 @@ It sees only your own account. Review the proposal before choosing **Apply**; op
 
 Ask DARE follows your [AI interaction mode](/settings/chat), or the mode of the chat you have open. In **Manual** it only explains the steps. In **Augmented** it proposes changes for you to apply. In **Automated** it applies them right away, and each one still has an **Undo**.
 
+#### Suggestions from Ask DARE
+
+Ask DARE also points things out before you ask. A small card opens beside the question-bubble control for problems and waste. Anything less urgent only adds a red dot to the control; open Ask DARE to read it under **suggestions for this page**.
+
+| Where you are    | What it can point out                                                                                                           |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| A chat           | A reply that failed, documents that use many tokens, a chat that has grown long, a knowledge graph that covers the chat's files |
+| Dashboard        | Failed files, graphs and workflow runs, research to review, a low DARE wallet, sources you keep picking                         |
+| Sources          | Files that failed, or files without a folder or tag                                                                             |
+| Projects         | Chats that share the same sources, or chats without a project                                                                   |
+| Knowledge graphs | A graph that failed, waits for your approval or has new documents                                                               |
+| A new account    | A short tour of each page                                                                                                       |
+
+The first button takes the next step. When it changes something, such as **Switch to search** or **Make a project**, it follows your interaction mode: you review the change in Augmented, it is made at once with an **Undo** in Automated, and in Manual Ask DARE shows you how.
+
+**Not now** hides that one suggestion. The crossed-out bell turns off every suggestion of the same kind. Choose **Suggest**, **Quiet** or **Off** in [Settings → Chat](/settings/chat), where you can also turn a kind back on. Suggestions come from your settings, counts and statuses. No AI reads your chats to make them, and they cost nothing.
+
+To see everything at once, ask **What needs my attention?**
+
 When DARE adds something new, a **What's New** dialog opens the next time you sign in.
 
 **Tutorial** in the sidebar starts a tour for supported pages. Where no tour is available, it opens Ask DARE instead. The manual, tours and assistant provide different ways to find instructions.

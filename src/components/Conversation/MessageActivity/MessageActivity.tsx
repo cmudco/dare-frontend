@@ -119,7 +119,8 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
     () => [...toolCalls].sort((a, b) => (a.round ?? 1) - (b.round ?? 1)),
     [toolCalls]
   )
-  const roundCount = new Set(orderedCalls.map((tc) => tc.round ?? 1)).size
+  // The provider's own tools run inside a round and are saved without a number.
+  const roundCount = new Set(orderedCalls.flatMap((tc) => tc.round || [])).size
 
   const activeCalls = toolCalls.filter(
     (tc) =>
@@ -252,7 +253,9 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
         <ToolActivityRow
           toolCall={tc}
           bare
-          roundLabel={roundCount > 1 ? `round ${tc.round ?? 1}` : undefined}
+          roundLabel={
+            roundCount > 1 && tc.round ? `round ${tc.round}` : undefined
+          }
         />
       ),
     })),

@@ -1,4 +1,5 @@
 import {
+  selectProviderTools,
   selectReadFileIds,
   selectSelectedPickerEntry,
 } from '@/redux/conversationSlice'
@@ -18,11 +19,7 @@ export const useReadSize = () => {
   const selectedModel = useAppSelector(
     (state) => state.conversation.selectedModel
   )
-  const sandboxOn = useAppSelector(
-    (state) =>
-      state.conversation.activeConversation?.codeSandboxEnabled ??
-      state.conversation.codeSandboxEnabled
-  )
+  const { codeSandboxEnabled: sandboxOn } = useAppSelector(selectProviderTools)
   const sandboxAvailable = supportsCodeSandbox(model, walletMeta)
   const measured = useSourceSize(fileIds, NO_FOLDERS, selectedModel)
   // With Code sandbox on, files go to the sandbox instead of the prompt.

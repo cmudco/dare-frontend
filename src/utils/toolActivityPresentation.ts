@@ -42,6 +42,13 @@ export const getToolPresentation = (toolName: string): ToolPresentation => {
       executingLabel: 'Searching your selected sources',
     }
   }
+  if (normalized === 'search_tool_results') {
+    return {
+      title: 'Earlier results',
+      pendingLabel: 'Preparing to check earlier results',
+      executingLabel: 'Checking earlier results',
+    }
+  }
   if (normalized.includes('web_search')) {
     return {
       title: 'Web search',

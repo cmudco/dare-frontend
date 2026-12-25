@@ -1,4 +1,7 @@
-import type { InteractionMode } from '@/utils/constants/interactionMode'
+import type {
+  InteractionMode,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
 import {
   SenderType,
   FeedbackType,
@@ -64,6 +67,7 @@ export interface Conversation {
   interactionMode?: InteractionMode | null
   /** Tools the user stopped being asked about in this chat. */
   approvedTools?: string[]
+  manualTools?: ProviderTool[] // Provider tools turned on for Manual mode here
   // Conversation persists the *real* LLM FK only — LiteLLM-routed models are
   // never persisted at conversation level (they're per-message audit fields).
   selectedModel?: number | null

@@ -17,9 +17,9 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     {
       title: 'Questions about your dashboard?',
       suggestions: [
+        'What needs my attention?',
         'Which model do I spend the most on?',
         'What does Environmental Impact measure?',
-        'How are input and output tokens counted?',
       ],
     },
   ],
@@ -182,7 +182,7 @@ const DEFAULT_INTRO: AssistantPageIntro = {
   title: 'How can I help?',
   suggestions: [
     'What can DARE do?',
-    'Where should I start?',
+    'What needs my attention?',
     'Which model should I use?',
   ],
 }
@@ -252,6 +252,10 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Adding up your usage',
     done: 'Added up your usage',
   },
+  list_suggestions: {
+    running: 'Looking for what needs attention',
+    done: 'Looked for what needs attention',
+  },
   propose_changes: {
     running: 'Drafting the changes',
     done: 'Drafted the changes',
@@ -290,6 +294,8 @@ const ACTION_TITLES: Record<ProposalActionType, (name: string) => string> = {
   [ProposalActionType.ADD_GRAPH_TO_CHATS]: (name) => `Use graph “${name}”`,
   [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: (name) =>
     `Stop using graph “${name}”`,
+  [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
+    'Search instead of reading in full',
   [ProposalActionType.CREATE_AGENT]: (name) => `Create agent “${name}”`,
 }
 

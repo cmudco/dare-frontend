@@ -5,11 +5,14 @@ import { Info, Settings } from 'lucide-react'
 import { MODEL_CONFIG } from '@/config/modelConfig'
 import { TOOLTIP_CONTENT } from '@/constants/tooltipContent'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useManualTools } from '@/hooks/useManualTools'
 import {
   getActiveModels,
   updateConversation,
 } from '@/redux/asyncThunks/conversation'
 import {
+  selectInteractionMode,
+  selectProviderTools,
   updateAudioTranscriptionEnabled,
   updateImageGenerationEnabled,
   updateModelSettings,
@@ -27,6 +30,11 @@ import {
   TooltipTrigger,
 } from '../ui/tooltip'
 import ModelSettingsFields from './ModelSettingsFields'
+import {
+  InteractionMode,
+  PROVIDER_TOOL_SETTINGS,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
 import { defaultMaxTokensFor } from '@/utils/modelConfigUtils'
 
 const ModelConfigurationPanel: React.FC = () => {
@@ -37,15 +45,9 @@ const ModelConfigurationPanel: React.FC = () => {
   const enableImageGeneration = useFeatureFlag('enableImageGeneration')
   const enableAudioTranscription = useFeatureFlag('enableAudioTranscription')
 
-  const defaultWebSearch = useSelector(
-    (state: RootState) => state.conversation.webSearchEnabled
-  )
-  const defaultWebFetch = useSelector(
-    (state: RootState) => state.conversation.webFetchEnabled
-  )
-  const defaultCodeSandbox = useSelector(
-    (state: RootState) => state.conversation.codeSandboxEnabled
-  )
+  const providerTools = useSelector(selectProviderTools)
+  const interactionMode = useSelector(selectInteractionMode)
+  const { setManualTool } = useManualTools()
   const defaultArtifacts = useSelector(
     (state: RootState) => state.conversation.artifactsEnabled
   )
@@ -54,10 +56,7 @@ const ModelConfigurationPanel: React.FC = () => {
     effort: activeConversation?.effort ?? null,
     maxTokens: activeConversation?.maxTokens ?? MODEL_CONFIG.maxTokens,
     historyLimit: activeConversation?.historyLimit ?? MODEL_CONFIG.historyLimit,
-    webSearchEnabled: activeConversation?.webSearchEnabled ?? defaultWebSearch,
-    webFetchEnabled: activeConversation?.webFetchEnabled ?? defaultWebFetch,
-    codeSandboxEnabled:
-      activeConversation?.codeSandboxEnabled ?? defaultCodeSandbox,
+    ...providerTools,
     artifactsEnabled: activeConversation?.artifactsEnabled ?? defaultArtifacts,
   }
   const imageGenerationEnabled = useSelector(
@@ -96,6 +95,13 @@ const ModelConfigurationPanel: React.FC = () => {
   const automaticDefaultKeyRef = React.useRef<string | null>(null)
 
   const applySettings = (patch: Partial<ModelSettings>) => {
+    const tool = Object.values(ProviderTool).find(
+      (item) => PROVIDER_TOOL_SETTINGS[item] in patch
+    )
+    if (tool && interactionMode === InteractionMode.MANUAL) {
+      setManualTool(tool, !!patch[PROVIDER_TOOL_SETTINGS[tool]])
+      return
+    }
     dispatch(updateModelSettings(patch))
     if (activeConversation) {
       dispatch(
@@ -206,6 +212,7 @@ const ModelConfigurationPanel: React.FC = () => {
         conversationId: activeConversation.conversationId,
         updates: {
           ...defaults,
+          manualTools: [],
           imageGenerationEnabled: false,
           audioTranscriptionEnabled: false,
         },

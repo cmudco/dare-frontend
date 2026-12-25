@@ -10,7 +10,7 @@ order: 10
 
 ### When a chat reply fails
 
-Open **Ask DARE** in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
+Ask DARE offers **See why** when a reply fails. You can also open it in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
 
 | What it says                                            | What it means                                                         | What to do                                                                                                                                         |
 | ------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |

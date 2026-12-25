@@ -16,7 +16,7 @@ order: 4
 4. Review any model, page-limit or cost choices, then choose **Upload files**.
 5. Wait for processing to finish. Check the document's status and any error before using it in a conversation.
 
-Check the status badge beside the file name. It shows the current processing stage and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
+Check the status badge beside the file name. It shows the current processing stage and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. To try a failed file again, open its **Actions** menu and choose **Reprocess document**; if the error says a service could not be reached, wait until it is back first. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
 
 ### Drop a file into a conversation
 
@@ -56,7 +56,7 @@ Open the folder icon in the conversation toolbar. The number beside it is how ma
 | **Searched**                    | The passages that best match each question.                       | A specific question in a longer document, or many documents.        |
 | **Read in full (full context)** | The whole text, with every message, as long as it fits the model. | A short document, an overall summary or a question about structure. |
 
-New picks are sorted for you: short files are read in full, longer files and folders are searched. To change one, use the switch on its row: the magnifier searches it, the book reads it in full. Libraries and knowledge graphs are always searched, and images are always sent whole.
+New picks are **Searched**. A file that is not indexed is read in full, since it can't be searched. To change one, use the switch on its row: the magnifier searches it, the book reads it in full. Libraries and knowledge graphs are always searched, and images are always sent whole.
 
 **Read in full (full context)** shows how many tokens those sources take and how many the model can read. The numbers turn red when they don't fit. You can still send; to stay within the limit, switch some sources to search, remove them, or pick a model with a larger context window.
 
@@ -76,7 +76,7 @@ Use **Clear all** to start over, and **Done** to close the picker.
 
 #### Change how the conversation searches
 
-The settings sit under the **Searched** heading. Choose the heading's summary, such as **Thorough, 4 passages**, to hide or show them.
+The settings are folded away under the **Searched** heading, and appear once something is searched. Choose the heading's summary, such as **Thorough, 4 passages**, to show or hide them.
 
 - **Fast** makes one direct lookup.
 - **Thorough** looks wider, then keeps the best passages.
@@ -105,11 +105,11 @@ Each participant needs 2 sheets of paper.
 The budget has not been set.
 ```
 
-1. Start a new conversation and add the processed file. It is short, so it lands under **Read in full (full context)**.
+1. Start a new conversation and add the processed file. It lands under **Searched**; choose the book on its row to move it to **Read in full (full context)**.
 2. Send: “Using only workshop-note.txt, give the date, venue and total sheets needed. Quote the lines supporting your answer. If a detail is missing, say it is not stated.”
 3. Check the response against the file. It should identify **18 November 2026**, **Library Room 204** and **24 sheets**. The paper total is calculated from two lines; the file does not state that total directly.
 4. Ask: “What is the workshop budget?” The file says the budget has not been set. A specific monetary amount would be unsupported.
-5. Start another conversation with the same model and question, but switch the file to **Searched**. Compare the passages and answer with the full-text result.
+5. Start another conversation with the same model and question, but leave the file under **Searched**. Compare the passages and answer with the full-text result.
 
 If a passage or fact is missing, check the selected document, processing status and search style before rewriting the question. Open the original file to verify dates, quotations and numerical claims. A citation in a response is not enough by itself.
 

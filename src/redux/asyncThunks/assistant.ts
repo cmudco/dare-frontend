@@ -1,5 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
-import { ProposalCommand } from '@/utils/constants/assistant'
+import { ProposalCommand, ProposalStatus } from '@/utils/constants/assistant'
 import {
   getAssistantHistoryAPI,
   getAssistantThreadAPI,
@@ -9,6 +9,7 @@ import {
 } from '@/api/assistant'
 import { getConversationAPI } from '@/api/conversation'
 import type {
+  AssistantMessage,
   AssistantProposal,
   AssistantThread,
   AssistantThreadSummary,
@@ -84,6 +85,10 @@ export interface ChangedViewsState {
   project: ProjectState
   conversation: ConversationState
 }
+
+/** In Automated mode a reply arrives with its changes already made. */
+export const hasAppliedChanges = (message: AssistantMessage) =>
+  message.proposals.some(({ status }) => status !== ProposalStatus.PENDING)
 
 /**
  * Files, chats, projects and agents may all have changed; reload their views.

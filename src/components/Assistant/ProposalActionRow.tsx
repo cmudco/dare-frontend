@@ -6,6 +6,7 @@ import {
   FolderPlus,
   Loader2,
   Network,
+  Search,
   Tag,
   Trash2,
   type LucideIcon,
@@ -34,6 +35,7 @@ const ICONS: Record<ProposalActionType, LucideIcon> = {
   [ProposalActionType.DELETE_CONVERSATIONS]: Trash2,
   [ProposalActionType.ADD_GRAPH_TO_CHATS]: Network,
   [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: Network,
+  [ProposalActionType.SEARCH_FILES_IN_CHATS]: Search,
   [ProposalActionType.CREATE_AGENT]: Bot,
 }
 

@@ -1,20 +1,19 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import { useLocation } from 'react-router-dom'
 import { motion } from 'framer-motion'
 import { MessageCircleQuestion, X } from 'lucide-react'
 import type { AppDispatch, RootState } from '@/redux/store'
 import { AssistantChat } from '@/components/Assistant/AssistantChat'
+import { SuggestionCard } from '@/components/Suggestion/SuggestionCard'
+import { selectHasUnseenSuggestions } from '@/redux/suggestionSlice'
 import { useAssistantTourLauncher } from '@/components/Assistant/useAssistantTourLauncher'
-import {
-  fetchAssistantThread,
-  startAssistantThread,
-} from '@/redux/asyncThunks/assistant'
-import { assistantSocketConnect } from '@/redux/middleware/assistantSocketMiddleware'
-import { hasSession } from '@/utils/authTokens'
+import { prepareAssistant } from '@/redux/asyncThunks/askDare'
+import { startAssistantThread } from '@/redux/asyncThunks/assistant'
 import {
   toggleFeedback,
   closeFeedback,
+  feedbackTabChanged,
   setEmotion,
   setCategory,
   setMessage,
@@ -25,15 +24,17 @@ import {
   submitFeedback,
 } from '@/redux/feedbackSlice'
 import { FeedbackPanel } from './FeedbackPanel'
-import { HelpTab } from './types'
+import { HelpTab } from '@/redux/types/feedback'
 import { fabVariants } from './animations'
 
 export function FeedbackWidget() {
   const feedbackRef = useRef<HTMLDivElement>(null)
   const dispatch = useDispatch<AppDispatch>()
   const location = useLocation()
-  const [tab, setTab] = useState<HelpTab>(HelpTab.ASSISTANT)
-  const assistant = useSelector((state: RootState) => state.assistant)
+  const isAnswering = useSelector(
+    (state: RootState) => state.assistant.isAnswering
+  )
+  const hasSuggestions = useSelector(selectHasUnseenSuggestions)
   useAssistantTourLauncher()
 
   // Hide feedback widget on workflow builder pages (create/edit)
@@ -44,6 +45,7 @@ export function FeedbackWidget() {
 
   const {
     isOpen,
+    tab,
     currentStep,
     direction,
     data,
@@ -91,38 +93,15 @@ export function FeedbackWidget() {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isOpen, dispatch])
 
-  // The assistant loads its thread and opens its socket the first time it is
-  // shown, and retries either on the next show if it failed.
-  const prepareAssistant = () => {
-    if (
-      assistant.threadStatus === 'idle' ||
-      assistant.threadStatus === 'failed'
-    )
-      dispatch(fetchAssistantThread())
-    if (
-      hasSession() &&
-      (assistant.connection === 'disconnected' ||
-        assistant.connection === 'failed')
-    )
-      dispatch(assistantSocketConnect())
-  }
-
-  // Runs on open only, however the panel was opened (the FAB or the sidebar's
-  // Tutorial); depending on the connection state would retry failures in a loop.
+  // However the panel was opened: the button, the sidebar or a suggestion.
   useEffect(() => {
-    if (!isOpen) return
-    if (assistant.pendingQuestion) handleTabChange(HelpTab.ASSISTANT)
-    else if (tab === HelpTab.ASSISTANT) prepareAssistant()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen])
+    if (isOpen && tab === HelpTab.ASSISTANT) dispatch(prepareAssistant())
+  }, [isOpen, tab, dispatch])
 
   const handleToggle = () => dispatch(toggleFeedback())
-  const handleTabChange = (next: HelpTab) => {
-    if (next === HelpTab.ASSISTANT) prepareAssistant()
-    setTab(next)
-  }
+  const handleTabChange = (next: HelpTab) => dispatch(feedbackTabChanged(next))
   const handleNewAssistantChat = () => {
-    if (!assistant.isAnswering) dispatch(startAssistantThread())
+    if (!isAnswering) dispatch(startAssistantThread())
   }
   const handleClose = () => dispatch(closeFeedback())
   const handleSetEmotion = (emotion: Parameters<typeof setEmotion>[0]) =>
@@ -173,6 +152,8 @@ export function FeedbackWidget() {
         onSkipCategory={handleSkipCategory}
       />
 
+      <SuggestionCard />
+
       {/* FAB Button */}
       <motion.button
         variants={fabVariants}
@@ -182,13 +163,25 @@ export function FeedbackWidget() {
         whileTap='tap'
         onClick={handleToggle}
         className={`relative flex h-9 w-9 items-center justify-center rounded-full bg-dare-gradient text-white shadow-md shadow-black/25 transition-shadow duration-300 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-background ${isOpen ? 'shadow-lg shadow-primary/40' : ''} `}
-        aria-label={isOpen ? 'Close help' : 'Ask DARE or send feedback'}
+        aria-label={
+          isOpen
+            ? 'Close help'
+            : hasSuggestions
+              ? 'Ask DARE or send feedback, new suggestions'
+              : 'Ask DARE or send feedback'
+        }
         aria-expanded={isOpen}
       >
         {isOpen ? (
           <X className='h-3.5 w-3.5' />
         ) : (
           <MessageCircleQuestion className='h-4 w-4' />
+        )}
+        {hasSuggestions && !isOpen && (
+          <span
+            data-testid='suggestion-dot'
+            className='absolute -top-0.5 -right-0.5 h-3 w-3 rounded-full bg-dare ring-2 ring-background'
+          />
         )}
       </motion.button>
     </div>

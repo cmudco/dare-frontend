@@ -46,6 +46,7 @@ export enum ProposalActionType {
   DELETE_CONVERSATIONS = 'delete_conversations',
   ADD_GRAPH_TO_CHATS = 'add_graph_to_chats',
   REMOVE_GRAPH_FROM_CHATS = 'remove_graph_from_chats',
+  SEARCH_FILES_IN_CHATS = 'search_files_in_chats',
   CREATE_AGENT = 'create_agent',
 }
 

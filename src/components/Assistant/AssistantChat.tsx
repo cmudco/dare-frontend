@@ -3,9 +3,13 @@ import { useLocation } from 'react-router-dom'
 import { ArrowUp, Loader2, Square } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { AssistantMessageStatus } from '@/utils/constants/assistant'
+import { SuggestionList } from '@/components/Suggestion/SuggestionList'
 import { assistantIntroFor } from '@/constants/assistant'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { answerSuggestion } from '@/redux/asyncThunks/suggestion'
+import { SuggestionAnswer } from '@/utils/constants/suggestion'
 import {
+  assistantQuestionDropped,
   selectAssistant,
   selectAssistantLimitReached,
 } from '@/redux/assistantSlice'
@@ -47,13 +51,18 @@ export function AssistantChat() {
   const ready =
     connection === 'connected' && threadStatus === 'succeeded' && !isAnswering
   useEffect(() => {
-    if (!pendingQuestion || !ready || limitReached) return
-    dispatch(
-      assistantSocketSend({
-        message: pendingQuestion,
-        path: location.pathname,
-      })
-    )
+    if (!pendingQuestion || !ready) return
+    // The input says why; sending it tomorrow would come out of nowhere.
+    if (limitReached) {
+      dispatch(assistantQuestionDropped())
+      return
+    }
+    const { text, suggestion } = pendingQuestion
+    dispatch(assistantSocketSend({ message: text, path: location.pathname }))
+    if (suggestion)
+      dispatch(
+        answerSuggestion({ suggestion, answer: SuggestionAnswer.ACCEPTED })
+      )
   }, [pendingQuestion, ready, limitReached, location.pathname, dispatch])
 
   const submit = (text: string) => {
@@ -122,6 +131,10 @@ export function AssistantChat() {
             </div>
           )}
       </div>
+
+      {!isAnswering && !isLoading && (
+        <SuggestionList folded={messages.length > 0} />
+      )}
 
       <div className='border-t border-border p-3'>
         {error && <p className='mb-2 text-xs text-destructive'>{error}</p>}

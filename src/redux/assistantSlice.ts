@@ -12,6 +12,7 @@ import type {
   AssistantThreadSummary,
   AssistantUsage,
 } from '@/schemas/assistantSocket'
+import type { Suggestion } from '@/schemas/suggestion'
 import type { RootState } from './store'
 import {
   fetchAssistantHistory,
@@ -20,6 +21,7 @@ import {
   runProposalCommand,
   startAssistantThread,
 } from './asyncThunks/assistant'
+import { prepareSuggestion } from './asyncThunks/suggestion'
 import { userLogout } from './asyncThunks/user'
 
 type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'
@@ -36,6 +38,12 @@ type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'failed'
 /** A tour the assistant asked for, by the assistant's page key. */
 export interface AssistantTourRequest {
   page: string
+}
+
+export interface QueuedQuestion {
+  text: string
+  /** Counts as answered only when its question is really sent. */
+  suggestion: Suggestion | null
 }
 
 interface AssistantState {
@@ -57,7 +65,7 @@ interface AssistantState {
   } | null
   pendingTour: AssistantTourRequest | null
   /** Asked from elsewhere in the app; sent once the panel is connected. */
-  pendingQuestion: string | null
+  pendingQuestion: QueuedQuestion | null
   error: string | null
 }
 
@@ -133,8 +141,11 @@ const assistantSlice = createSlice({
     assistantDisconnected(state) {
       state.connection = 'disconnected'
     },
-    assistantQuestionQueued(state, action: PayloadAction<string>) {
+    assistantQuestionQueued(state, action: PayloadAction<QueuedQuestion>) {
       state.pendingQuestion = action.payload
+    },
+    assistantQuestionDropped(state) {
+      state.pendingQuestion = null
     },
     assistantSendRequested(state) {
       state.isAnswering = true
@@ -240,7 +251,11 @@ const assistantSlice = createSlice({
       })
       .addCase(fetchAssistantThread.fulfilled, (state, action) => {
         state.threadStatus = 'succeeded'
+        // A change prepared while this was on its way may not be in it yet.
+        const known = new Set(action.payload.messages.map(({ id }) => id))
+        const newer = state.messages.filter(({ id }) => !known.has(id))
         loadThread(state, action.payload)
+        state.messages.push(...newer)
       })
       .addCase(fetchAssistantThread.rejected, (state) => {
         state.threadStatus = 'failed'
@@ -289,6 +304,9 @@ const assistantSlice = createSlice({
         state.busyProposal = null
         state.error = 'Could not make that change. Please try again.'
       })
+      .addCase(prepareSuggestion.fulfilled, (state, action) => {
+        upsert(state, action.payload)
+      })
       .addCase(userLogout.pending, () => initialState)
   },
 })
@@ -301,6 +319,7 @@ export const {
   assistantConnectionFailed,
   assistantDisconnected,
   assistantQuestionQueued,
+  assistantQuestionDropped,
   assistantSendRequested,
   assistantSendRejected,
   assistantEventReceived,

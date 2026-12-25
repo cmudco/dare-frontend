@@ -16,13 +16,13 @@ export const INTERACTION_MODE_OPTIONS: InteractionModeOption[] = [
     value: InteractionMode.MANUAL,
     label: 'Manual',
     description:
-      'You guide each step. One tool step per reply, then you decide what is next.',
+      'One action per reply, so you can check it and steer the next. Web search, web fetch and code start off.',
   },
   {
     value: InteractionMode.AUGMENTED,
     label: 'Augmented',
     description:
-      'The AI prepares the work and asks before a connected service changes anything.',
+      'The AI prepares the work and asks before it uses a connected service.',
   },
   {
     value: InteractionMode.AUTOMATED,
@@ -35,6 +35,20 @@ export const INTERACTION_MODE_OPTIONS: InteractionModeOption[] = [
 export const INTERACTION_MODE_LABELS = Object.fromEntries(
   INTERACTION_MODE_OPTIONS.map(({ value, label }) => [value, label])
 ) as Record<InteractionMode, string>
+
+/** What a model's provider runs without asking. Mirrors the backend's ProviderTool. */
+export enum ProviderTool {
+  WEB_SEARCH = 'web_search',
+  WEB_FETCH = 'web_fetch',
+  CODE_SANDBOX = 'code_sandbox',
+}
+
+/** The chat setting that turns each one on outside Manual mode. */
+export const PROVIDER_TOOL_SETTINGS = {
+  [ProviderTool.WEB_SEARCH]: 'webSearchEnabled',
+  [ProviderTool.WEB_FETCH]: 'webFetchEnabled',
+  [ProviderTool.CODE_SANDBOX]: 'codeSandboxEnabled',
+} as const satisfies Record<ProviderTool, string>
 
 /** The user's answer to a tool call that waits for them. */
 export enum ToolApprovalDecision {

@@ -24,7 +24,7 @@ Open the plug control in the chat toolbar and switch the service on. It applies 
 
 ### Decide what needs your approval
 
-In **Manual** and **Augmented** mode, DARE shows you what will be sent and waits before a connected service changes anything. In **Automated** mode it doesn't ask. See [Choose how much the AI does on its own](/help/user-guide/conversations-and-models).
+In **Manual** and **Augmented** mode, DARE shows you what will be sent and waits before it uses a connected service. In **Automated** mode it doesn't ask. See [Choose how much the AI does on its own](/help/user-guide/conversations-and-models).
 
 ### Fix a connection that stopped working
 

@@ -4,20 +4,15 @@ import { Info } from 'lucide-react'
 import { MODEL_CONFIG } from '@/config/modelConfig'
 import { TOOLTIP_CONTENT } from '@/constants/tooltipContent'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useProviderToolSupport } from '@/hooks/useProviderToolSupport'
 import { cn } from '@/lib/utils'
-import {
-  selectAssessmentAllows,
-  selectIsAssessmentLocked,
-} from '@/redux/assessmentSlice'
-import { useAppSelector } from '@/redux/hooks'
-import { AssessmentFeature } from '@/redux/types/assessment'
 import {
   ModelSettings,
   PickerModel,
   WalletMeta,
 } from '@/redux/types/conversation'
+import { ProviderTool } from '@/utils/constants/interactionMode'
 import { EffortLevel, EffortLevelLabels } from '@/utils/constants/model'
-import { supportsCodeSandbox } from '@/utils/modelConfigUtils'
 import { Slider } from '../ui/slider'
 import { StepSlider } from '../ui/step-slider'
 import { Switch } from '../ui/switch'
@@ -230,21 +225,12 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
   extraToggles,
 }) => {
   const enableArtifacts = useFeatureFlag('enableArtifacts')
-  const assessmentLocked = useAppSelector(selectIsAssessmentLocked)
-  const assessmentAllowsWebSearch = useAppSelector(
-    selectAssessmentAllows(AssessmentFeature.WEB_SEARCH)
+  const providerTools = new Map(
+    useProviderToolSupport(model, walletMeta).map((item) => [item.tool, item])
   )
+  const sandbox = providerTools.get(ProviderTool.CODE_SANDBOX)
 
   const showTemperature = model?.supportsTemperature ?? true
-  // Legacy wallets send no capability flags; treat that as fully capable.
-  const showWebSearch =
-    assessmentAllowsWebSearch &&
-    (walletMeta?.supportsWebSearch ?? true) &&
-    (model?.supportsWebSearch ?? true)
-  const provider = model?.provider?.toLowerCase()
-  const showWebFetch =
-    showWebSearch && (provider === 'claude' || provider === 'gemini')
-  const sandboxAvailable = supportsCodeSandbox(model, walletMeta)
   const showEffort = model?.supportsEffort ?? false
 
   const allEfforts = Object.values(EffortLevel)
@@ -261,7 +247,7 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
   return (
     <div className='flex flex-col gap-4'>
       <div className='space-y-4'>
-        {showWebSearch && (
+        {providerTools.has(ProviderTool.WEB_SEARCH) && (
           <ToggleRow
             {...TOOLTIP_CONTENT.modelConfig.webSearch}
             checked={settings.webSearchEnabled}
@@ -270,7 +256,7 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
             }
           />
         )}
-        {showWebFetch && (
+        {providerTools.has(ProviderTool.WEB_FETCH) && (
           <ToggleRow
             title='Web Fetch'
             description='Let the selected provider fetch explicit URLs and PDFs from the conversation.'
@@ -281,7 +267,7 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
             }
           />
         )}
-        {!assessmentLocked && (
+        {sandbox && (
           <ToggleRow
             title='Code sandbox'
             description='Let the AI run Python on your full-text files (OpenAI and Claude models)'
@@ -290,11 +276,7 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
             onCheckedChange={(checked) =>
               onChange({ codeSandboxEnabled: checked })
             }
-            disabledReason={
-              sandboxAvailable
-                ? undefined
-                : 'Pick an OpenAI or Claude model to use it.'
-            }
+            disabledReason={sandbox.disabledReason}
           />
         )}
         {extraToggles}
