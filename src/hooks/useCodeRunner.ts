@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
+import javascriptSource from '@/utils/codeRunner/javascript.worker.js?raw'
 import { RUN_TIMEOUT_MS } from '@/utils/codeRunner/protocol'
+import pythonSource from '@/utils/codeRunner/python.worker.js?raw'
 import type {
   OutputStream,
   RunnerEvent,
@@ -34,28 +36,24 @@ const IDLE: CodeRunState = {
 
 let nextRunId = 1
 
+// A worker started from a data: URL has an origin of its own, so the code it runs
+// can't read DARE's storage or call its API as the signed-in user.
+const startWorker = (source: string) =>
+  new Worker(`data:text/javascript,${encodeURIComponent(source)}`, {
+    type: 'module',
+  })
+
 // One Python runtime per tab: Pyodide takes seconds to boot, so blocks share
 // it. JavaScript gets a fresh worker per run, which is cheap and isolated.
 let pythonWorker: Worker | null = null
-const getPythonWorker = () => {
-  pythonWorker ??= new Worker(
-    new URL('../utils/codeRunner/python.worker.ts', import.meta.url),
-    { type: 'module' }
-  )
-  return pythonWorker
-}
+const getPythonWorker = () => (pythonWorker ??= startWorker(pythonSource))
 const resetPythonWorker = () => {
   pythonWorker?.terminate()
   pythonWorker = null
 }
 
 const createWorker = (language: RunnerLanguage) =>
-  language === 'python'
-    ? getPythonWorker()
-    : new Worker(
-        new URL('../utils/codeRunner/javascript.worker.ts', import.meta.url),
-        { type: 'module' }
-      )
+  language === 'python' ? getPythonWorker() : startWorker(javascriptSource)
 
 /** Run code in a sandboxed browser worker, with a timeout and a stop control. */
 export const useCodeRunner = (language: RunnerLanguage) => {

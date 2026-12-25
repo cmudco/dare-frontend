@@ -1,11 +1,6 @@
-import type { OutputStream, RunRequest, RunnerEvent } from './protocol'
-
-const post = (event: RunnerEvent) =>
-  (
-    self as unknown as { postMessage: (event: RunnerEvent) => void }
-  ).postMessage(event)
-
-const format = (value: unknown): string => {
+// Loaded as text and run in an origin of its own (useCodeRunner.ts), so it can't
+// import from DARE. It takes a RunRequest and answers with RunnerEvents (protocol.ts).
+const format = (value) => {
   if (typeof value === 'string') return value
   if (value instanceof Error) return value.stack ?? value.message
   try {
@@ -15,14 +10,13 @@ const format = (value: unknown): string => {
   }
 }
 
-self.onmessage = async (event: MessageEvent<RunRequest>) => {
-  const { runId, code, stdin } = event.data
+self.onmessage = async ({ data: { runId, code, stdin } }) => {
   const started = performance.now()
   const elapsed = () => Math.round(performance.now() - started)
   const write =
-    (stream: OutputStream) =>
-    (...args: unknown[]) =>
-      post({
+    (stream) =>
+    (...args) =>
+      self.postMessage({
         type: 'stream',
         runId,
         stream,
@@ -30,8 +24,7 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
       })
 
   const inputLines = stdin.length ? stdin.split('\n') : []
-  const scope = self as unknown as Record<string, unknown>
-  scope.console = {
+  self.console = {
     ...console,
     log: write('stdout'),
     info: write('stdout'),
@@ -40,9 +33,9 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
     warn: write('stderr'),
     error: write('stderr'),
   }
-  scope.prompt = (message = '') => {
+  self.prompt = (message = '') => {
     const line = inputLines.shift() ?? null
-    post({
+    self.postMessage({
       type: 'stream',
       runId,
       stream: 'stdout',
@@ -55,8 +48,18 @@ self.onmessage = async (event: MessageEvent<RunRequest>) => {
     // Async wrapper so snippets can use top-level await.
     const program = new Function(`return (async () => {\n${code}\n})()`)
     await program()
-    post({ type: 'done', runId, durationMs: elapsed(), figures: [] })
+    self.postMessage({
+      type: 'done',
+      runId,
+      durationMs: elapsed(),
+      figures: [],
+    })
   } catch (error) {
-    post({ type: 'failed', runId, durationMs: elapsed(), error: format(error) })
+    self.postMessage({
+      type: 'failed',
+      runId,
+      durationMs: elapsed(),
+      error: format(error),
+    })
   }
 }
