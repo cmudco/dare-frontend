@@ -7,7 +7,6 @@ import {
   addLibrary,
   removeLibrary,
 } from './asyncThunks/library'
-import { userLogout } from './asyncThunks/user'
 
 interface LibraryState {
   libraries: SharedLibrary[]
@@ -27,7 +26,6 @@ const librarySlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
       .addCase(getSharedLibraries.pending, (state) => {
         state.loading = true
       })

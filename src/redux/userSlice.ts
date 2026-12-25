@@ -1,5 +1,5 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { initialState } from './initialState/user'
+import { loadInitialState } from './initialState/user'
 import { User, UserState, ConversationSettings } from './types/user'
 import { AuthResponse } from './types/auth'
 import {
@@ -9,7 +9,6 @@ import {
   userRegister,
   resetPassword,
   getUserData,
-  userLogout,
   verifyEmailRegistration,
   getUserStats,
   changePassword,
@@ -27,16 +26,9 @@ const signedIn = (state: UserState, action: PayloadAction<AuthResponse>) => {
   state.error = null
 }
 
-const signedOut = (state: UserState) => {
-  state.user = null
-  state.isAuthenticated = false
-  state.loading = false
-  state.error = null
-}
-
 const userSlice = createSlice({
   name: 'user',
-  initialState,
+  initialState: loadInitialState,
   reducers: {
     updateUser(state, action: PayloadAction<User>) {
       state.user = action.payload
@@ -119,7 +111,6 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(userLogout.pending, signedOut)
 
       .addCase(userRegister.pending, (state) => {
         state.loading = true

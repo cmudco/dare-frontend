@@ -81,8 +81,9 @@ Component → dispatch(thunk) → src/api/<domain>.ts → baseRequest → axios 
   Lock across tabs, because each rewrites the cookie. A tab whose session another tab ended or
   replaced reloads. Only a refused renewal ends the session: `tokenExpirationService`, which also
   checks token health every 15 seconds, then shows a "Session Expired" toast and signs out.
-  `userLogout` resets state and closes the sockets as soon as it is dispatched; a revocation the
-  backend missed is retried on the next start.
+  `userLogout` closes the sockets and resets the whole store as soon as it is dispatched (one reset
+  in `src/redux/store.ts`, so slices need none of their own), and `baseRequest` drops responses that
+  arrive after their session ended. A revocation the backend missed is retried on the next start.
 - **Errors.** `getErrorMessage` in `src/utils/errorHandler.ts` turns DRF error shapes into
   user-facing messages.
 - **Types.** Response interfaces in `src/redux/types/` define the wire shapes.

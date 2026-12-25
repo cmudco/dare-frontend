@@ -6,7 +6,6 @@ import {
   fetchReleaseNoteHistory,
   fetchUnseenReleaseNotes,
 } from './asyncThunks/releaseNotes'
-import { userLogin, userLogout } from './asyncThunks/user'
 
 type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'
 
@@ -37,8 +36,6 @@ const releaseNotesSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
-      .addCase(userLogin.pending, () => initialState)
       .addCase(fetchUnseenReleaseNotes.pending, (state) => {
         state.unseenStatus = 'loading'
       })

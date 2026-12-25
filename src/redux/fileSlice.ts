@@ -30,7 +30,6 @@ import {
 } from './asyncThunks/file'
 import { removeTag } from './asyncThunks/tag'
 import { attachChatFiles } from './asyncThunks/conversation'
-import { userLogout } from './asyncThunks/user'
 import { initialState } from './initialState/files'
 import { needsAttention } from '@/utils/files'
 import type { RootState } from './store'
@@ -144,7 +143,6 @@ const fileSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
       .addCase(getDeletedFiles.pending, (state) => {
         state.deletedFilesStatus = 'loading'
       })

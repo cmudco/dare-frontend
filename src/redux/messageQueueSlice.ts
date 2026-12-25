@@ -2,7 +2,6 @@ import { createSlice, nanoid, type PayloadAction } from '@reduxjs/toolkit'
 import type { AttachedImage, Message } from './types/conversation'
 import { SenderType } from '@/utils/constants/conversation'
 import { fetchConversationMessages } from './asyncThunks/conversation'
-import { userLogout } from './asyncThunks/user'
 
 export interface QueuedMessage {
   id: string
@@ -86,7 +85,6 @@ const messageQueueSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
       // Opening a chat never sends on its own: any waiting messages are held
       // until the person resumes them.
       .addCase(fetchConversationMessages.pending, (state) => {

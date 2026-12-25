@@ -2,7 +2,6 @@ import { ConversationState } from '../types/conversation'
 import { ConversationTab } from '../../utils/constants/conversation'
 import { MyFile } from '../types/files'
 import { SharedLibrary } from '../types/library'
-import { loadDraftsFromLocalStorage } from '../../utils/draftStorage'
 import { DEFAULT_IMAGE_SETTINGS } from '../../utils/constants/imageGeneration'
 import { DEFAULT_TRANSCRIPTION_SETTINGS } from '../../utils/constants/audioTranscription'
 import { EMPTY_BRIEFS } from '../../utils/ensemble'
@@ -45,7 +44,7 @@ export const initialState: ConversationState = {
   conversationInput: '',
   allModels: [],
   activeModels: [],
-  conversationDrafts: loadDraftsFromLocalStorage(),
+  conversationDrafts: [],
   autoSaveEnabled: true,
   attachedImages: [],
   chatAttachments: [],

@@ -7,7 +7,6 @@ import {
   type EnsembleDefaults,
 } from '@/api/ensemble'
 import type { EnsemblePreset } from './types/conversation'
-import { userLogin, userLogout } from './asyncThunks/user'
 
 /**
  * What the briefs editor needs from the server: the default instructions
@@ -71,8 +70,6 @@ const ensembleSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
-      .addCase(userLogin.pending, () => initialState)
       .addCase(fetchEnsembleBriefs.pending, (state, action) => {
         state.loading = true
         state.error = null
