@@ -33,6 +33,7 @@ import {
   MyFile,
   MyFolder,
   FileReprocessingRequest,
+  FileUploadResult,
   FolderUploadFailure,
 } from '../types/files'
 import {
@@ -152,40 +153,41 @@ export const updateFileTags = createAsyncThunk(
 
 export const uploadNewFile = createAsyncThunk(
   'files/uploadNewFile',
-  async (
-    {
-      files,
-      tags,
-      processingMode = DocumentProcessingMode.Advanced,
-    }: {
-      files: File[]
-      tags: number[]
-      processingMode?: DocumentProcessingMode
-    },
-    thunkAPI
-  ) => {
-    try {
-      const responses: MyFile[] = []
-      for (const batch of toUploadBatches(files, UPLOAD_BATCH_FILES)) {
-        const formData = new FormData()
-        formData.append('processing_mode', processingMode)
-        batch.forEach((file) => {
-          formData.append('files', file)
-          formData.append('names', file.name)
-        })
-        if (tags && tags.length > 0) {
-          formData.append('tags', JSON.stringify(tags))
-        }
-        const response = await uploadFileAPI(formData)
-        response.forEach((file) => {
-          responses.push(file)
-        })
-      }
-
-      return responses
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
+  async ({
+    files,
+    tags,
+    processingMode = DocumentProcessingMode.Advanced,
+  }: {
+    files: File[]
+    tags: number[]
+    processingMode?: DocumentProcessingMode
+  }): Promise<FileUploadResult> => {
+    const result: FileUploadResult = {
+      uploaded: [],
+      failedPositions: [],
+      failureReason: '',
     }
+    let position = 0
+    for (const batch of toUploadBatches(files, UPLOAD_BATCH_FILES)) {
+      const formData = new FormData()
+      formData.append('processing_mode', processingMode)
+      batch.forEach((file) => {
+        formData.append('files', file)
+        formData.append('names', file.name)
+      })
+      if (tags && tags.length > 0) {
+        formData.append('tags', JSON.stringify(tags))
+      }
+      const start = position
+      position += batch.length
+      try {
+        result.uploaded.push(...(await uploadFileAPI(formData)))
+      } catch (error) {
+        result.failedPositions.push(...batch.map((_, index) => start + index))
+        result.failureReason = (error as Error).message
+      }
+    }
+    return result
   }
 )
 

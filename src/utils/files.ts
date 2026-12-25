@@ -152,3 +152,6 @@ export const readDroppedItems = async (
   const folder = entries.find((entry) => entry.isDirectory)
   return { folderName: folder?.name ?? '', files }
 }
+
+export const countFiles = (count: number): string =>
+  `${count} ${count === 1 ? 'file' : 'files'}`

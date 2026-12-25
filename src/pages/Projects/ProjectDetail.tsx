@@ -18,6 +18,9 @@ import {
 } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import FileStatusPoller from '@/components/FileManager/FileStatusPoller'
+import UploadFailureNotice, {
+  type UploadFailure,
+} from '@/components/FileManager/UploadFailureNotice'
 import AddChatsDialog from '@/components/Projects/AddChatsDialog'
 import DeleteProjectDialog from '@/components/Projects/DeleteProjectDialog'
 import PinWorkflowsDialog from '@/components/Projects/PinWorkflowsDialog'
@@ -64,6 +67,7 @@ import { selectLibrariesLoaded } from '@/redux/librarySlice'
 import { selectProjectById, selectProjectChats } from '@/redux/projectSlice'
 import type { Conversation } from '@/redux/types/conversation'
 import type { ProjectUpdate } from '@/redux/types/project'
+import { countFiles } from '@/utils/files'
 import { toast } from '@/utils/toast'
 import { useProjectSharing } from '@/hooks/useProjectSharing'
 
@@ -111,6 +115,7 @@ const ProjectDetail = () => {
   const [tab, setTab] = useState(ProjectTab.CHATS)
   const [chatSort, setChatSort] = useState(ChatSort.NEWEST)
   const [uploading, setUploading] = useState(false)
+  const [uploadFailure, setUploadFailure] = useState<UploadFailure | null>(null)
   const [settingsOpen, setSettingsOpen] = useState(false)
   const { share, copy } = useProjectSharing()
   const [settingsSection, setSettingsSection] =
@@ -213,21 +218,34 @@ const ProjectDetail = () => {
     if (!accepted.length) return
 
     setUploading(true)
-    try {
-      const uploaded = await dispatch(
-        uploadNewFile({ files: accepted, tags: [] })
-      ).unwrap()
+    const { uploaded, failedPositions, failureReason } = await dispatch(
+      uploadNewFile({ files: accepted, tags: [] })
+    ).unwrap()
+    setUploadFailure(
+      failedPositions.length > 0
+        ? {
+            files: failedPositions.map((position) => accepted[position]),
+            uploadedCount: uploaded.length,
+            reason: failureReason,
+          }
+        : null
+    )
+    if (uploaded.length > 0) {
       await saveUpdate({
         fileIds: [...project.fileIds, ...uploaded.map((file) => file.id)],
       })
-      toast.success(
-        `Added ${uploaded.length} ${uploaded.length === 1 ? 'document' : 'documents'} — processing now`
-      )
-    } catch {
-      toast.error('Upload failed. Try again.')
-    } finally {
-      setUploading(false)
+        .then(() =>
+          toast.success(
+            `Added ${uploaded.length} ${uploaded.length === 1 ? 'document' : 'documents'} — processing now`
+          )
+        )
+        .catch(() =>
+          toast.error(
+            `Uploaded ${countFiles(uploaded.length)}, but could not add them to this project. Use “Choose from your sources”.`
+          )
+        )
     }
+    setUploading(false)
   }
 
   const moveChats = async (
@@ -451,13 +469,29 @@ const ProjectDetail = () => {
                 </>
               )
             ) : (
-              <ProjectSourceList
-                project={project}
-                uploading={uploading}
-                onUpload={handleUpload}
-                onChooseExisting={() => setSourcesOpen(true)}
-                onRemove={saveQuietly}
-              />
+              <div className='space-y-4'>
+                {uploadFailure && (
+                  <UploadFailureNotice failure={uploadFailure}>
+                    <Button
+                      size='sm'
+                      variant='outline'
+                      disabled={uploading}
+                      onClick={() => handleUpload(uploadFailure.files)}
+                    >
+                      {uploading
+                        ? 'Uploading…'
+                        : `Retry ${countFiles(uploadFailure.files.length)}`}
+                    </Button>
+                  </UploadFailureNotice>
+                )}
+                <ProjectSourceList
+                  project={project}
+                  uploading={uploading}
+                  onUpload={handleUpload}
+                  onChooseExisting={() => setSourcesOpen(true)}
+                  onRemove={saveQuietly}
+                />
+              </div>
             )}
           </div>
         </div>

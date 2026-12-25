@@ -230,8 +230,8 @@ const fileSlice = createSlice({
       })
       .addCase(uploadNewFile.fulfilled, (state, action) => {
         state.loading = false
-        state.files.push(...action.payload)
-        action.payload.forEach((file) => {
+        state.files.push(...action.payload.uploaded)
+        action.payload.uploaded.forEach((file) => {
           state.jobStatuses[file.id] = {
             status: file.status,
             jobId: file.jobId,

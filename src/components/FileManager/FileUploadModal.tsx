@@ -4,6 +4,7 @@ import { RootState, AppDispatch } from '../../redux/store'
 import {
   resetSelectedTags,
   closeModal,
+  openModal,
   updateTagChange,
   updateRemoveTag,
   setError,
@@ -15,6 +16,7 @@ import {
   uploadNewFile,
 } from '../../redux/asyncThunks/file'
 import VisionModelSelect from './VisionModelSelect'
+import UploadFailureNotice, { type UploadFailure } from './UploadFailureNotice'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import DocumentProcessingSelect from './DocumentProcessingSelect'
 import { toast } from '@/utils/toast'
@@ -41,7 +43,7 @@ import {
   SelectItem,
 } from '../ui/select'
 import { Badge } from '../ui/badge'
-import { getTagColor, isAllowedFileType } from '@/utils/files'
+import { countFiles, getTagColor, isAllowedFileType } from '@/utils/files'
 import {
   ALLOWED_FILE_EXTENSIONS,
   ALLOWED_TYPES_LABEL,
@@ -59,6 +61,7 @@ const FileUploadModal: React.FC = () => {
   )
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [fileErrors, setFileErrors] = useState<string[]>([])
+  const [failure, setFailure] = useState<UploadFailure | null>(null)
   const [newTag, setNewTag] = useState<string>('')
   const [isChunkPopoverOpen, setIsChunkPopoverOpen] = useState(false)
   const dispatch = useDispatch<AppDispatch>()
@@ -99,13 +102,26 @@ const FileUploadModal: React.FC = () => {
 
   const handleUploadClick = async () => {
     if (selectedFiles.length > 0) {
-      await dispatch(
+      const { uploaded, failedPositions, failureReason } = await dispatch(
         uploadNewFile({
           files: selectedFiles,
           tags: selectedTags,
           processingMode,
         })
       ).unwrap()
+      if (failedPositions.length > 0) {
+        const files = failedPositions.map((position) => selectedFiles[position])
+        setSelectedFiles(files)
+        setFailure({
+          files,
+          uploadedCount: uploaded.length,
+          reason: failureReason,
+        })
+        dispatch(openModal())
+        dispatch(getFiles())
+        return
+      }
+      setFailure(null)
       dispatch(resetSelectedTags())
       dispatch(closeModal())
       dispatch(getFiles())
@@ -118,6 +134,7 @@ const FileUploadModal: React.FC = () => {
   }
 
   const handleFileSelection = (files: FileList | null) => {
+    setFailure(null)
     if (files && files.length > 0) {
       if (error) {
         dispatch(setError(''))
@@ -181,6 +198,7 @@ const FileUploadModal: React.FC = () => {
         if (!open) {
           setSelectedFiles([])
           setFileErrors([])
+          setFailure(null)
           setIsChunkPopoverOpen(false)
           dispatch(closeModal())
         }
@@ -349,11 +367,13 @@ const FileUploadModal: React.FC = () => {
                 <span className='text-sm font-medium text-green-700 dark:text-green-300'>
                   {selectedFiles.length} file(s) ready to upload
                 </span>
-                <ul className='max-h-24 w-full overflow-auto text-xs text-muted-foreground'>
-                  {selectedFiles.map((file, index) => (
-                    <li key={index}>{file.name}</li>
-                  ))}
-                </ul>
+                {!failure && (
+                  <ul className='max-h-24 w-full overflow-auto text-xs text-muted-foreground'>
+                    {selectedFiles.map((file, index) => (
+                      <li key={index}>{file.name}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ) : error ? (
               <div className='flex items-center justify-center space-x-2'>
@@ -395,6 +415,7 @@ const FileUploadModal: React.FC = () => {
               </p>
             </div>
           </div>
+          {failure && <UploadFailureNotice failure={failure} />}
           {fileErrors.length > 0 && (
             <div className='text-center text-sm text-destructive'>
               <p>Some files were discarded due to errors:</p>
@@ -470,6 +491,7 @@ const FileUploadModal: React.FC = () => {
             onClick={() => {
               setSelectedFiles([])
               setFileErrors([])
+              setFailure(null)
               dispatch(closeModal())
             }}
           >
@@ -479,7 +501,11 @@ const FileUploadModal: React.FC = () => {
             onClick={handleUploadClick}
             disabled={selectedFiles.length === 0 || loading}
           >
-            {loading ? 'Uploading...' : 'Upload files'}
+            {loading
+              ? 'Uploading...'
+              : failure
+                ? `Retry ${countFiles(failure.files.length)}`
+                : 'Upload files'}
           </Button>
         </DialogFooter>
       </DialogContent>

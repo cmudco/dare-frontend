@@ -97,6 +97,7 @@ export interface DocumentCounts {
 }
 
 export type FileProcessingStage =
+  | 'queued'
   | 'parsing'
   | 'enriching'
   | 'embedding'
@@ -463,6 +464,14 @@ export interface FileReprocessingRequest {
   action: DocumentReprocessingAction
   modelIdentifier?: string
   processingMode?: DocumentProcessingMode
+}
+
+/** Files go up in batches that succeed or fail on their own. Positions index
+ *  the list that was sent, so a retry can resend only the failed files. */
+export interface FileUploadResult {
+  uploaded: MyFile[]
+  failedPositions: number[]
+  failureReason: string
 }
 
 /** A folder upload that stopped partway; the files saved before it stay. */
