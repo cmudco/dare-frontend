@@ -67,7 +67,7 @@ import { selectLibrariesLoaded } from '@/redux/librarySlice'
 import { selectProjectById, selectProjectChats } from '@/redux/projectSlice'
 import type { Conversation } from '@/redux/types/conversation'
 import type { ProjectUpdate } from '@/redux/types/project'
-import { countFiles } from '@/utils/files'
+import { countFiles, notUploadedMessage } from '@/utils/files'
 import { toast } from '@/utils/toast'
 import { useProjectSharing } from '@/hooks/useProjectSharing'
 
@@ -94,9 +94,7 @@ const sortChats = (conversations: Conversation[], sort: ChatSort) =>
     return sort === ChatSort.NEWEST ? delta : -delta
   })
 
-const ProjectDetail = () => {
-  const { projectId: projectIdParam } = useParams<{ projectId: string }>()
-  const projectId = Number(projectIdParam)
+const ProjectPage = ({ projectId }: { projectId: number }) => {
   const navigate = useNavigate()
   const dispatch = useAppDispatch()
   const enableRag = useFeatureFlag('enableRag', true)
@@ -218,9 +216,13 @@ const ProjectDetail = () => {
     if (!accepted.length) return
 
     setUploading(true)
-    const { uploaded, failedPositions, failureReason } = await dispatch(
-      uploadNewFile({ files: accepted, tags: [] })
-    ).unwrap()
+    const result = await dispatch(uploadNewFile({ files: accepted, tags: [] }))
+    // Rejected only when the session ended, which leaves this page too.
+    if (!uploadNewFile.fulfilled.match(result)) return
+    const { uploaded, failedPositions, failureReason } = result.payload
+    if (failedPositions.length > 0) {
+      toast.error(notUploadedMessage(failedPositions.length, accepted.length))
+    }
     setUploadFailure(
       failedPositions.length > 0
         ? {
@@ -551,6 +553,13 @@ const ProjectDetail = () => {
       />
     </div>
   )
+}
+
+// Keyed, so opening another project starts afresh: a failed upload, an open
+// dialog or a tab never carries over to it.
+const ProjectDetail = () => {
+  const { projectId } = useParams<{ projectId: string }>()
+  return <ProjectPage key={projectId} projectId={Number(projectId)} />
 }
 
 export default ProjectDetail

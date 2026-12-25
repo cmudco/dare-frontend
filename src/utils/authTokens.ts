@@ -72,6 +72,17 @@ export const endSession = (): void => {
   access = null
 }
 
+/**
+ * Ties work made of several requests to the session it starts in. The returned
+ * check throws once that session has ended; without it, the later requests would
+ * run as whoever is signed in by then.
+ */
+export const pinSession = (): (() => void) => {
+  const id = sessionId
+  if (id === null) throw new SessionExpiredError('Your session has expired.')
+  return () => requireSession(id)
+}
+
 /** Runs a sign-in request; a response with an access token starts a session. */
 export const signIn = <T extends { access?: string }>(
   request: () => Promise<T>

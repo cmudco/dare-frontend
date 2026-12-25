@@ -42,6 +42,7 @@ import {
   UPLOAD_BATCH_FILES,
 } from '@/utils/constants/file'
 import { toUploadBatches } from '@/utils/uploadBatches'
+import { pinSession } from '@/utils/authTokens'
 
 export const startFileOcrRun = createAsyncThunk(
   'files/startFileOcrRun',
@@ -167,6 +168,7 @@ export const uploadNewFile = createAsyncThunk(
       failedPositions: [],
       failureReason: '',
     }
+    const requireSameSession = pinSession()
     let position = 0
     for (const batch of toUploadBatches(files, UPLOAD_BATCH_FILES)) {
       const formData = new FormData()
@@ -186,6 +188,7 @@ export const uploadNewFile = createAsyncThunk(
         result.failedPositions.push(...batch.map((_, index) => start + index))
         result.failureReason = (error as Error).message
       }
+      requireSameSession()
     }
     return result
   }
@@ -326,6 +329,7 @@ export const uploadFolder = createAsyncThunk<
       total: files.length,
     })
 
+  const requireSameSession = pinSession()
   let folder: MyFolder
   try {
     folder = await createFolderAPI(folderName)
@@ -336,6 +340,7 @@ export const uploadFolder = createAsyncThunk<
   const uploaded: MyFile[] = []
   try {
     for (const batch of toUploadBatches(files, FOLDER_UPLOAD_BATCH_FILES)) {
+      requireSameSession()
       uploaded.push(...(await uploadFileAPI(folderBatchForm(batch, folder.id))))
     }
   } catch (error) {

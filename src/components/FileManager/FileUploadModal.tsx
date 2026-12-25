@@ -4,7 +4,6 @@ import { RootState, AppDispatch } from '../../redux/store'
 import {
   resetSelectedTags,
   closeModal,
-  openModal,
   updateTagChange,
   updateRemoveTag,
   setError,
@@ -43,7 +42,12 @@ import {
   SelectItem,
 } from '../ui/select'
 import { Badge } from '../ui/badge'
-import { countFiles, getTagColor, isAllowedFileType } from '@/utils/files'
+import {
+  countFiles,
+  getTagColor,
+  isAllowedFileType,
+  notUploadedMessage,
+} from '@/utils/files'
 import {
   ALLOWED_FILE_EXTENSIONS,
   ALLOWED_TYPES_LABEL,
@@ -102,13 +106,16 @@ const FileUploadModal: React.FC = () => {
 
   const handleUploadClick = async () => {
     if (selectedFiles.length > 0) {
-      const { uploaded, failedPositions, failureReason } = await dispatch(
+      const result = await dispatch(
         uploadNewFile({
           files: selectedFiles,
           tags: selectedTags,
           processingMode,
         })
-      ).unwrap()
+      )
+      // Rejected only when the session ended, which leaves this page too.
+      if (!uploadNewFile.fulfilled.match(result)) return
+      const { uploaded, failedPositions, failureReason } = result.payload
       if (failedPositions.length > 0) {
         const files = failedPositions.map((position) => selectedFiles[position])
         setSelectedFiles(files)
@@ -117,7 +124,7 @@ const FileUploadModal: React.FC = () => {
           uploadedCount: uploaded.length,
           reason: failureReason,
         })
-        dispatch(openModal())
+        toast.error(notUploadedMessage(files.length, selectedFiles.length))
         dispatch(getFiles())
         return
       }

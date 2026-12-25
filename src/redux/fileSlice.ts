@@ -241,9 +241,8 @@ const fileSlice = createSlice({
       .addCase(attachChatFiles.fulfilled, (state, action) => {
         state.files.push(...action.payload.files)
       })
-      .addCase(uploadNewFile.rejected, (state, action) => {
+      .addCase(uploadNewFile.rejected, (state) => {
         state.loading = false
-        state.error = (action.payload as string) || 'Failed to upload files'
       })
       .addCase(startFileOcrRun.pending, (state) => {
         state.error = null

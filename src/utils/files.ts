@@ -155,3 +155,7 @@ export const readDroppedItems = async (
 
 export const countFiles = (count: number): string =>
   `${count} ${count === 1 ? 'file' : 'files'}`
+
+/** For a toast: it reaches the user wherever they went during the upload. */
+export const notUploadedMessage = (failed: number, total: number): string =>
+  `${failed} of ${countFiles(total)} could not be uploaded.`
