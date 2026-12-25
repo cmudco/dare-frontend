@@ -2,8 +2,8 @@ import { useEffect } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import type { AppDispatch, RootState } from '@/redux/store'
 import {
-  loadSelectedFilesFromIds,
-  loadSelectedLibrariesFromIds,
+  loadSelectedFiles,
+  loadSelectedLibraries,
 } from '@/redux/conversationSlice'
 import { selectLibraries, selectLibrariesLoaded } from '@/redux/librarySlice'
 import { getSharedLibraries } from '@/redux/asyncThunks/library'
@@ -35,7 +35,7 @@ interface UseConversationFilesResult {
  * Hook that handles the full file resolution flow for a conversation:
  * 1. Derives the effective file owner ID
  * 2. Fetches and merges owner files via useOwnerFiles
- * 3. Dispatches loadSelectedFilesFromIds once files are ready
+ * 3. Looks the picked files up once they are loaded
  */
 export function useConversationFiles(
   conversation: Conversation | null
@@ -45,45 +45,25 @@ export function useConversationFiles(
   const libraries = useSelector(selectLibraries)
   const librariesLoaded = useSelector(selectLibrariesLoaded)
 
+  const conversationId = conversation?.conversationId
   const effectiveOwnerId = getConversationFileOwnerId(conversation)
   const { allFiles, ownerFiles, isLoading } = useOwnerFiles(
     files,
     effectiveOwnerId,
-    conversation?.conversationId
+    conversationId
   )
 
   useEffect(() => {
-    if (conversation && allFiles.length > 0 && !isLoading) {
-      dispatch(
-        loadSelectedFilesFromIds({
-          files: allFiles,
-          selectedFileIds: conversation.selectedFileIds || [],
-          selectedEmbeddingIds: conversation.selectedEmbeddingIds || [],
-          selectedMediaIds: conversation.selectedMediaIds || [],
-        })
-      )
-    }
-    // Hydrate on conversation/catalog readiness; later metadata updates must not overwrite local picks.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversation?.conversationId, allFiles, isLoading, dispatch])
+    if (conversationId && !isLoading) dispatch(loadSelectedFiles(allFiles))
+  }, [conversationId, allFiles, isLoading, dispatch])
 
-  // Re-hydrate selected shared libraries once the catalog is available.
   useEffect(() => {
     if (!librariesLoaded) {
       dispatch(getSharedLibraries())
       return
     }
-    if (conversation) {
-      dispatch(
-        loadSelectedLibrariesFromIds({
-          libraries,
-          selectedLibraryIds: conversation.selectedLibraryIds || [],
-        })
-      )
-    }
-    // Hydrate libraries on entry/readiness, preserving local selection edits afterwards.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [conversation?.conversationId, librariesLoaded, libraries, dispatch])
+    if (conversationId) dispatch(loadSelectedLibraries(libraries))
+  }, [conversationId, librariesLoaded, libraries, dispatch])
 
   return { allFiles, ownerFiles, isLoading }
 }

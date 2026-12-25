@@ -109,12 +109,14 @@ export const folderSource = (
   }
 }
 
+const EMPTY_NOTE = { text: 'Empty', detail: 'No documents in it yet.' }
+
 const folderNote = (
   total: number,
   readable: number,
   unsearchable: number
 ): PickerSource['note'] => {
-  if (total === 0) return { text: 'Empty', detail: 'No documents in it yet.' }
+  if (total === 0) return EMPTY_NOTE
   if (readable === 0) {
     return {
       text: 'Nothing ready',
@@ -161,15 +163,18 @@ export const graphSource = (
     size: count(graph.fileIds.length, 'document'),
     tokens: null,
     uses: ready ? ['search'] : [],
-    note: ready
-      ? undefined
-      : {
-          text: 'Still processing',
-          detail: "This graph's documents are still processing.",
-        },
+    note: ready ? undefined : graphNote(graph.fileIds.length),
     shared: false,
   }
 }
+
+const graphNote = (total: number): PickerSource['note'] =>
+  total === 0
+    ? EMPTY_NOTE
+    : {
+        text: 'Still processing',
+        detail: "This graph's documents are still processing.",
+      }
 
 const AUTO_READ_FILE_TOKENS = 20_000
 const AUTO_READ_CHAT_TOKENS = 100_000

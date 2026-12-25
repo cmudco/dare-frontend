@@ -62,6 +62,8 @@ New picks are sorted for you: short files are read in full, longer files and fol
 
 A folder stays live: files you add to it later are used from your next message. Your picks and search settings are saved with the conversation.
 
+When you share a conversation, people who copy it get the files its folders and graphs held when you shared it. Files you add later stay private until you share it again.
+
 Some rows carry a note. An underlined one opens the page where you can fix it:
 
 - **Still processing** files can be picked when processing finishes; you don't need to reload the page.
