@@ -51,16 +51,18 @@ Open the folder icon in the conversation toolbar. The number beside it is how ma
 
 **On the right**, under **In this chat**, is what the conversation uses, in two sections:
 
-| Section          | What the model receives                                           | Use it for                                                          |
-| ---------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
-| **Searched**     | The passages that best match each question.                       | A specific question in a longer document, or many documents.        |
-| **Read in full** | The whole text, with every message, as long as it fits the model. | A short document, an overall summary or a question about structure. |
+| Section                         | What the model receives                                           | Use it for                                                          |
+| ------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Searched**                    | The passages that best match each question.                       | A specific question in a longer document, or many documents.        |
+| **Read in full (full context)** | The whole text, with every message, as long as it fits the model. | A short document, an overall summary or a question about structure. |
 
 New picks are sorted for you: short files are read in full, longer files and folders are searched. To change one, use the switch on its row: the magnifier searches it, the book reads it in full. Libraries and knowledge graphs are always searched, and images are always sent whole.
 
-**Read in full** shows how many tokens those sources take and how many the model can read. The numbers turn red when they don't fit. You can still send; to stay within the limit, switch some sources to search, remove them, or pick a model with a larger context window.
+**Read in full (full context)** shows how many tokens those sources take and how many the model can read. The numbers turn red when they don't fit. You can still send; to stay within the limit, switch some sources to search, remove them, or pick a model with a larger context window.
 
 A folder stays live: files you add to it later are used from your next message. Your picks and search settings are saved with the conversation.
+
+When you share a conversation, people who copy it get the files its folders and graphs held when you shared it. Files you add later stay private until you share it again.
 
 Some rows carry a note. An underlined one opens the page where you can fix it:
 
@@ -103,7 +105,7 @@ Each participant needs 2 sheets of paper.
 The budget has not been set.
 ```
 
-1. Start a new conversation and add the processed file. It is short, so it lands under **Read in full**.
+1. Start a new conversation and add the processed file. It is short, so it lands under **Read in full (full context)**.
 2. Send: “Using only workshop-note.txt, give the date, venue and total sheets needed. Quote the lines supporting your answer. If a detail is missing, say it is not stated.”
 3. Check the response against the file. It should identify **18 November 2026**, **Library Room 204** and **24 sheets**. The paper total is calculated from two lines; the file does not state that total directly.
 4. Ask: “What is the workshop budget?” The file says the budget has not been set. A specific monetary amount would be unsupported.
@@ -116,6 +118,6 @@ If a passage or fact is missing, check the selected document, processing status 
 1. Select both processed documents in the conversation's file panel. Check the selection list before sending the question.
 2. Name both documents in the request: “Compare the workshop date, venue and participant count in Document A and Document B. Return a table with a separate column for each document, quote the supporting lines and mark missing details as not stated.”
 3. Check that the answer includes evidence from **both** files. A search result from one file does not establish what the other says.
-4. If one file is missing from the evidence, check its selection and processing status. For short files, compare the result with both under **Read in full**.
+4. If one file is missing from the evidence, check its selection and processing status. For short files, compare the result with both under **Read in full (full context)**.
 
 Next: [Save the document instructions as a prompt](/help/user-guide/reusable-prompts).

@@ -33,10 +33,7 @@ export const initialState: ConversationState = {
   selectedFiles: [] as MyFile[],
   selectedEmbeddings: [] as MyFile[],
   selectedMediaFiles: [] as MyFile[], // NEW: Persistent media files
-  selectedFolderIds: [] as number[],
-  selectedReadFolderIds: [] as number[],
   selectedLibraries: [] as SharedLibrary[],
-  selectedGraphIds: [] as number[],
   sourcePickerOpen: false,
   memoryEnabled: false,
   selectedConversations: [],

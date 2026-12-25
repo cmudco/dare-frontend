@@ -624,15 +624,15 @@ export type SearchSettings = Pick<
   'ragMode' | 'maxContextSnippets' | 'documentSimilarityThreshold'
 >
 
-/** The sources picked for the open chat, one list per kind and use. */
-export type SourceSelection = Pick<
-  ConversationState,
-  | 'selectedFiles'
-  | 'selectedEmbeddings'
-  | 'selectedMediaFiles'
+/** The ids a chat saves for its picked sources. */
+export type SourceIds = Pick<
+  Conversation,
+  | 'selectedFileIds'
+  | 'selectedEmbeddingIds'
+  | 'selectedMediaIds'
   | 'selectedFolderIds'
   | 'selectedReadFolderIds'
-  | 'selectedLibraries'
+  | 'selectedLibraryIds'
   | 'selectedGraphIds'
 >
 
@@ -751,13 +751,11 @@ export interface ConversationState {
   // Unfiltered wallet catalog; pickerEntries is derived from it per mode.
   modelCatalog: PickerModel[]
   activeWalletMeta: WalletMeta | null
+  // The open chat's picks, looked up from the ids it saves.
   selectedFiles: MyFile[]
   selectedEmbeddings: MyFile[]
-  selectedMediaFiles: MyFile[] // NEW: Persistent media files (images/videos)
-  selectedFolderIds: number[]
-  selectedReadFolderIds: number[]
+  selectedMediaFiles: MyFile[]
   selectedLibraries: SharedLibrary[]
-  selectedGraphIds: number[]
   sourcePickerOpen: boolean
   memoryEnabled: boolean
   selectedConversations: string[]

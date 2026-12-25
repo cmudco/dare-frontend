@@ -26,7 +26,6 @@ const ChatSourceRow = forwardRef<HTMLDivElement, ChatSourceRowProps>(
     return (
       <motion.div
         ref={ref}
-        role='listitem'
         layout='position'
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

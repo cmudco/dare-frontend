@@ -16,7 +16,7 @@ flowchart TB
     browser["Browser"]
 
     subgraph frontend["DARE Frontend"]
-        router["React Router v6\nRoutes -> Pages -> Feature Components"]
+        router["React Router v7\nRoutes -> Pages -> Feature Components"]
         features["Feature Components\nConversation, WorkflowBuilder, FileManager, Artifacts, Auth, Layout"]
         ui["UI Primitives\nRadix, Tailwind, brand tokens"]
         redux["Redux Toolkit Store\nDomain slices + async thunks"]
@@ -145,8 +145,11 @@ has the full contract: payload shapes, directions and error codes.
   `docs-site/out` at `/docs`.
 - Vite fingerprints asset names, so production can cache them as immutable (see
   [docs/how-to/deploy.md](/docs/how-to/deploy-frontend)).
-- **Sentry** reports browser errors, traces and session replays (inputs masked) when
-  `VITE_SENTRY_DSN` is set; it is initialized in `src/main.tsx`.
+- **Sentry** reports browser errors, traces and session replays (text and inputs masked, media
+  blocked) when `VITE_SENTRY_DSN` is set; it is initialized in `src/main.tsx`. It never receives
+  Redux state, actions or console output, because they hold chats, files and transcripts. It
+  stays off on pages whose address is a credential: the password reset and email confirmation links
+  (`CREDENTIAL_PAGES`).
 
 ## Further reading
 

@@ -14,6 +14,10 @@ Open [**Settings**](/settings). The **Account** tab contains profile, avatar and
 
 **Background models** controls models used for background tasks. **Memory** and **Integrations** appear when enabled; they have their own Settings tabs. Personal provider keys appear under Chat when your deployment enables them.
 
+### Add a remote MCP server
+
+Researchers, supervisors and admins can add a hosted MCP server in [**Settings → Integrations**](/settings/integrations) with **Add Remote MCP**. Its address, and any OAuth token or registration address, must be reachable on the public internet; the form marks an address that is not. A server a researcher adds shows **Pending review** and only that researcher sees it. Supervisors and admins see on the card who submitted it and every address it leads to: the server, its OAuth sign-in, token and registration endpoints, and its credentials help page. Once one of them selects **Approve**, everyone sees the server. A server a supervisor or admin adds is visible to everyone right away.
+
 Use **Set as Default Prompt** when saving a prompt in **Templates → Prompts** if you want it assigned to new conversations. It is separate from the font-size preference.
 
 The [conversation context panel](/help/user-guide/conversations-and-models) can show **Memory** when the feature is enabled for your account. Use **See what it remembers** to inspect saved memory before relying on it in later conversations. Memory and selected conversation references are separate controls.

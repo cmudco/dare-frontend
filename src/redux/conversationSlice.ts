@@ -35,7 +35,7 @@ import {
   ModelSettings,
   ConversationState,
   SearchSettings,
-  SourceSelection,
+  SourceIds,
   Message,
   Conversation,
   ConversationSummary,
@@ -112,7 +112,8 @@ function setActiveConversation(
   state.activeConversation = conversation
   // Later saves echo the chat back; only a switch may replace local picks.
   if (left?.conversationId !== conversation?.conversationId) {
-    selectGroups(state, conversation)
+    selectSources(state, [], conversation)
+    selectLibraries(state, [], conversation)
     state.ensemble = conversation?.ensemble
       ? { ...conversation.ensemble, briefs: EMPTY_BRIEFS }
       : initialState.ensemble
@@ -167,48 +168,29 @@ function selectModel(state: ConversationState, modelId: string | null) {
   }
 }
 
+/** The items with these ids, in the ids' order; ones not loaded are left out. */
+function lookUp<T extends { id: number }>(items: T[], ids: number[] = []) {
+  const byId = new Map(items.map((item) => [item.id, item]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
 function selectSources(
   state: ConversationState,
   files: MyFile[],
-  fileIds: number[],
-  embeddingIds: number[]
+  picked: SourceIds | null
 ) {
-  state.selectedFiles = files.filter((file) => fileIds.includes(file.id))
-  state.selectedEmbeddings = files.filter((file) =>
-    embeddingIds.includes(file.id)
-  )
+  state.selectedFiles = lookUp(files, picked?.selectedFileIds)
+  state.selectedEmbeddings = lookUp(files, picked?.selectedEmbeddingIds)
+  state.selectedMediaFiles = lookUp(files, picked?.selectedMediaIds)
 }
 
 function selectLibraries(
   state: ConversationState,
   libraries: SharedLibrary[],
-  libraryIds: number[]
+  picked: SourceIds | null
 ) {
-  state.selectedLibraries = libraries.filter((library) =>
-    libraryIds.includes(library.id)
-  )
+  state.selectedLibraries = lookUp(libraries, picked?.selectedLibraryIds)
 }
-
-/** Folders and graphs are kept as ids: their files are resolved by the server. */
-function selectGroups(
-  state: ConversationState,
-  conversation: Conversation | null
-) {
-  state.selectedFolderIds = conversation?.selectedFolderIds ?? []
-  state.selectedReadFolderIds = conversation?.selectedReadFolderIds ?? []
-  state.selectedGraphIds = conversation?.selectedGraphIds ?? []
-}
-
-/** The picked sources in the shape a chat saves them. */
-export const selectedSourceIds = (selection: SourceSelection) => ({
-  selectedFileIds: selection.selectedFiles.map((file) => file.id),
-  selectedEmbeddingIds: selection.selectedEmbeddings.map((file) => file.id),
-  selectedMediaIds: selection.selectedMediaFiles.map((file) => file.id),
-  selectedFolderIds: selection.selectedFolderIds,
-  selectedReadFolderIds: selection.selectedReadFolderIds,
-  selectedLibraryIds: selection.selectedLibraries.map((library) => library.id),
-  selectedGraphIds: selection.selectedGraphIds,
-})
 
 export /** Move the given files into the full-text or the search selection. */
 const moveFilesToSourceMode = (
@@ -251,34 +233,11 @@ const conversationSlice = createSlice({
     ) {
       setActiveConversation(state, action.payload)
     },
-    loadSelectedFilesFromIds(
-      state,
-      action: PayloadAction<{
-        files: MyFile[]
-        selectedFileIds: number[]
-        selectedEmbeddingIds: number[]
-        selectedMediaIds?: number[]
-      }>
-    ) {
-      const { files, selectedFileIds, selectedEmbeddingIds, selectedMediaIds } =
-        action.payload
-
-      selectSources(state, files, selectedFileIds, selectedEmbeddingIds)
-      if (selectedMediaIds) {
-        state.selectedMediaFiles = files.filter((file) =>
-          selectedMediaIds.includes(file.id)
-        )
-      }
+    loadSelectedFiles(state, action: PayloadAction<MyFile[]>) {
+      selectSources(state, action.payload, state.activeConversation)
     },
-    loadSelectedLibrariesFromIds(
-      state,
-      action: PayloadAction<{
-        libraries: SharedLibrary[]
-        selectedLibraryIds: number[]
-      }>
-    ) {
-      const { libraries, selectedLibraryIds } = action.payload
-      selectLibraries(state, libraries, selectedLibraryIds)
+    loadSelectedLibraries(state, action: PayloadAction<SharedLibrary[]>) {
+      selectLibraries(state, action.payload, state.activeConversation)
     },
     updateSelectedModel(state, action: PayloadAction<string | null>) {
       selectModel(state, action.payload)
@@ -341,12 +300,25 @@ const conversationSlice = createSlice({
         briefs: EMPTY_BRIEFS,
       }
     },
-    updateSources(state, action: PayloadAction<Partial<SourceSelection>>) {
-      Object.assign(state, action.payload)
-      // The open chat keeps the ids too: a refreshed file list re-selects from them.
-      if (state.activeConversation) {
-        Object.assign(state.activeConversation, selectedSourceIds(state))
-      }
+    updateSources(
+      state,
+      action: PayloadAction<{
+        picked: SourceIds
+        files: MyFile[]
+        libraries: SharedLibrary[]
+      }>
+    ) {
+      const { picked, files, libraries } = action.payload
+      if (!state.activeConversation) return
+      Object.assign(state.activeConversation, picked)
+      // A copied chat's shared files may still be loading in the picker.
+      const shown = [
+        ...state.selectedFiles,
+        ...state.selectedEmbeddings,
+        ...state.selectedMediaFiles,
+      ]
+      selectSources(state, [...shown, ...files], state.activeConversation)
+      selectLibraries(state, libraries, state.activeConversation)
     },
     setSourcePickerOpen(state, action: PayloadAction<boolean>) {
       state.sourcePickerOpen = action.payload
@@ -507,10 +479,8 @@ const conversationSlice = createSlice({
       state.activeConversationMessages = []
       state.selectedFiles = []
       state.selectedEmbeddings = []
-      state.selectedFolderIds = []
-      state.selectedReadFolderIds = []
+      state.selectedMediaFiles = []
       state.selectedLibraries = []
-      state.selectedGraphIds = []
       state.memoryEnabled = false
       state.ensemble = { ...initialState.ensemble, responderIds: [] }
       state.conversationInput = ''
@@ -814,7 +784,6 @@ const conversationSlice = createSlice({
         if (!saved || saved.conversationId !== open?.conversationId) return
         open.ragMode = saved.ragMode
         open.selectedGraphIds = saved.selectedGraphIds
-        state.selectedGraphIds = saved.selectedGraphIds ?? []
       })
       .addCase(answerToolApproval.fulfilled, (state, action) => {
         const { decision, toolName } = action.meta.arg
@@ -846,14 +815,8 @@ const conversationSlice = createSlice({
         }
         setActiveConversation(state, conversation)
         if (modelRef) selectModel(state, modelRef)
-        selectSources(
-          state,
-          files,
-          conversation.selectedFileIds ?? [],
-          conversation.selectedEmbeddingIds ?? []
-        )
-        selectLibraries(state, libraries, conversation.selectedLibraryIds ?? [])
-        selectGroups(state, conversation)
+        selectSources(state, files, conversation)
+        selectLibraries(state, libraries, conversation)
       })
       .addCase(moveConversationsToProject.fulfilled, (state, action) => {
         action.payload.moved.forEach((moved) => {
@@ -1132,7 +1095,7 @@ const conversationSlice = createSlice({
         // Add forked conversation to user's list and switch to "mine" tab
         state.conversations.unshift(action.payload)
         state.activeTab = ConversationTab.MINE
-        state.activeConversation = action.payload
+        setActiveConversation(state, action.payload)
       })
       .addCase(fetchConversationMessages.fulfilled, (state, action) => {
         // A reply still running server-side is stored empty until it ends;
@@ -1615,8 +1578,8 @@ export const {
   updateReferencedConversations,
   updateReferencedConversationHistoryLimit,
   updateReferencedSummaries,
-  loadSelectedFilesFromIds,
-  loadSelectedLibrariesFromIds,
+  loadSelectedFiles,
+  loadSelectedLibraries,
   saveDraftForConversation,
   loadDraftForConversation,
   clearDraftForConversation,
@@ -1635,32 +1598,17 @@ export const {
 const selectMessages = (state: RootState) =>
   state.conversation.activeConversationMessages
 
-export const selectSourceSelection = createSelector(
-  [
-    (state: RootState) => state.conversation.selectedFiles,
-    (state: RootState) => state.conversation.selectedEmbeddings,
-    (state: RootState) => state.conversation.selectedMediaFiles,
-    (state: RootState) => state.conversation.selectedFolderIds,
-    (state: RootState) => state.conversation.selectedReadFolderIds,
-    (state: RootState) => state.conversation.selectedLibraries,
-    (state: RootState) => state.conversation.selectedGraphIds,
-  ],
-  (
-    selectedFiles,
-    selectedEmbeddings,
-    selectedMediaFiles,
-    selectedFolderIds,
-    selectedReadFolderIds,
-    selectedLibraries,
-    selectedGraphIds
-  ): SourceSelection => ({
-    selectedFiles,
-    selectedEmbeddings,
-    selectedMediaFiles,
-    selectedFolderIds,
-    selectedReadFolderIds,
-    selectedLibraries,
-    selectedGraphIds,
+/** The open chat's picks, as the ids it saves and sends with every message. */
+export const selectSourceIds = createSelector(
+  [(state: RootState) => state.conversation.activeConversation],
+  (chat): Required<SourceIds> => ({
+    selectedFileIds: chat?.selectedFileIds ?? [],
+    selectedEmbeddingIds: chat?.selectedEmbeddingIds ?? [],
+    selectedMediaIds: chat?.selectedMediaIds ?? [],
+    selectedFolderIds: chat?.selectedFolderIds ?? [],
+    selectedReadFolderIds: chat?.selectedReadFolderIds ?? [],
+    selectedLibraryIds: chat?.selectedLibraryIds ?? [],
+    selectedGraphIds: chat?.selectedGraphIds ?? [],
   })
 )
 
@@ -1668,7 +1616,7 @@ export const selectSourceSelection = createSelector(
 export const selectReadFileIds = createSelector(
   [
     (state: RootState) => state.conversation.selectedFiles,
-    (state: RootState) => state.conversation.selectedReadFolderIds,
+    (state: RootState) => selectSourceIds(state).selectedReadFolderIds,
     (state: RootState) => state.files.folders,
   ],
   (files, folderIds, folders) => [
@@ -1683,20 +1631,25 @@ export const selectReadFileIds = createSelector(
 )
 
 /** How many sources the open chat uses; a folder or a graph counts as one. */
-export const selectSourceCount = ({ conversation, files }: RootState) =>
-  new Set(
-    [...conversation.selectedFiles, ...conversation.selectedEmbeddings].map(
-      (file) => file.id
-    )
-  ).size +
-  conversation.selectedMediaFiles.length +
-  files.folders.filter(
-    (folder) =>
-      conversation.selectedFolderIds.includes(folder.id) ||
-      conversation.selectedReadFolderIds.includes(folder.id)
-  ).length +
-  conversation.selectedLibraries.length +
-  conversation.selectedGraphIds.length
+export const selectSourceCount = (state: RootState) => {
+  const { conversation, files } = state
+  const picked = selectSourceIds(state)
+  return (
+    new Set(
+      [...conversation.selectedFiles, ...conversation.selectedEmbeddings].map(
+        (file) => file.id
+      )
+    ).size +
+    conversation.selectedMediaFiles.length +
+    files.folders.filter(
+      (folder) =>
+        picked.selectedFolderIds.includes(folder.id) ||
+        picked.selectedReadFolderIds.includes(folder.id)
+    ).length +
+    conversation.selectedLibraries.length +
+    picked.selectedGraphIds.length
+  )
+}
 
 export const selectSelectedPickerEntry = createSelector(
   [

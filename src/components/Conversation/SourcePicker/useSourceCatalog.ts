@@ -22,6 +22,7 @@ import {
 export const useSourceCatalog = () => {
   const dispatch = useAppDispatch()
   const files = useAppSelector((state) => state.files.files)
+  const filesStatus = useAppSelector((state) => state.files.filesStatus)
   const folders = useAppSelector((state) => state.files.folders)
   const vectorDb = useAppSelector((state) => state.user.user?.vectorDb)
   const conversation = useAppSelector(
@@ -29,9 +30,10 @@ export const useSourceCatalog = () => {
   )
   const addedLibraries = useAppSelector(selectAddedLibraries)
   const librariesLoaded = useAppSelector(selectLibrariesLoaded)
-  const { allFiles, ownerFiles } = useOwnerFiles(
+  const { allFiles, ownerFiles, isLoading } = useOwnerFiles(
     files,
-    getConversationFileOwnerId(conversation)
+    getConversationFileOwnerId(conversation),
+    conversation?.conversationId
   )
   const [graphs, setGraphs] = useState<KnowledgeGraphSummary[] | null>(null)
 
@@ -88,7 +90,9 @@ export const useSourceCatalog = () => {
   )
 
   return {
+    status: isLoading ? 'loading' : filesStatus,
     sources,
+    allFiles,
     filesById,
     ownerFileIds,
     loadingGraphs: graphs === null,
