@@ -1,4 +1,5 @@
 import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/dareTools'
+import { ToolRequest } from '@/utils/constants/interactionMode'
 
 export interface ToolPresentation {
   title: string
@@ -6,7 +7,7 @@ export interface ToolPresentation {
   executingLabel: string
 }
 
-export const humanizeIdentifier = (value: string): string => {
+const humanizeIdentifier = (value: string): string => {
   const normalized = value
     .replace(/^mcp__[^_]+__/, '')
     .replace(/[_-]+/g, ' ')
@@ -17,6 +18,13 @@ export const humanizeIdentifier = (value: string): string => {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1)
 }
 
+/** A tool argument's name for people: `repo_name` and `repoName` alike. */
+export const argumentLabel = (name: string) =>
+  humanizeIdentifier(name.replace(/([a-z])([A-Z])/g, '$1 $2'))
+
+export const argumentText = (value: unknown) =>
+  typeof value === 'string' ? value : JSON.stringify(value)
+
 /** A connected service's tools are named `<server>__<tool>`. */
 export const splitToolName = (toolName: string) => {
   const at = toolName.indexOf('__')
@@ -25,8 +33,28 @@ export const splitToolName = (toolName: string) => {
     : { serverSlug: toolName.slice(0, at), name: toolName.slice(at + 2) }
 }
 
+/** What the AI asks the user for when a provider tool is off in Manual. */
+const TOOL_REQUESTS: Record<string, ToolPresentation> = {
+  [ToolRequest.WEB_SEARCH]: {
+    title: 'Search the web',
+    pendingLabel: 'Preparing a web search',
+    executingLabel: 'Searching the web',
+  },
+  [ToolRequest.WEB_FETCH]: {
+    title: 'Open a web page',
+    pendingLabel: 'Preparing to read a webpage',
+    executingLabel: 'Reading a webpage',
+  },
+  [ToolRequest.CODE_SANDBOX]: {
+    title: 'Run code',
+    pendingLabel: 'Preparing code',
+    executingLabel: 'Running code',
+  },
+}
+
 export const getToolPresentation = (toolName: string): ToolPresentation => {
   const normalized = toolName.toLowerCase()
+  if (normalized in TOOL_REQUESTS) return TOOL_REQUESTS[normalized]
 
   if (normalized === CODE_SANDBOX_TOOL) {
     return {

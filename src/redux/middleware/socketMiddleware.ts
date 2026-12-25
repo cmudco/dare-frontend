@@ -103,8 +103,14 @@ export interface ClientToServerEvents {
 export interface ToolApprovalPayload {
   conversationId: string
   messageId: number
+  answers: ToolCallAnswer[]
+}
+
+export interface ToolCallAnswer {
   toolCallId: string
   decision: ToolApprovalDecision
+  /** The whole set of arguments, when the user changed any. */
+  arguments?: Record<string, unknown>
 }
 
 export interface SocketResponse {

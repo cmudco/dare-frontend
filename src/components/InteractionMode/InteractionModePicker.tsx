@@ -1,3 +1,4 @@
+import { Settings } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,7 +20,6 @@ import { toast } from '@/utils/toast'
 import { ApprovedTools } from './ApprovedTools'
 import { InteractionModeIcon } from './InteractionModeIcon'
 import { InteractionModeOptions } from './InteractionModeOptions'
-import { ManualTools } from './ManualTools'
 
 /** Shows the open chat's mode in the composer and changes it for this chat. */
 export const InteractionModePicker = () => {
@@ -65,8 +65,9 @@ export const InteractionModePicker = () => {
         </Button>
       </PopoverTrigger>
       <PopoverContent
-        className='w-80 rounded-xl border border-border bg-popover p-3 shadow-2xl'
+        className='max-h-[var(--radix-popover-content-available-height)] w-80 max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border border-border bg-popover p-3 shadow-2xl'
         align='start'
+        collisionPadding={8}
       >
         <p className='text-sm font-semibold text-foreground'>
           Mode for this chat
@@ -79,9 +80,12 @@ export const InteractionModePicker = () => {
           onChange={(interactionMode) => save({ interactionMode })}
         />
         {mode === InteractionMode.MANUAL && (
-          <div className='mt-3 border-t border-border pt-3'>
-            <ManualTools />
-          </div>
+          <p className='mt-3 border-t border-border pt-3 text-xs text-muted-foreground'>
+            To let the AI use Web Search, Web Fetch or the Code sandbox without
+            asking in this chat, switch them on in the chat settings (
+            <Settings className='inline h-3 w-3' aria-label='gear icon' />
+            ).
+          </p>
         )}
         {approvedTools.length > 0 && (
           <div className='mt-3 border-t border-border pt-3'>

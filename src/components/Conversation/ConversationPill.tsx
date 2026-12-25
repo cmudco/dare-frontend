@@ -7,6 +7,7 @@ import {
   clearAttachedImages,
   clearChatAttachments,
   selectAttachmentsUploading,
+  selectChatJoined,
   updateSelectedMcpServers,
   updateSelectedDareTools,
 } from '../../redux/conversationSlice'
@@ -61,6 +62,8 @@ interface ConversationPillProps {
   editMessageId: string | null
   onEditEnd: () => void
   onMessageSent?: () => void
+  /** Counts up each time something else hands the user the message box. */
+  focusRequest: number
   disabled?: boolean
 }
 
@@ -68,6 +71,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   editMessageId,
   onEditEnd,
   onMessageSent,
+  focusRequest,
   disabled = false,
 }) => {
   const dispatch = useDispatch<AppDispatch>()
@@ -98,16 +102,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   const isSocketConnected = useSelector(
     (state: RootState) => state.socket.connected
   )
-  // The server refuses a send until this socket has joined the conversation's
-  // room, so sending waits for the join instead of losing the message.
-  const isJoined = useSelector(
-    (state: RootState) =>
-      state.socket.connected &&
-      !!activeConversation &&
-      state.socket.subscribedConversations.includes(
-        activeConversation.conversationId
-      )
-  )
+  const isJoined = useSelector(selectChatJoined)
   const { queue, paused, replyInProgress } = useMessageQueue(
     activeConversation?.conversationId,
     isJoined && !disabled && !editMessageId
@@ -353,8 +348,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   }, [hasModelChoice])
 
   useEffect(() => {
-    if (isEditing) textareaRef.current?.focus()
-  }, [isEditing])
+    if (isEditing || focusRequest > 0) textareaRef.current?.focus()
+  }, [isEditing, focusRequest])
 
   useEffect(() => {
     const textarea = textareaRef.current

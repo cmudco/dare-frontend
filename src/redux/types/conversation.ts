@@ -1,5 +1,6 @@
 import type {
   InteractionMode,
+  NextActionKind,
   ProviderTool,
 } from '@/utils/constants/interactionMode'
 import {
@@ -213,6 +214,14 @@ export interface Message {
   deliberation?: Deliberation | null
   /** The ensemble workflow run behind a panel or council answer. */
   workflowRunId?: number | null
+  /** The one-click way on from this reply, until the user takes or closes it. */
+  nextAction?: NextAction | null
+}
+
+export interface NextAction {
+  kind: NextActionKind
+  /** An instruction that makes sense on its own. */
+  step: string
 }
 
 export type EstimatedUsageField = 'inputTokens' | 'outputTokens'
@@ -728,7 +737,15 @@ export interface AudioTranscriptionSettings {
   language: LanguageCode
 }
 
+/** What the user changed on a waiting call before answering it. */
+export interface ApprovalDraft {
+  leftOut?: boolean
+  arguments?: Record<string, unknown>
+}
+
 export interface ConversationState {
+  /** By tool call id; kept here so that leaving the chat loses nothing. */
+  approvalDrafts: Record<string, ApprovalDraft>
   conversationListStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   modelCatalogStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   conversations: Conversation[]

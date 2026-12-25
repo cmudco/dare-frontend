@@ -334,14 +334,8 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
       </button>
 
       {waitingCalls.length > 0 && (
-        <div className='space-y-2 border-t border-border p-3'>
-          {waitingCalls.map((toolCall) => (
-            <ToolApprovalCard
-              key={toolCall.id}
-              messageId={message.id}
-              toolCall={toolCall}
-            />
-          ))}
+        <div className='border-t border-border p-3'>
+          <ToolApprovalCard messageId={message.id} toolCalls={waitingCalls} />
         </div>
       )}
 

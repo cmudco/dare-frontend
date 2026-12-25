@@ -175,6 +175,15 @@ export const exportConversationPdfAPI = async (
   })
 }
 
+export const dismissNextActionAPI = async (
+  messageId: string
+): Promise<void> => {
+  await baseRequest<void>({
+    url: `api/messages/${messageId}/next-action/`,
+    method: METHOD.DELETE,
+  })
+}
+
 export const deleteMessageAPI = async (messageId: string): Promise<void> => {
   await baseRequest<void>({
     url: `api/messages/${messageId}/soft-delete/`,
