@@ -16,6 +16,7 @@ import {
   cloneConversation,
   updateConversationFeedbackTracking,
   deleteMessage,
+  dismissNextAction,
   fetchConversationSummaries,
   fetchSharedConversations,
   toggleFavoriteConversation,
@@ -86,7 +87,7 @@ import {
 } from '@/utils/constants/interactionMode'
 import { selectDefaultInteractionMode } from './userSlice'
 import { refreshChangedViews } from './asyncThunks/assistant'
-import { answerToolApproval } from './asyncThunks/toolApproval'
+import { answerToolApprovals } from './asyncThunks/toolApproval'
 import { FileStatus } from '@/utils/constants/file'
 
 const isTextMode = (state: ConversationState) =>
@@ -807,17 +808,37 @@ const conversationSlice = createSlice({
           open
         )
       })
-      .addCase(answerToolApproval.fulfilled, (state, action) => {
-        const { decision, toolName } = action.meta.arg
+      .addCase(answerToolApprovals.fulfilled, (state, action) => {
+        const { messageId, answers } = action.meta.arg
         const conversation = state.activeConversation
-        if (
-          decision !== ToolApprovalDecision.APPROVE_IN_CHAT ||
-          conversation?.conversationId !== action.payload
+        if (conversation?.conversationId !== action.payload) return
+        const calls = state.activeConversationMessages.find(
+          (message) => Number(message.id) === messageId
+        )?.toolCalls
+        for (const answer of answers) {
+          const call = calls?.find(({ id }) => id === answer.toolCallId)
+          if (!call) continue
+          if (answer.decision === ToolApprovalDecision.APPROVE_IN_CHAT)
+            conversation.approvedTools = [
+              ...new Set([
+                ...(conversation.approvedTools ?? []),
+                call.toolName,
+              ]),
+            ]
+          // The turn may have moved on before this confirmation arrived.
+          if (call.status !== ToolCallStatus.AWAITING_APPROVAL) continue
+          call.status =
+            answer.decision === ToolApprovalDecision.SKIP
+              ? ToolCallStatus.CANCELLED
+              : ToolCallStatus.PENDING
+          call.arguments = answer.arguments ?? call.arguments
+        }
+      })
+      .addCase(dismissNextAction.fulfilled, (state, action) => {
+        const message = state.activeConversationMessages.find(
+          ({ id }) => id === action.meta.arg
         )
-          return
-        conversation.approvedTools = [
-          ...new Set([...(conversation.approvedTools ?? []), toolName]),
-        ]
+        if (message) message.nextAction = null
       })
       .addCase(updateConversation.rejected, (state, action) => {
         state.loading = false

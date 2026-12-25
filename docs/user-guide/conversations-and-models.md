@@ -64,9 +64,13 @@ The mode icon, left of the model in the conversation toolbar, shows the chat's c
 
 **Why use Manual?** You see what each step found before the next one runs, so you can check it, add what the AI is missing or change direction. With the web off, you also see what the model knows on its own. For a routine task you trust, Augmented or Automated gets there in one go.
 
-**Turn on a tool in Manual.** Open the mode icon and switch on **Web Search**, **Web Fetch** or **Code sandbox** for this chat. If a request needs one that is off, the AI says so. An agent or a project does not turn them on in Manual. When you leave Manual, the chat goes back to its own tool settings.
+**Take the next step in Manual.** When there is more to do, a card under the reply names the next step. Choose **Run this step** to go on, **Change it** to rewrite the step in the message box first, or **Finish here** to close the card. You can also just type your own message.
 
-In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
+**Turn on a tool in Manual.** If a request needs a tool that is off, the AI says so and a card offers **Turn on and retry**, which turns it on for this chat and asks again. **Keep this answer** closes the card. You can also open the mode icon and switch on **Web Search**, **Web Fetch** or **Code sandbox** yourself. An agent or a project does not turn them on in Manual. When you leave Manual, the chat goes back to its own tool settings.
+
+In Manual and Augmented, a card shows the exact content before it is sent. Choose **Approve**, **Skip**, or **Always approve in this chat** to stop being asked about that tool here. Choose **Edit** to change what is sent, then **Save changes** and approve. When the AI wants to do several things at once, one card lists them all: clear the box beside any you don't want, then approve the rest together. You can reload or leave the chat while a card waits; it expires after 30 minutes, and **Stop generating** cancels it.
+
+**Carry on after a long task.** A single reply can use its tools about five times in a row. If the task needs more, the reply stops and a card shows what is still to do. Choose **Carry on** to continue.
 
 You can switch while a reply is running, and the new mode applies from the next step. A chat where you pick a mode keeps it when you change your default; **Use my default** clears it. The same menu lists the tools you always approve, so you can remove one.
 

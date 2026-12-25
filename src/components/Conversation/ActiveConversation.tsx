@@ -113,6 +113,7 @@ const ActiveConversation: React.FC = () => {
   const [shouldShowAutoFeedbackModal, setShouldShowAutoFeedbackModal] =
     useState(false)
   const [scrollToBottomRequest, setScrollToBottomRequest] = useState(0)
+  const [composerFocusRequest, setComposerFocusRequest] = useState(0)
   const [showForkDialog, setShowForkDialog] = useState(false)
 
   // Resolve and load files for forked/shared conversations
@@ -312,6 +313,16 @@ const ActiveConversation: React.FC = () => {
     dispatch(loadDraftForConversation(activeConversation.conversationId))
   }
 
+  // The step joins whatever the user has already typed.
+  const handleChangeStep = (step: string) => {
+    dispatch(
+      updateConversationInput(
+        [conversationInput.trim(), step].filter(Boolean).join('\n\n')
+      )
+    )
+    setComposerFocusRequest((request) => request + 1)
+  }
+
   const handleForkAndContinue = () => {
     setShowForkDialog(true)
   }
@@ -362,6 +373,11 @@ const ActiveConversation: React.FC = () => {
                 onEditMessage={
                   closedByAssessment ? undefined : handleEditMessage
                 }
+                onChangeStep={
+                  closedByAssessment || activeConversation.isOwner === false
+                    ? undefined
+                    : handleChangeStep
+                }
                 shouldShowAutoFeedbackModal={shouldShowAutoFeedbackModal}
                 conversationId={activeConversation?.conversationId}
                 scrollToBottomRequest={scrollToBottomRequest}
@@ -391,6 +407,7 @@ const ActiveConversation: React.FC = () => {
                   editMessageId={editMessageId}
                   onEditEnd={handleEditEnd}
                   onMessageSent={handleMessageSent}
+                  focusRequest={composerFocusRequest}
                   disabled={
                     !activeConversation || activeConversation.isOwner === false
                   }

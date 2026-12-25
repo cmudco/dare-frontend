@@ -50,6 +50,34 @@ export const PROVIDER_TOOL_SETTINGS = {
   [ProviderTool.CODE_SANDBOX]: 'codeSandboxEnabled',
 } as const satisfies Record<ProviderTool, string>
 
+export const PROVIDER_TOOL_COPY: Record<
+  ProviderTool,
+  { label: string; hint: string; without: string }
+> = {
+  [ProviderTool.WEB_SEARCH]: {
+    label: 'Web Search',
+    hint: 'Look things up online',
+    without: 'Without it, the answer uses only what the model already knows.',
+  },
+  [ProviderTool.WEB_FETCH]: {
+    label: 'Web Fetch',
+    hint: 'Open the links you paste',
+    without: "Without it, the model can't open links.",
+  },
+  [ProviderTool.CODE_SANDBOX]: {
+    label: 'Code sandbox',
+    hint: 'Run Python on your files',
+    without: "Without it, the model can't run code.",
+  },
+}
+
+/** What a finished reply offers next. Mirrors the backend's NextActionKind. */
+export enum NextActionKind {
+  NEXT_STEP = 'next_step',
+  CARRY_ON = 'carry_on',
+  TURN_ON = 'turn_on',
+}
+
 /** The user's answer to a tool call that waits for them. */
 export enum ToolApprovalDecision {
   APPROVE = 'approve',

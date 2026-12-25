@@ -3,22 +3,7 @@ import { useManualTools } from '@/hooks/useManualTools'
 import { useProviderToolSupport } from '@/hooks/useProviderToolSupport'
 import { selectSelectedPickerEntry } from '@/redux/conversationSlice'
 import { useAppSelector } from '@/redux/hooks'
-import { ProviderTool } from '@/utils/constants/interactionMode'
-
-const TOOLS: Record<ProviderTool, { label: string; hint: string }> = {
-  [ProviderTool.WEB_SEARCH]: {
-    label: 'Web Search',
-    hint: 'Look things up online',
-  },
-  [ProviderTool.WEB_FETCH]: {
-    label: 'Web Fetch',
-    hint: 'Open the links you paste',
-  },
-  [ProviderTool.CODE_SANDBOX]: {
-    label: 'Code sandbox',
-    hint: 'Run Python on your files',
-  },
-}
+import { PROVIDER_TOOL_COPY } from '@/utils/constants/interactionMode'
 
 /** Turns on, for this chat's Manual mode, what the AI would run without asking. */
 export const ManualTools = () => {
@@ -37,7 +22,7 @@ export const ManualTools = () => {
       </p>
       <ul className='mt-1 space-y-1'>
         {support.map(({ tool, disabledReason }) => {
-          const { label, hint } = TOOLS[tool]
+          const { label, hint } = PROVIDER_TOOL_COPY[tool]
           return (
             <li
               key={tool}

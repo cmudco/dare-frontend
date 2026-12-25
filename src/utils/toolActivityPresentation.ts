@@ -17,6 +17,13 @@ export const humanizeIdentifier = (value: string): string => {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1)
 }
 
+/** A tool argument's name for people: `repo_name` and `repoName` alike. */
+export const argumentLabel = (name: string) =>
+  humanizeIdentifier(name.replace(/([a-z])([A-Z])/g, '$1 $2'))
+
+export const argumentText = (value: unknown) =>
+  typeof value === 'string' ? value : JSON.stringify(value)
+
 /** A connected service's tools are named `<server>__<tool>`. */
 export const splitToolName = (toolName: string) => {
   const at = toolName.indexOf('__')

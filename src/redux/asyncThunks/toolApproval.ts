@@ -1,40 +1,30 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
-import type { ToolApprovalDecision } from '@/utils/constants/interactionMode'
 import {
   socketRespondToolApproval,
   type SocketFailure,
+  type ToolCallAnswer,
 } from '../middleware/socketMiddleware'
 import type { AppDispatch, RootState } from '../store'
 
-export interface ToolApprovalAnswer {
+export interface ToolApprovalAnswers {
   messageId: number
-  toolCallId: string
-  toolName: string
-  decision: ToolApprovalDecision
+  answers: ToolCallAnswer[]
 }
 
-/** Answers a waiting tool call; resolves to the chat it was in. */
-export const answerToolApproval = createAsyncThunk<
+/** Answers the waiting tool calls of one step; resolves to the chat they were in. */
+export const answerToolApprovals = createAsyncThunk<
   string,
-  ToolApprovalAnswer,
+  ToolApprovalAnswers,
   { dispatch: AppDispatch; state: RootState; rejectValue: string }
 >(
-  'socket/answerToolApproval',
-  async (
-    { messageId, toolCallId, decision },
-    { dispatch, getState, rejectWithValue }
-  ) => {
+  'socket/answerToolApprovals',
+  async ({ messageId, answers }, { dispatch, getState, rejectWithValue }) => {
     const { activeConversation } = getState().conversation
     if (!activeConversation) return rejectWithValue('No active conversation')
     const { conversationId } = activeConversation
     // The middleware answers this action with the server's verdict.
     const failure = await (dispatch(
-      socketRespondToolApproval({
-        conversationId,
-        messageId,
-        toolCallId,
-        decision,
-      })
+      socketRespondToolApproval({ conversationId, messageId, answers })
     ) as unknown as Promise<SocketFailure>)
     return failure ? rejectWithValue(failure) : conversationId
   }

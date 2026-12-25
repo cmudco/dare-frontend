@@ -12,8 +12,9 @@ export const useManualTools = () => {
   )
   const manualTools = conversation?.manualTools ?? []
 
+  /** Resolves to whether the server saved it. */
   const setManualTool = async (tool: ProviderTool, on: boolean) => {
-    if (!conversation) return
+    if (!conversation) return false
     const others = manualTools.filter((item) => item !== tool)
     const next = on ? [...others, tool] : others
     dispatch(updateManualTools(next))
@@ -23,10 +24,10 @@ export const useManualTools = () => {
         updates: { manualTools: next },
       })
     )
-    if (updateConversation.rejected.match(result)) {
-      dispatch(updateManualTools(manualTools))
-      toast.error("Couldn't change this chat's tools. Please try again.")
-    }
+    if (!updateConversation.rejected.match(result)) return true
+    dispatch(updateManualTools(manualTools))
+    toast.error("Couldn't change this chat's tools. Please try again.")
+    return false
   }
 
   return { manualTools, setManualTool }

@@ -1,5 +1,6 @@
 import type {
   InteractionMode,
+  NextActionKind,
   ProviderTool,
 } from '@/utils/constants/interactionMode'
 import {
@@ -213,7 +214,22 @@ export interface Message {
   deliberation?: Deliberation | null
   /** The ensemble workflow run behind a panel or council answer. */
   workflowRunId?: number | null
+  /** The one-click way on from this reply, until the user takes or closes it. */
+  nextAction?: NextAction | null
 }
+
+export interface StepAction {
+  kind: NextActionKind.NEXT_STEP | NextActionKind.CARRY_ON
+  /** An instruction that makes sense on its own. */
+  step: string
+}
+
+export interface TurnOnAction {
+  kind: NextActionKind.TURN_ON
+  tool: ProviderTool
+}
+
+export type NextAction = StepAction | TurnOnAction
 
 export type EstimatedUsageField = 'inputTokens' | 'outputTokens'
 

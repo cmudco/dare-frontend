@@ -61,6 +61,8 @@ interface ConversationPillProps {
   editMessageId: string | null
   onEditEnd: () => void
   onMessageSent?: () => void
+  /** Counts up each time something else hands the user the message box. */
+  focusRequest: number
   disabled?: boolean
 }
 
@@ -68,6 +70,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   editMessageId,
   onEditEnd,
   onMessageSent,
+  focusRequest,
   disabled = false,
 }) => {
   const dispatch = useDispatch<AppDispatch>()
@@ -353,8 +356,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   }, [hasModelChoice])
 
   useEffect(() => {
-    if (isEditing) textareaRef.current?.focus()
-  }, [isEditing])
+    if (isEditing || focusRequest > 0) textareaRef.current?.focus()
+  }, [isEditing, focusRequest])
 
   useEffect(() => {
     const textarea = textareaRef.current
