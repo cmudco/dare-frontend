@@ -3,7 +3,7 @@ import { useSelector } from 'react-redux'
 import { Link } from 'react-router-dom'
 import { ChevronDown, Search, Share2 } from 'lucide-react'
 
-import type { RootState } from '@/redux/store'
+import { selectSourceIds } from '@/redux/conversationSlice'
 import type { RetrievalTrace } from '@/redux/types/conversation'
 
 import RouteGraph from './RouteGraph'
@@ -65,9 +65,7 @@ const GraphUsagePanel = ({
   citedIds: ReadonlySet<string>
 }) => {
   const [showMap, setShowMap] = useState(false)
-  const graphIds = useSelector(
-    (state: RootState) => state.conversation.selectedGraphIds
-  )
+  const { selectedGraphIds: graphIds } = useSelector(selectSourceIds)
   const usage = graphUsageOf(trace)
   if (!usage) return null
   const Icon = usage.helped ? Share2 : Search

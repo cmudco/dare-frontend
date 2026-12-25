@@ -6,7 +6,6 @@ import {
   resetConversation,
   updateActiveConversation,
   updateSearchQuery,
-  updateSelectedTags,
   setHistorySidebarCollapsed,
   setActiveTab,
 } from '../../redux/conversationSlice'
@@ -76,7 +75,6 @@ const ConversationHistory = () => {
   }
 
   const handleCreateConversation = () => {
-    dispatch(updateSelectedTags([]))
     dispatch(createConversation())
       .unwrap()
       .then((newConversation) => {

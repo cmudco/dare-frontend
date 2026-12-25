@@ -30,6 +30,7 @@ import {
 } from './asyncThunks/file'
 import { removeTag } from './asyncThunks/tag'
 import { attachChatFiles } from './asyncThunks/conversation'
+import { userLogout } from './asyncThunks/user'
 import { initialState } from './initialState/files'
 import { needsAttention } from '@/utils/files'
 import type { RootState } from './store'
@@ -143,6 +144,7 @@ const fileSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
+      .addCase(userLogout.pending, () => initialState)
       .addCase(getDeletedFiles.pending, (state) => {
         state.deletedFilesStatus = 'loading'
       })
@@ -215,14 +217,17 @@ const fileSlice = createSlice({
       .addCase(getFiles.pending, (state) => {
         state.loading = true
         state.error = null
+        if (state.filesStatus === 'failed') state.filesStatus = 'loading'
       })
       .addCase(getFiles.fulfilled, (state, action) => {
         state.loading = false
         state.files = action.payload.results
+        state.filesStatus = 'succeeded'
       })
       .addCase(getFiles.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
+        if (state.filesStatus === 'loading') state.filesStatus = 'failed'
       })
       .addCase(uploadNewFile.pending, (state) => {
         state.loading = true

@@ -39,6 +39,8 @@ export interface MyFile {
   // Document parsing. Headline numbers only — the elements behind them come
   // from the dedicated structure endpoint.
   pageCount?: number | null
+  /** Tokens of the whole text, counted once; null until then. */
+  textTokens?: number | null
   pagesWithoutText?: number
   processingMode?: DocumentProcessingMode
   parserName?: DocumentParser | null
@@ -348,6 +350,8 @@ export interface FileState {
   sharedFiles: MyFile[]
   deletedFiles: DeletedFile[]
   deletedFilesStatus: 'idle' | 'loading' | 'succeeded' | 'failed'
+  /** The library's first load; reloads keep showing the list they replace. */
+  filesStatus: 'loading' | 'succeeded' | 'failed'
   sharedFilesLoading: boolean
   sharedFilesError: string | null
   shareModalFileId: number | null
