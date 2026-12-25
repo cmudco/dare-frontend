@@ -1,29 +1,6 @@
-import { PYODIDE_INDEX_URL } from './protocol'
-import type { RunRequest, RunnerEvent } from './protocol'
-
-interface PyProxy {
-  destroy(): void
-  set(key: string, value: unknown): void
-}
-
-interface PyodideRuntime {
-  globals: { get(name: string): () => PyProxy }
-  loadPackagesFromImports(
-    code: string,
-    options: { messageCallback: (message: string) => void }
-  ): Promise<void>
-  runPythonAsync(code: string, options?: { globals: PyProxy }): Promise<unknown>
-  setStdout(options: { write: (buffer: Uint8Array) => number }): void
-  setStderr(options: { write: (buffer: Uint8Array) => number }): void
-  setStdin(options: { stdin: () => string | null }): void
-}
-
-type LoadPyodide = (options: { indexURL: string }) => Promise<PyodideRuntime>
-
-const post = (event: RunnerEvent) =>
-  (
-    self as unknown as { postMessage: (event: RunnerEvent) => void }
-  ).postMessage(event)
+// Loaded as text and run in an origin of its own (useCodeRunner.ts), so it can't
+// import from DARE. It takes a RunRequest and answers with RunnerEvents (protocol.ts).
+const PYODIDE_INDEX_URL = 'https://cdn.jsdelivr.net/pyodide/v314.0.7/full/'
 
 // Charts: render off-screen and hand PNGs back instead of opening a window.
 const PREPARE_MATPLOTLIB = `
@@ -46,22 +23,21 @@ if "matplotlib.pyplot" in _sys.modules:
 "\\n".join(_figures)
 `
 
-let runtime: Promise<PyodideRuntime> | null = null
-let queue: Promise<void> = Promise.resolve()
+let runtime = null
+let queue = Promise.resolve()
 
-const loadRuntime = (runId: number) => {
+const loadRuntime = (runId) => {
   if (!runtime) {
-    post({ type: 'status', runId, message: 'Starting Python…' })
-    runtime = import(/* @vite-ignore */ `${PYODIDE_INDEX_URL}pyodide.mjs`).then(
-      (module: { loadPyodide: LoadPyodide }) =>
-        module.loadPyodide({ indexURL: PYODIDE_INDEX_URL })
+    self.postMessage({ type: 'status', runId, message: 'Starting Python…' })
+    runtime = import(`${PYODIDE_INDEX_URL}pyodide.mjs`).then((module) =>
+      module.loadPyodide({ indexURL: PYODIDE_INDEX_URL })
     )
   }
   return runtime
 }
 
 // Pyodide prefixes tracebacks with its own frames; start at the user's code.
-const cleanTraceback = (message: string) => {
+const cleanTraceback = (message) => {
   const lines = message.split('\n')
   const first = lines.findIndex((line) => line.includes('File "<exec>"'))
   return first > 0
@@ -69,7 +45,7 @@ const cleanTraceback = (message: string) => {
     : message
 }
 
-const execute = async ({ runId, code, stdin }: RunRequest) => {
+const execute = async ({ runId, code, stdin }) => {
   const started = performance.now()
   const elapsed = () => Math.round(performance.now() - started)
   try {
@@ -77,11 +53,11 @@ const execute = async ({ runId, code, stdin }: RunRequest) => {
     const inputLines = stdin.length ? stdin.split('\n') : []
     // Raw writes keep prompts like `input("Name? ")` on the same line as the
     // echoed answer, the way a terminal shows them.
-    const writer = (stream: 'stdout' | 'stderr') => {
+    const writer = (stream) => {
       const decoder = new TextDecoder()
-      return (buffer: Uint8Array) => {
+      return (buffer) => {
         const text = decoder.decode(buffer, { stream: true })
-        if (text) post({ type: 'stream', runId, stream, text })
+        if (text) self.postMessage({ type: 'stream', runId, stream, text })
         return buffer.length
       }
     }
@@ -91,7 +67,12 @@ const execute = async ({ runId, code, stdin }: RunRequest) => {
       stdin: () => {
         const line = inputLines.shift()
         if (line === undefined) return null
-        post({ type: 'stream', runId, stream: 'stdout', text: `${line}\n` })
+        self.postMessage({
+          type: 'stream',
+          runId,
+          stream: 'stdout',
+          text: `${line}\n`,
+        })
         return line
       },
     })
@@ -99,11 +80,15 @@ const execute = async ({ runId, code, stdin }: RunRequest) => {
     await py.loadPackagesFromImports(code, {
       messageCallback: (message) => {
         if (message.startsWith('Loading')) {
-          post({ type: 'status', runId, message: 'Installing packages…' })
+          self.postMessage({
+            type: 'status',
+            runId,
+            message: 'Installing packages…',
+          })
         }
       },
     })
-    post({ type: 'status', runId, message: 'Running…' })
+    self.postMessage({ type: 'status', runId, message: 'Running…' })
 
     const namespace = py.globals.get('dict')()
     // Scripts guarded by `if __name__ == "__main__":` must run like a file.
@@ -116,7 +101,7 @@ const execute = async ({ runId, code, stdin }: RunRequest) => {
       const figures = String(
         await py.runPythonAsync(COLLECT_FIGURES, { globals: namespace })
       )
-      post({
+      self.postMessage({
         type: 'done',
         runId,
         durationMs: elapsed(),
@@ -127,7 +112,7 @@ const execute = async ({ runId, code, stdin }: RunRequest) => {
     }
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error)
-    post({
+    self.postMessage({
       type: 'failed',
       runId,
       durationMs: elapsed(),
@@ -136,6 +121,6 @@ const execute = async ({ runId, code, stdin }: RunRequest) => {
   }
 }
 
-self.onmessage = (event: MessageEvent<RunRequest>) => {
+self.onmessage = (event) => {
   queue = queue.then(() => execute(event.data))
 }
