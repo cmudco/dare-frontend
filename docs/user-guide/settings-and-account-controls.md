@@ -24,7 +24,7 @@ The [conversation context panel](/help/user-guide/conversations-and-models) can 
 
 **AI Interaction Mode**, also under [**Chat**](/settings/chat), sets how much the AI may do on its own in your chats and in Ask DARE. A chat where you picked a mode keeps that one. See [Conversations and models](/help/user-guide/conversations-and-models) for what each mode does.
 
-**Pop-ups and suggestions**, on the same tab, sets how DARE tells you what happened: with pop-ups and a red count on Ask DARE (**Suggest**), only the count (**Quiet**) or neither (**Off**). The bell keeps the history either way. Kinds of suggestion you turned off are listed below it with **Turn back on**. See [Find your way around](/help/user-guide/find-your-way-around).
+**Pop-ups and suggestions**, on the same tab, sets how DARE tells you what happened: with pop-ups and a red count on Ask DARE (**Suggest**), only the count (**Quiet**) or neither (**Off**). **Today** in Ask DARE keeps the history either way. Kinds of suggestion you turned off are listed below it with **Turn back on**. See [Find your way around](/help/user-guide/find-your-way-around).
 
 ### Export, restore or delete data
 

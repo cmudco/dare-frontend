@@ -32,7 +32,7 @@ Research and Research Tools depend on enabled features and permissions. My Group
 
 ### Ask DARE for help
 
-The round button at the bottom right opens **Ask DARE** as a sidebar, with your news on top and a message box below. Ask a specific question about the page or task you are working on. The assistant can explain controls, look things up in your account and propose supported actions. For example:
+The round button at the bottom right opens **Ask DARE** as a sidebar, with what happened to your work and a message box below. Ask a specific question about the page or task you are working on. The assistant can explain controls, look things up in your account and propose supported actions. For example:
 
 - **Why isn't my graph finished?** or **Did my last workflow run fail?** It reads the status and the error.
 - **Which graph is this chat using?** It reads the open chat's setup.
@@ -46,22 +46,35 @@ Ask DARE follows your [AI interaction mode](/settings/chat), or the mode of the 
 
 ### Hear what happened to your work
 
-You don't have to wait on a page. When something you started finishes, fails or needs you, a pop-up slides in under the bell at the top right, wherever you are in DARE:
+You don't have to wait on a page. When something you started finishes, fails or needs you, DARE tells you wherever you are:
 
 - files you uploaded or reprocessed, reported together once the last one is done
+- a scanned document that waits for your OK, with what reading it costs
 - a knowledge graph that is ready, stopped or waits for your approval
 - a workflow run that finished, stopped or waits for your choice, and a batch as a whole
-- a reply that didn't finish
-- a connected service that signed you out
+- a reply that is ready, when you have left the chat, or one that didn't finish
+- a chat that waits for your OK to use a tool, when you have left it
+- a connected service that signed you out or didn't answer
+- an AI model that is removed from DARE while your workflow or agent uses it
+- something a colleague shared with you
 - a DARE wallet that drops below $1
 
-A problem has an **Ask DARE** button. Ask DARE looks up what went wrong, explains it and, where it can, prepares the fix. Every other error message in DARE has the same button. **Open** goes to the page the pop-up is about.
+What went well shows in a small black pill at the top of the page. Point at it to read more or to open it. While a batch is running, the pill stays as a ring with the progress; **Hide** puts it away.
 
-The round Ask DARE button at the bottom right keeps count. A red number on it says how much is new, and a pop-up you leave alone drops into it. A ring around the button fills while a batch is running.
+What needs you comes as a card at the top right, with the step to take on its button, such as **Connect again** or **Review cost**. When something stopped and the reason isn't known yet, the button is **See why**: Ask DARE looks up what went wrong, explains it and, where it can, prepares the fix. Every other error message in DARE has an **Ask DARE** button that does the same. Several cards stack up; point at them to see them all.
 
-Click that button or the bell to open Ask DARE as a sidebar. It lists what happened, problems first, and everything earlier below. Click an item to open a chat about it: Ask DARE looks into a problem right away, and for anything else it waits for your question. Each item keeps its own chat, so you can come back to it. **All news** takes you back to the list.
+The round Ask DARE button keeps count: a red number says how much is new or still needs you. A pop-up you leave alone drops into it.
 
-The sidebar stays open while you work until you close it, and closing it clears the number. If you are already on the page the news is about, good news skips the pop-up.
+Click that button or the bell to open Ask DARE on **Today**, where everything arrives. What went well is one line; click it to read it, choose **Reply** to ask about it, or open it. What needs you is a card at the bottom. **Later**, or a swipe, sets the card aside and shows the next one; it stays in Today as a line. Closing the sidebar marks the lines as read, and the cards wait until you deal with them. If you are already on the page the news is about, good news skips the pill.
+
+The strip on the left holds your conversations with Ask DARE:
+
+- **Today** has all news and is a chat as well.
+- **+** starts a new chat, named after your first question. Your latest conversations are below it.
+- A **project** joins them once it has news or you have asked something in it. News about its chats, files and workflows shows there too, and Ask DARE knows which project you mean.
+- The speech bubble at the bottom sends feedback to the DARE team.
+
+The clock at the top of the sidebar lists all earlier chats and every project.
 
 If the answer didn't help, choose **Report it** below it. The feedback form opens with your question and the answer filled in; check the text, remove anything you'd rather not share, and submit. When the team answers, you get a notification.
 

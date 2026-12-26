@@ -10,7 +10,7 @@ order: 10
 
 ### When a chat reply fails
 
-When a reply fails or is cut short, a pop-up says so. Choose **Ask DARE** on it, or open Ask DARE in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix, such as a higher **Max Tokens** for a reply that was cut short. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
+When a reply fails or is cut short, a pop-up says so. Choose **See why** on it, or open Ask DARE in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix, such as a higher **Max Tokens** for a reply that was cut short. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
 
 | What it says                                            | What it means                                                         | What to do                                                                                                                                         |
 | ------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
