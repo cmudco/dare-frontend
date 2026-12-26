@@ -5,7 +5,7 @@ import { useAssistantTourLauncher } from '@/components/Assistant/useAssistantTou
 import { useQuestionSender } from '@/components/Assistant/useQuestionSender'
 import { SuggestionCard } from '@/components/Suggestion/SuggestionCard'
 import { prepareAssistant } from '@/redux/asyncThunks/askDare'
-import { newsSeen } from '@/redux/asyncThunks/notification'
+import { newsSeen, readNewsAbout } from '@/redux/asyncThunks/notification'
 import { closeFeedback } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { HelpTab } from '@/redux/types/feedback'
@@ -33,11 +33,12 @@ export function FeedbackWidget() {
   }, [isOpen, dispatch])
 
   useEffect(() => {
+    dispatch(readNewsAbout(pathname))
     if (window.matchMedia(NARROW).matches) dispatch(closeFeedback())
   }, [pathname, dispatch])
 
   useEffect(() => {
-    if (isOpen && tab === HelpTab.ASSISTANT) dispatch(prepareAssistant())
+    if (isOpen && tab === HelpTab.CHAT) dispatch(prepareAssistant())
   }, [isOpen, tab, dispatch])
 
   return (

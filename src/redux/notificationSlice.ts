@@ -3,9 +3,9 @@ import { initialState } from './initialState/notification'
 import {
   fetchNotifications,
   markNewsAsReadThunk,
-  clearNewsThunk,
 } from './asyncThunks/notification'
 import { userLogout } from './asyncThunks/user'
+import { assistantEventReceived } from './assistantSlice'
 import type { Notification, NotificationState } from './types/notification'
 import {
   NotificationCategory,
@@ -17,10 +17,20 @@ export const isUnread = ({ effectiveStatus, deliveryType }: Notification) =>
   effectiveStatus === NotificationStatus.UNREAD &&
   deliveryType === NotificationDeliveryType.PANEL
 
-/** Something went wrong, so there is a "why" to ask about. */
-export const isProblem = ({ category }: Notification) =>
-  category === NotificationCategory.WARNING ||
-  category === NotificationCategory.DESTRUCTIVE
+/** Something went wrong and nobody has said why yet: Ask DARE can find out. */
+export const isProblem = ({
+  category,
+  actionLabel,
+}: Pick<Notification, 'category' | 'actionLabel'>) =>
+  !actionLabel &&
+  (category === NotificationCategory.WARNING ||
+    category === NotificationCategory.DESTRUCTIVE)
+
+/** It waits for the user, who has neither dealt with it nor set it aside. */
+export const needsUser = (news: Notification) =>
+  isUnread(news) &&
+  news.progress === null &&
+  (isProblem(news) || news.actionLabel !== '')
 
 const markRead = (state: NotificationState, ids: number[]) => {
   for (const notification of state.notifications) {
@@ -47,8 +57,8 @@ export const notificationSlice = createSlice({
     jobPopped(state, action: PayloadAction<number>) {
       state.poppedJobs.push(action.payload)
     },
-    newsListed(state) {
-      state.listed = state.notifications.filter(isUnread).map(({ id }) => id)
+    newsListed(state, action: PayloadAction<number[]>) {
+      state.listed = [...new Set([...state.listed, ...action.payload])]
     },
   },
   extraReducers: (builder) => {
@@ -64,10 +74,10 @@ export const notificationSlice = createSlice({
       .addCase(markNewsAsReadThunk.fulfilled, (state, action) => {
         markRead(state, action.meta.arg)
       })
-      .addCase(clearNewsThunk.fulfilled, (state, action) => {
-        state.notifications = state.notifications.filter(
-          ({ id }) => !action.meta.arg.includes(id)
-        )
+      // Asking about news deals with it, on the server as well.
+      .addCase(assistantEventReceived, (state, { payload }) => {
+        if (payload.type === 'assistant_turn_started' && payload.question.news)
+          markRead(state, [payload.question.news.id])
       })
       .addCase(userLogout.pending, () => initialState)
   },

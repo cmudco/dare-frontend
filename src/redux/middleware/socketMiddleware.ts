@@ -445,17 +445,27 @@ export function createSocketMiddleware(): Middleware {
           return next(typedAction)
         }
 
+        subscriptions.add(conversationId)
         socket.emit(
           'subscribe_conversation',
           { conversationId, platform },
           (response) => {
             if (response.success) {
-              subscriptions.add(conversationId)
+              // Left again before the server had answered.
+              if (!subscriptions.has(conversationId)) {
+                socket?.emit(
+                  'unsubscribe_conversation',
+                  { conversationId },
+                  () => {}
+                )
+                return
+              }
               dispatch({
                 type: 'socket/subscribed',
                 payload: { conversationId },
               })
             } else {
+              subscriptions.delete(conversationId)
               dispatch({
                 type: 'socket/subscribeError',
                 payload: { conversationId, error: response.error },
@@ -471,12 +481,13 @@ export function createSocketMiddleware(): Middleware {
           conversationId: string
         }
 
+        // Reconnecting must not join it again.
+        subscriptions.delete(conversationId)
         if (!socket?.connected) {
           return next(typedAction)
         }
 
         socket.emit('unsubscribe_conversation', { conversationId }, () => {
-          subscriptions.delete(conversationId)
           dispatch({ type: 'socket/unsubscribed', payload: { conversationId } })
         })
         break

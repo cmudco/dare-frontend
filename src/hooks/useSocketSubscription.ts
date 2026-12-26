@@ -33,4 +33,14 @@ export function useSocketSubscription(conversationId: string | undefined) {
 
     previousIdRef.current = conversationId ?? null
   }, [conversationId, isConnected, dispatch])
+
+  // The server tells a user who left the chat when its answer is ready.
+  useEffect(
+    () => () => {
+      if (previousIdRef.current)
+        dispatch(socketUnsubscribe(previousIdRef.current))
+      previousIdRef.current = null
+    },
+    [dispatch]
+  )
 }

@@ -9,12 +9,18 @@ export interface ToastItem {
   title?: string
   /** Page of the app, or web address, the toast is about. */
   link?: string
+  /** The step only the user can take at `link`, as its button says it. */
+  actionLabel?: string
   /** Percent done, for a job that is still running. */
   progress?: number
-  /** The bell entry this toast shows; closing the toast reads it. */
+  /** The bell entry this toast shows; it stays there when the toast goes. */
   notificationId?: number
   duration?: number
 }
+
+/** What needs the user comes as a card; what went well shows in the island. */
+export const needsCard = ({ type, actionLabel }: ToastItem) =>
+  type === 'error' || actionLabel !== undefined
 
 interface ToastState {
   toasts: ToastItem[]

@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { MessageCircleQuestion } from 'lucide-react'
 import { HUB_BUTTON_ID, hopHub } from '@/lib/hubMotion'
 import { cn } from '@/lib/utils'
-import { openFeedback } from '@/redux/feedbackSlice'
+import { openHub } from '@/redux/asyncThunks/askDare'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   selectIsHubOn,
@@ -26,7 +26,7 @@ export const HubButton = () => {
   const unseen = useAppSelector(selectUnseenNews).length
   const count = isOn ? unseen : 0
   const hasTip = useAppSelector(selectHasUnseenSuggestions)
-  const jobProgress = useAppSelector(selectRunningJob)
+  const jobProgress = useAppSelector(selectRunningJob)?.progress ?? null
   const arrivals = useAppSelector((state) => state.notification.arrivals)
   const greeted = useRef(arrivals)
 
@@ -43,7 +43,7 @@ export const HubButton = () => {
       ref={buttonRef}
       id={HUB_BUTTON_ID}
       type='button'
-      onClick={() => dispatch(openFeedback())}
+      onClick={() => dispatch(openHub())}
       aria-label={`Ask DARE${news}`}
       aria-expanded={isOpen}
       className={cn(

@@ -2,11 +2,12 @@ import { Bell } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
-import { closeFeedback, openFeedback } from '@/redux/feedbackSlice'
+import { openHub } from '@/redux/asyncThunks/askDare'
+import { closeFeedback } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { selectIsHubOn, selectUnseenNews } from '@/redux/hubSelectors'
 
-/** Opens the news in Ask DARE, and counts it when the Ask DARE button does not. */
+/** Opens Ask DARE on Today, and counts it when the Ask DARE button does not. */
 export const NotificationBell = () => {
   const dispatch = useAppDispatch()
   const isOpen = useAppSelector((state) => state.feedback.isOpen)
@@ -22,7 +23,10 @@ export const NotificationBell = () => {
       size='icon'
       className='relative hover:bg-accent'
       aria-expanded={isOpen}
-      onClick={() => dispatch(isOpen ? closeFeedback() : openFeedback())}
+      onClick={() => {
+        if (isOpen) dispatch(closeFeedback())
+        else dispatch(openHub())
+      }}
     >
       <Bell className='h-5 w-5' />
       {!isHubOn && unseen > 0 && (

@@ -1,20 +1,14 @@
-import { Loader2, Map as MapIcon } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { useAppDispatch } from '@/redux/hooks'
-import {
-  assistantTourRequested,
-  tourRequestOf,
-  type AssistantLiveStep,
-} from '@/redux/assistantSlice'
+import { Loader2 } from 'lucide-react'
+import type { AssistantLiveStep } from '@/redux/assistantSlice'
 import type { AssistantMessage } from '@/schemas/assistantSocket'
 import {
   AssistantMessageStatus,
   AssistantRole,
   AssistantStepStatus,
 } from '@/utils/constants/assistant'
+import { AnswerEnd } from './AnswerEnd'
 import { AssistantMarkdown } from './AssistantMarkdown'
 import { AssistantSteps, type AssistantStepView } from './AssistantSteps'
-import { ProposalCard } from './ProposalCard'
 import { QuestionBubble } from './QuestionBubble'
 
 export function AssistantMessageBubble({
@@ -24,9 +18,8 @@ export function AssistantMessageBubble({
   message: AssistantMessage
   liveSteps: AssistantLiveStep[]
 }) {
-  const dispatch = useAppDispatch()
   if (message.role === AssistantRole.USER) {
-    return <QuestionBubble text={message.content} />
+    return <QuestionBubble text={message.content} quote={message.news?.title} />
   }
   const isStreaming = message.status === AssistantMessageStatus.STREAMING
   const steps: AssistantStepView[] = isStreaming
@@ -40,40 +33,21 @@ export function AssistantMessageBubble({
   const isRunningTool = steps.some(
     (step) => step.status === AssistantStepStatus.RUNNING
   )
-  const tour = isStreaming ? null : tourRequestOf(message)
   return (
     <div className='text-sm text-foreground'>
       <AssistantSteps steps={steps} />
-      {message.content && <AssistantMarkdown content={message.content} />}
+      {message.content && (
+        <div className='w-fit max-w-[92%] rounded-3xl rounded-bl-lg bg-muted px-4 py-2.5'>
+          <AssistantMarkdown content={message.content} />
+        </div>
+      )}
       {isStreaming && !isRunningTool && !message.content && (
         <div className='flex items-center gap-2 text-xs text-muted-foreground'>
           <Loader2 className='h-3 w-3 animate-spin' />
           {steps.length ? 'Reading what I found…' : 'Thinking…'}
         </div>
       )}
-      {tour && (
-        <Button
-          type='button'
-          variant='outline'
-          size='sm'
-          className='mt-2 h-7 gap-1.5 rounded-full text-xs'
-          onClick={() => dispatch(assistantTourRequested(tour))}
-        >
-          <MapIcon className='h-3.5 w-3.5' />
-          Start tour
-        </Button>
-      )}
-      {message.proposals.map((proposal) => (
-        <ProposalCard key={proposal.id} proposal={proposal} />
-      ))}
-      {message.status === AssistantMessageStatus.FAILED && (
-        <p className='text-xs text-destructive'>
-          Something went wrong answering this. Please try again.
-        </p>
-      )}
-      {message.status === AssistantMessageStatus.STOPPED && (
-        <p className='mt-1 text-xs text-muted-foreground'>Stopped</p>
-      )}
+      <AnswerEnd message={message} />
     </div>
   )
 }

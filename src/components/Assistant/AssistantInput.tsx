@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { ArrowUp, Square } from 'lucide-react'
+import { ArrowUp, Reply, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { selectAssistantLimitReached } from '@/redux/assistantSlice'
 import { useAppSelector } from '@/redux/hooks'
@@ -11,6 +11,8 @@ interface AssistantInputProps {
   onStop?: () => void
   /** Takes the focus on mount, and again whenever this changes. */
   focusKey?: unknown
+  /** The news the message is about. */
+  quote?: { title: string; onDrop: () => void }
 }
 
 /** The message box of Ask DARE. */
@@ -19,6 +21,7 @@ export const AssistantInput = ({
   onSubmit,
   onStop,
   focusKey,
+  quote,
 }: AssistantInputProps) => {
   const [draft, setDraft] = useState('')
   const inputRef = useRef<HTMLTextAreaElement>(null)
@@ -44,7 +47,23 @@ export const AssistantInput = ({
 
   return (
     <>
-      <div className='flex items-end gap-2 rounded-xl border border-border bg-background px-3 py-2 focus-within:ring-1 focus-within:ring-ring'>
+      <div className='flex flex-wrap items-end gap-x-2 rounded-[26px] border border-foreground/16 bg-background py-1.5 pr-1.5 pl-4.5 transition-colors focus-within:border-foreground/50'>
+        {quote && (
+          <div className='mb-1 flex basis-full items-center gap-2 border-b border-border py-1 pr-2 text-xs text-muted-foreground'>
+            <Reply className='h-3.5 w-3.5 shrink-0' aria-hidden />
+            <span className='min-w-0 flex-1 truncate font-medium text-foreground'>
+              {quote.title}
+            </span>
+            <button
+              type='button'
+              aria-label='Not about this'
+              onClick={quote.onDrop}
+              className='rounded-full p-1 hover:bg-accent hover:text-foreground'
+            >
+              <X className='h-3 w-3' aria-hidden />
+            </button>
+          </div>
+        )}
         <textarea
           ref={inputRef}
           value={draft}
@@ -57,14 +76,14 @@ export const AssistantInput = ({
             limitReached ? "You've reached today's limit" : placeholder
           }
           aria-label='Ask the DARE assistant'
-          className='[field-sizing:content] max-h-32 min-h-[24px] flex-1 resize-none bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground'
+          className='[field-sizing:content] max-h-32 min-h-9 min-w-0 flex-1 resize-none bg-transparent py-2 text-sm text-foreground outline-hidden placeholder:text-muted-foreground'
         />
         {onStop ? (
           <Button
             type='button'
             size='icon'
             variant='secondary'
-            className='h-7 w-7 shrink-0 rounded-full'
+            className='h-9 w-9 shrink-0 rounded-full'
             onClick={onStop}
             aria-label='Stop answering'
           >
@@ -74,17 +93,17 @@ export const AssistantInput = ({
           <Button
             type='button'
             size='icon'
-            className='h-7 w-7 shrink-0 rounded-full'
+            className='h-9 w-9 shrink-0 rounded-full bg-foreground text-background hover:bg-foreground/85 disabled:opacity-25'
             onClick={submit}
             disabled={!draft.trim() || limitReached}
             aria-label='Send question'
           >
-            <ArrowUp className='h-3.5 w-3.5' />
+            <ArrowUp className='h-4 w-4' />
           </Button>
         )}
       </div>
       {usage && (
-        <p className='mt-1.5 text-right text-[11px] text-muted-foreground'>
+        <p className='mt-1.5 text-center text-[11px] text-muted-foreground'>
           {usage.usedToday}/{usage.dailyLimit} questions today
         </p>
       )}

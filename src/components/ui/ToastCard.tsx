@@ -1,159 +1,142 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { AlertCircle, CheckCircle2, Info, X } from 'lucide-react'
+import { AlertCircle, Info, X } from 'lucide-react'
 import { useOpenLink } from '@/hooks/useOpenLink'
 import { sendToHub } from '@/lib/hubMotion'
-import { speedLines, ticks } from '@/lib/motion'
+import { speedLines } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
-import { askAboutMessage, openNews } from '@/redux/asyncThunks/askDare'
+import { askAboutMessage, askWhatHappened } from '@/redux/asyncThunks/askDare'
 import { markNewsAsReadThunk } from '@/redux/asyncThunks/notification'
-import { selectIsNewsOnScreen } from '@/redux/hubSelectors'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { ToastItem } from '@/stores/ui/toastStore'
 import { Button } from './button'
-import { Progress } from './progress'
 
-const VISIBLE_MS = 3_000
 // Time to read an error and reach its button.
 const ERROR_VISIBLE_MS = 8_000
 
-const LOOKS = {
-  success: {
-    Icon: CheckCircle2,
-    color: 'text-emerald-600 dark:text-emerald-400',
-  },
-  error: { Icon: AlertCircle, color: 'text-destructive' },
-  info: { Icon: Info, color: 'text-primary' },
-}
+const mainPill =
+  'h-8 rounded-full bg-foreground px-3.5 text-[13px] font-semibold text-background hover:bg-foreground/85'
 
-// As a toast lands, speed lines trail behind it; a success also throws ticks off its icon.
-function playLanding(toast: HTMLDivElement, confirmed: boolean) {
+// As a card lands, speed lines trail behind it.
+const playLanding = (card: HTMLDivElement) =>
   setTimeout(() => {
-    const box = toast.getBoundingClientRect()
+    const box = card.getBoundingClientRect()
     speedLines(box.right + 4, box.top + box.height / 2, { direction: 0 })
-    const icon = toast.firstElementChild?.getBoundingClientRect()
-    if (confirmed && icon)
-      ticks(icon.right, icon.top, { length: 6, distance: 9 })
   }, 250)
-}
 
 interface ToastCardProps {
   toast: ToastItem
+  /** Behind the front card of the stack: only its edge shows. */
+  isBehind: boolean
+  /** The user is on the stack, so nothing leaves it. */
+  isHeld: boolean
   onClose: (id: string) => void
+  /** The user closed or took the card, so its button had the focus. */
+  onDone: () => void
 }
 
-/** One message; a problem can be taken to Ask DARE from here. */
-export const ToastCard = ({ toast, onClose }: ToastCardProps) => {
+/** Something that needs the user; a problem can be taken to Ask DARE from here. */
+export const ToastCard = ({
+  toast,
+  isBehind,
+  isHeld,
+  onClose,
+  onDone,
+}: ToastCardProps) => {
   const dispatch = useAppDispatch()
   const openLink = useOpenLink()
   const { pathname } = useLocation()
   const canAsk = !useAppSelector(selectIsAssessmentLocked)
-  const [hovered, setHovered] = useState(false)
-  const [focused, setFocused] = useState(false)
   const iconRef = useRef<SVGSVGElement>(null)
 
-  const { id, type, title, message, link, progress, notificationId } = toast
-  const { Icon, color } = LOOKS[type]
-  const isProblem = type === 'error'
+  const { id, type, title, message, link, actionLabel, notificationId } = toast
+  const Icon = type === 'error' ? AlertCircle : Info
+  // A known step needs no explaining.
+  const canExplain = type === 'error' && !actionLabel && canAsk
   const canOpen = link !== undefined && link !== pathname
-  const isRunning = progress !== undefined
-  const visibleMs =
-    toast.duration ?? (isProblem ? ERROR_VISIBLE_MS : VISIBLE_MS)
-  const held = hovered || focused
-  const isListed = useAppSelector(
-    (state) =>
-      notificationId !== undefined &&
-      selectIsNewsOnScreen(state, notificationId)
-  )
+  const visibleMs = toast.duration ?? ERROR_VISIBLE_MS
 
-  // The sidebar shows the same news now.
+  // It waits in Ask DARE when nobody takes it.
   useEffect(() => {
-    if (isListed) onClose(id)
-  }, [isListed, id, onClose])
-
-  // A job's result gets its own time; its progress updates do not.
-  useEffect(() => {
-    if (held) return
+    if (isHeld) return
     const timer = setTimeout(() => {
       if (notificationId !== undefined && iconRef.current)
         sendToHub(iconRef.current)
       onClose(id)
     }, visibleMs)
     return () => clearTimeout(timer)
-  }, [id, notificationId, held, visibleMs, isRunning, onClose])
+  }, [id, notificationId, isHeld, visibleMs, onClose])
 
-  /** The user dealt with it, so nothing need count it. */
-  const settle = () => {
+  const close = () => {
+    onDone()
     onClose(id)
-    if (notificationId !== undefined && !isRunning)
+  }
+
+  const explain = () => {
+    close()
+    if (notificationId === undefined) dispatch(askAboutMessage(message))
+    else dispatch(askWhatHappened(notificationId))
+  }
+
+  const open = () => {
+    close()
+    if (notificationId !== undefined)
       void dispatch(markNewsAsReadThunk([notificationId]))
+    if (link) openLink(link)
   }
 
   return (
     <div
       role='status'
       aria-live='polite'
+      aria-hidden={isBehind}
       data-testid='toast'
       className={cn(
-        'pointer-events-auto flex w-96 max-w-full gap-3 rounded-xl border border-border bg-card p-3 text-card-foreground shadow-lg motion-safe:animate-toast-in',
-        title ? 'items-start' : 'items-center'
+        'flex w-96 max-w-full gap-3 rounded-[20px] border border-foreground/12 bg-card p-3.5 pl-4 text-card-foreground shadow-lg motion-safe:animate-toast-in',
+        title ? 'items-start' : 'items-center',
+        isBehind && 'h-full overflow-hidden *:invisible'
       )}
       onAnimationStart={(event) => {
         if (event.target === event.currentTarget)
-          playLanding(event.currentTarget, type === 'success')
+          playLanding(event.currentTarget)
       }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocused(true)}
-      onBlur={() => setFocused(false)}
     >
       <Icon
         ref={iconRef}
-        className={cn('h-5 w-5 shrink-0', color)}
+        className={cn(
+          'h-6 w-6 shrink-0 fill-current/15 stroke-[1.7]',
+          type === 'error' && 'text-destructive'
+        )}
         aria-hidden
       />
       <div className='min-w-0 flex-1 text-sm leading-5'>
-        {title && <p className='font-medium break-words'>{title}</p>}
+        {title && <p className='font-semibold break-words'>{title}</p>}
         <p
           className={cn(
             'break-words whitespace-pre-line',
-            title && 'mt-0.5 text-xs leading-relaxed text-muted-foreground'
+            title && 'mt-0.5 text-[13px] leading-relaxed text-muted-foreground'
           )}
         >
-          {message}
+          {title && canExplain ? 'Want me to look into it?' : message}
         </p>
-        {isRunning && (
-          <Progress value={progress} aria-label={title} className='mt-2 h-1' />
-        )}
-        {((isProblem && canAsk) || canOpen) && (
-          <div className='mt-2 flex items-center gap-1'>
-            {isProblem && canAsk && (
-              <Button
-                size='sm'
-                variant={title ? 'default' : 'outline'}
-                className='h-7 px-2.5 text-xs'
-                onClick={() => {
-                  onClose(id)
-                  if (notificationId === undefined)
-                    dispatch(askAboutMessage(message))
-                  else void dispatch(openNews(notificationId))
-                }}
-              >
-                Ask DARE
+        {(canExplain || canOpen) && (
+          <div className='mt-2.5 flex items-center gap-1.5'>
+            {canExplain && (
+              <Button size='sm' className={mainPill} onClick={explain}>
+                {title ? 'See why' : 'Ask DARE'}
               </Button>
             )}
             {canOpen && (
               <Button
                 size='sm'
-                variant={isProblem ? 'ghost' : 'outline'}
-                className='h-7 px-2.5 text-xs'
-                onClick={() => {
-                  settle()
-                  openLink(link)
-                }}
+                variant={actionLabel ? 'default' : 'ghost'}
+                className={
+                  actionLabel ? mainPill : 'h-8 rounded-full px-3.5 text-[13px]'
+                }
+                onClick={open}
               >
-                Open
+                {actionLabel ?? 'Open'}
               </Button>
             )}
           </div>
@@ -161,9 +144,9 @@ export const ToastCard = ({ toast, onClose }: ToastCardProps) => {
       </div>
       <button
         type='button'
-        className='inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-sm text-muted-foreground transition hover:bg-muted'
+        className='-mt-1 -mr-1 inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-muted-foreground transition hover:bg-muted'
         aria-label='Dismiss'
-        onClick={settle}
+        onClick={close}
       >
         <X className='h-4 w-4' />
       </button>

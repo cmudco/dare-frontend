@@ -22,6 +22,7 @@ import ProjectIcon from '@/components/Projects/ProjectIcon'
 import SharedProjectList from '@/components/Projects/SharedProjectList'
 import { getPublishedProjectsAPI } from '@/api/projects'
 import { getSharedWithMeAPI } from '@/api/sharing'
+import { useSharedTabLink } from '@/hooks/useSharedTabLink'
 import { useProjectSharing } from '@/hooks/useProjectSharing'
 import { useProjects } from '@/hooks/useProjects'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
@@ -101,6 +102,7 @@ const ProjectsPage = () => {
   const [deleting, setDeleting] = useState<Project | null>(null)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const [tab, setTab] = useState(ProjectsTab.MINE)
+  useSharedTabLink(() => setTab(ProjectsTab.SHARED))
   const [offers, setOffers] = useState<ProjectOffer[]>([])
   const { share, copy } = useProjectSharing()
 

@@ -40,12 +40,3 @@ export const markAsRead = async (ids: number[]): Promise<void> => {
     includeAuthToken: true,
   })
 }
-
-export const clearNotifications = async (ids: number[]): Promise<void> => {
-  await baseRequest({
-    url: 'api/notifications/clear-all/',
-    method: METHOD.DELETE,
-    data: { ids },
-    includeAuthToken: true,
-  })
-}

@@ -23,7 +23,7 @@ export type {
 
 const initialState: FeedbackState = {
   isOpen: false,
-  tab: HelpTab.NEWS,
+  tab: HelpTab.CHAT,
   currentStep: 'emotion',
   direction: 1,
   data: {
@@ -69,7 +69,6 @@ const feedbackSlice = createSlice({
   name: 'feedback',
   initialState,
   reducers: {
-    openFeedback: (state) => show(state, HelpTab.NEWS),
     // What it showed stays while it slides out.
     closeFeedback: (state) => {
       state.isOpen = false
@@ -167,7 +166,6 @@ const feedbackSlice = createSlice({
 })
 
 export const {
-  openFeedback,
   closeFeedback,
   feedbackTabChanged,
   reportDrafted,

@@ -18,6 +18,8 @@ export const NotificationSchema: z.ZodType<Notification> = z.object({
   effectiveStatus: z.enum(NotificationStatus),
   actionType: z.enum(NotificationAction),
   actionUrl: z.string().nullable(),
+  actionLabel: z.string(),
+  projectId: z.number().nullable(),
   progress: z.number().nullable(),
   isBannerNotification: z.boolean(),
   isExpired: z.boolean(),

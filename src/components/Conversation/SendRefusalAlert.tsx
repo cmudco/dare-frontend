@@ -76,7 +76,7 @@ const SendRefusalAlert = () => {
   const dismiss = () => dispatch(clearSendRefusal())
   const explain = () => {
     dismiss()
-    dispatch(askDare({ text: EXPLAIN_QUESTION, suggestion: null }))
+    dispatch(askDare({ text: EXPLAIN_QUESTION }))
   }
   const Icon = sendRefusal && ICONS[sendRefusal.code]
 

@@ -1,45 +1,45 @@
-import React from 'react'
+import React, { useEffect } from 'react'
 import { createPortal } from 'react-dom'
-import { AnimatePresence, motion } from 'framer-motion'
 import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/redux/hooks'
-import { useToastStore } from '@/stores/ui/toastStore'
-import { ToastCard } from './ToastCard'
+import { selectNewsOnScreen } from '@/redux/hubSelectors'
+import { needsCard, useToastStore } from '@/stores/ui/toastStore'
+import { ToastIsland } from './ToastIsland'
+import { ToastStack } from './ToastStack'
 
-/** What just happened, under the header's bell and beside an open sidebar. */
+/** What just happened: good news in the island at the top, and cards under the bell
+ * for what needs the user. Both make room for an open sidebar. */
 const ToastContainer: React.FC = () => {
   const toasts = useToastStore((s) => s.toasts)
   const removeToast = useToastStore((s) => s.removeToast)
   const isSidebarOpen = useAppSelector((state) => state.feedback.isOpen)
+
+  const newsOnScreen = useAppSelector(selectNewsOnScreen)
+
+  // The sidebar shows the same news now.
+  useEffect(() => {
+    for (const { id, notificationId } of toasts)
+      if (notificationId !== undefined && newsOnScreen.includes(notificationId))
+        removeToast(id)
+  }, [toasts, newsOnScreen, removeToast])
 
   if (typeof document === 'undefined') return null
 
   return createPortal(
     <div
       className={cn(
-        'pointer-events-none fixed inset-0 z-1000 flex items-start justify-end px-4 pt-22 pb-4 print:hidden',
-        isSidebarOpen && 'md:pr-[416px]'
+        'pointer-events-none fixed inset-0 z-1000 print:hidden',
+        isSidebarOpen && 'md:right-[486px]'
       )}
     >
-      <div className='relative flex max-w-full flex-col gap-2'>
-        <AnimatePresence mode='popLayout'>
-          {toasts.map((t) => (
-            // It leaves by folding into its icon, and the others glide into its place.
-            <motion.div
-              key={t.id}
-              layout='position'
-              style={{ originX: '22px', originY: '22px' }}
-              exit={{ opacity: 0, scale: 0.3 }}
-              transition={{
-                duration: 0.18,
-                ease: 'easeIn',
-                layout: { type: 'spring', stiffness: 420, damping: 32 },
-              }}
-            >
-              <ToastCard toast={t} onClose={removeToast} />
-            </motion.div>
-          ))}
-        </AnimatePresence>
+      <div className='absolute inset-x-0 top-4 flex justify-center'>
+        <ToastIsland
+          toasts={toasts.filter((toast) => !needsCard(toast))}
+          onClose={removeToast}
+        />
+      </div>
+      <div className='absolute top-22 right-4 flex max-w-[calc(100%-2rem)] justify-end'>
+        <ToastStack toasts={toasts.filter(needsCard)} onClose={removeToast} />
       </div>
     </div>,
     document.body

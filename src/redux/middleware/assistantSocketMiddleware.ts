@@ -43,6 +43,7 @@ export interface AssistantSendCommand {
   threadId: number
   message: string
   path: string
+  notificationId?: number
 }
 
 export const assistantSocketConnect = createAction('assistantSocket/connect')

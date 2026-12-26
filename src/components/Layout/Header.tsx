@@ -44,10 +44,7 @@ const Header: React.FC = () => {
   }
 
   return (
-    <header
-      data-app-header
-      className='top-0 right-0 left-0 flex h-20 w-full items-center justify-between border-b border-border bg-background p-1 px-2'
-    >
+    <header className='top-0 right-0 left-0 flex h-20 w-full items-center justify-between border-b border-border bg-background p-1 px-2'>
       <div className='mx-2 flex min-w-0 items-center'>
         <Logo size='md' showTagline animated compactOnMobile />
       </div>

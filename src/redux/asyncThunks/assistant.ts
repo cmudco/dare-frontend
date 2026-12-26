@@ -1,21 +1,19 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import { ProposalCommand, ProposalStatus } from '@/utils/constants/assistant'
 import {
-  getAssistantHistoryAPI,
-  getAssistantThreadAPI,
-  openAssistantThreadAPI,
-  openNewsThreadAPI,
+  getAssistantChatsAPI,
+  openChannelAPI,
   runProposalCommandAPI,
-  startAssistantThreadAPI,
 } from '@/api/assistant'
 import { getConversationAPI } from '@/api/conversation'
 import type {
+  AssistantChat,
   AssistantMessage,
   AssistantProposal,
   AssistantThread,
-  AssistantThreadSummary,
 } from '@/schemas/assistantSocket'
 import type { ProjectState } from '../projectSlice'
+import type { Channel } from '../types/channel'
 import type { Conversation, ConversationState } from '../types/conversation'
 import type { RootState } from '../store'
 import { getConversations } from './conversation'
@@ -24,62 +22,25 @@ import { fetchProjectChats, fetchProjects } from './project'
 import { getAgents } from './agent'
 import { getTags } from './tag'
 
-export const fetchAssistantThread = createAsyncThunk<
+export const openChannel = createAsyncThunk<
   AssistantThread,
+  Channel,
+  { rejectValue: string }
+>('assistant/openChannel', async (channel, thunkAPI) => {
+  try {
+    return await openChannelAPI(channel)
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
+export const fetchAssistantChats = createAsyncThunk<
+  AssistantChat[],
   void,
   { rejectValue: string }
->('assistant/fetchThread', async (_, thunkAPI) => {
+>('assistant/fetchChats', async (_, thunkAPI) => {
   try {
-    return await getAssistantThreadAPI()
-  } catch (error) {
-    return thunkAPI.rejectWithValue((error as Error).message)
-  }
-})
-
-export const startAssistantThread = createAsyncThunk<
-  AssistantThread,
-  void,
-  { rejectValue: string }
->('assistant/startThread', async (_, thunkAPI) => {
-  try {
-    return await startAssistantThreadAPI()
-  } catch (error) {
-    return thunkAPI.rejectWithValue((error as Error).message)
-  }
-})
-
-export const fetchAssistantHistory = createAsyncThunk<
-  AssistantThreadSummary[],
-  void,
-  { rejectValue: string }
->('assistant/fetchHistory', async (_, thunkAPI) => {
-  try {
-    return await getAssistantHistoryAPI()
-  } catch (error) {
-    return thunkAPI.rejectWithValue((error as Error).message)
-  }
-})
-
-export const openAssistantThread = createAsyncThunk<
-  AssistantThread,
-  number,
-  { rejectValue: string }
->('assistant/openThread', async (threadId, thunkAPI) => {
-  try {
-    return await openAssistantThreadAPI(threadId)
-  } catch (error) {
-    return thunkAPI.rejectWithValue((error as Error).message)
-  }
-})
-
-/** The chat about one piece of news; the server starts it on the first visit. */
-export const openNewsThread = createAsyncThunk<
-  AssistantThread,
-  number,
-  { rejectValue: string }
->('assistant/openNewsThread', async (newsId, thunkAPI) => {
-  try {
-    return await openNewsThreadAPI(newsId)
+    return await getAssistantChatsAPI()
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)
   }

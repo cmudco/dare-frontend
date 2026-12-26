@@ -21,6 +21,7 @@ import ConversationList from './ConversationList'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../ui/button'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useSharedTabLink } from '@/hooks/useSharedTabLink'
 import { ConversationTab } from '@/utils/constants/conversation'
 import { fetchSharedWithMe } from '@/redux/asyncThunks/sharing'
 import { ShareableEntityType, SharedItem } from '@/redux/types/sharing'
@@ -96,6 +97,11 @@ const ConversationHistory = () => {
       dispatch(fetchSharedWithMe(ShareableEntityType.Conversation))
     }
   }
+
+  useSharedTabLink(() => {
+    setIsCollapsed(false)
+    handleTabChange(ConversationTab.SHARED_WITH_ME)
+  })
 
   const handleSharedConversationClick = async (item: SharedItem) => {
     try {

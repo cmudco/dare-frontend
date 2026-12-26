@@ -188,6 +188,19 @@ const DEFAULT_INTRO: AssistantPageIntro = {
   ],
 }
 
+/** The cards in Ask DARE. */
+export const hubCardClass =
+  'rounded-3xl border border-foreground/12 bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_14px_34px_-18px_rgb(0_0_0/0.25)]'
+
+/** Asked for the user when they press “See why” on something that stopped. */
+export const WHAT_HAPPENED = 'What happened, and what can I do?'
+
+/** In a project's channel the page behind the sidebar does not matter. */
+export const PROJECT_INTRO: AssistantPageIntro = {
+  title: 'Ask me anything about this project.',
+  suggestions: ["What's in this project?", 'What could I do next here?'],
+}
+
 const TOUR_SUGGESTION = 'Walk me through this page'
 
 /** The page's intro; pages with a guided tour lead with an offer to run it. */

@@ -1,9 +1,13 @@
 // Ask DARE as the one place that tells the user what happened to their work.
 import { createSelector } from '@reduxjs/toolkit'
-import { NotificationDeliveryType } from '@/redux/types/notification'
+import {
+  NotificationDeliveryType,
+  type Notification,
+} from '@/redux/types/notification'
+import { ChannelKind, type Channel } from '@/redux/types/channel'
 import { HelpTab } from '@/redux/types/feedback'
 import { ProactiveHelp } from '@/utils/constants/suggestion'
-import { isProblem, isUnread } from './notificationSlice'
+import { isUnread, needsUser } from './notificationSlice'
 import type { RootState } from './store'
 import { selectProactiveHelp } from './suggestionSlice'
 
@@ -11,11 +15,10 @@ import { selectProactiveHelp } from './suggestionSlice'
 export const selectIsHubOn = (state: RootState) =>
   selectProactiveHelp(state) !== ProactiveHelp.OFF
 
-/** The user can see this piece of news in the sidebar right now. */
-export const selectIsNewsOnScreen = (state: RootState, id: number) =>
-  state.feedback.isOpen &&
-  (state.feedback.tab === HelpTab.NEWS ||
-    (state.feedback.tab === HelpTab.ASSISTANT && state.assistant.newsId === id))
+/** All news arrives in Today; a project's own shows in its channel as well. */
+const belongsIn = (channel: Channel, news: Notification) =>
+  channel.kind === ChannelKind.TODAY ||
+  (channel.kind === ChannelKind.PROJECT && channel.id === news.projectId)
 
 const selectAllNews = createSelector(
   (state: RootState) => state.notification.notifications,
@@ -29,29 +32,51 @@ export const selectUnseenNews = createSelector(selectAllNews, (news) =>
   news.filter(isUnread)
 )
 
-/** What is unread or still running, problems first, and then everything before. */
-export const selectNewsList = createSelector(selectAllNews, (news) => {
-  const isCurrent = (item: (typeof news)[number]) =>
-    isUnread(item) || item.progress !== null
-  return {
-    current: news
-      .filter(isCurrent)
-      .sort((a, b) => Number(isProblem(b)) - Number(isProblem(a))),
-    earlier: news.filter((item) => !isCurrent(item)),
+/** How much of it is about each project, by project id. */
+export const selectUnseenByProject = createSelector(
+  selectUnseenNews,
+  (unseen) => {
+    const counts: Record<number, number> = {}
+    for (const { projectId } of unseen)
+      if (projectId !== null) counts[projectId] = (counts[projectId] ?? 0) + 1
+    return counts
   }
-})
+)
 
-/** Percent done of the job that started last, while one is running. */
-export const selectRunningJob = createSelector(selectAllNews, (news) => {
-  const [newest] = news
-    .filter(({ progress }) => progress !== null)
-    .sort((a, b) => b.id - a.id)
-  return newest?.progress ?? null
-})
-
-/** The news the open chat is about. */
-export const selectThreadNews = createSelector(
+/** The open channel's news: what needs the user, newest first, and the rest. */
+export const selectChannelNews = createSelector(
   selectAllNews,
-  (state: RootState) => state.assistant.newsId,
-  (news, newsId) => news.find(({ id }) => id === newsId) ?? null
+  (state: RootState) => state.assistant.channel,
+  (all, channel) => {
+    const news = all.filter((item) => belongsIn(channel, item))
+    return {
+      waiting: news.filter(needsUser),
+      told: news.filter((item) => !needsUser(item)),
+    }
+  }
+)
+
+/** The ids of the news the user can see in the sidebar right now. */
+export const selectNewsOnScreen = createSelector(
+  selectAllNews,
+  (state: RootState) =>
+    state.feedback.isOpen && state.feedback.tab === HelpTab.CHAT
+      ? state.assistant.channel
+      : null,
+  (all, channel) =>
+    channel
+      ? all.filter((news) => belongsIn(channel, news)).map(({ id }) => id)
+      : []
+)
+
+export const selectIsNewsOnScreen = (state: RootState, id: number) =>
+  selectNewsOnScreen(state).includes(id)
+
+/** The job that started last, while one is running. */
+export const selectRunningJob = createSelector(
+  selectAllNews,
+  (news) =>
+    news
+      .filter(({ progress }) => progress !== null)
+      .sort((a, b) => b.id - a.id)[0] ?? null
 )

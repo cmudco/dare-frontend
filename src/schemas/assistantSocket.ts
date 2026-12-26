@@ -63,6 +63,8 @@ export const AssistantProposalSchema = z.object({
 export const AssistantMessageSchema = z.object({
   id: z.number(),
   threadId: z.number(),
+  /** The news a question is about. */
+  news: z.object({ id: z.number(), title: z.string() }).nullable(),
   role: z.enum(AssistantRole),
   content: z.string(),
   status: z.enum(AssistantMessageStatus),
@@ -88,23 +90,19 @@ export const AssistantUsageSchema = z.object({
 
 export const AssistantThreadSchema = z.object({
   id: z.number(),
-  /** The news the chat is about, when it was opened from one. */
-  notificationId: z.number().nullable(),
   messages: z.array(AssistantMessageSchema),
   usage: AssistantUsageSchema,
 })
 
-/** One past conversation in the history menu. */
-export const AssistantThreadSummarySchema = z.object({
+/** A chat the user started, or a project channel they have used. */
+export const AssistantChatSchema = z.object({
   id: z.number(),
+  projectId: z.number().nullable(),
   title: z.string().nullable(),
   lastMessageAt: z.string(),
-  isOpen: z.boolean(),
 })
 
-export type AssistantThreadSummary = z.infer<
-  typeof AssistantThreadSummarySchema
->
+export type AssistantChat = z.infer<typeof AssistantChatSchema>
 
 export const AssistantEventSchema = z.discriminatedUnion('type', [
   z.object({

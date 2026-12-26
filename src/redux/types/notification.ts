@@ -35,6 +35,10 @@ export interface Notification {
   actionType: NotificationAction
   /** A page of the app, such as /files, or a full web address. */
   actionUrl: string | null
+  /** The step only the user can take there, as its button says it, or empty. */
+  actionLabel: string
+  /** The project it is about, when it is about exactly one. */
+  projectId: number | null
   /** Percent done while a long job is still running, otherwise null. */
   progress: number | null
   isBannerNotification: boolean
@@ -65,6 +69,7 @@ export interface NotificationState {
   poppedJobs: number[]
   /** Rises with each piece of news that came in while the user was here. */
   arrivals: number
-  /** Unread news the sidebar has listed; it is read once the sidebar closes. */
+  /** Unread news the sidebar has shown that asks nothing of the user; it is read
+   * once the sidebar closes. */
   listed: number[]
 }

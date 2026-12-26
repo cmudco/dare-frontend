@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import {
-  assistantQuestionDropped,
+  assistantQuestionsDropped,
   selectAssistant,
   selectAssistantLimitReached,
 } from '@/redux/assistantSlice'
@@ -14,23 +14,31 @@ import { SuggestionAnswer } from '@/utils/constants/suggestion'
 export const useQuestionSender = () => {
   const dispatch = useAppDispatch()
   const { pathname } = useLocation()
-  const { pendingQuestion, threadId, connection, answeringThreadId } =
+  const { waitingQuestions, connection, answeringThreadId } =
     useAppSelector(selectAssistant)
   const limitReached = useAppSelector(selectAssistantLimitReached)
   const isFree = connection === 'connected' && answeringThreadId === null
+  const next = waitingQuestions.find(({ isSent }) => !isSent)
 
   useEffect(() => {
-    if (!pendingQuestion || threadId === null || !isFree) return
+    if (!next || next.threadId === null || !isFree) return
     // The input says why; sending it tomorrow would come out of nowhere.
     if (limitReached) {
-      dispatch(assistantQuestionDropped())
+      dispatch(assistantQuestionsDropped())
       return
     }
-    const { text, suggestion } = pendingQuestion
-    dispatch(assistantSocketSend({ threadId, message: text, path: pathname }))
+    const { threadId, text, suggestion, newsId } = next
+    dispatch(
+      assistantSocketSend({
+        threadId,
+        message: text,
+        path: pathname,
+        notificationId: newsId,
+      })
+    )
     if (suggestion)
       dispatch(
         answerSuggestion({ suggestion, answer: SuggestionAnswer.ACCEPTED })
       )
-  }, [pendingQuestion, threadId, isFree, limitReached, pathname, dispatch])
+  }, [next, isFree, limitReached, pathname, dispatch])
 }

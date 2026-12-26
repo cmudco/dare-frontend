@@ -3,13 +3,15 @@ import {
   type ThunkAction,
   type UnknownAction,
 } from '@reduxjs/toolkit'
-import {
-  getNotifications,
-  markAsRead,
-  clearNotifications,
-} from '@/api/notifications'
+import { getNotifications, markAsRead } from '@/api/notifications'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
-import { jobPopped, notificationReceived } from '@/redux/notificationSlice'
+import {
+  isProblem,
+  isUnread,
+  jobPopped,
+  needsUser,
+  notificationReceived,
+} from '@/redux/notificationSlice'
 import { selectIsNewsOnScreen } from '@/redux/hubSelectors'
 import type { RootState } from '@/redux/store'
 import { selectProactiveHelp } from '@/redux/suggestionSlice'
@@ -21,8 +23,9 @@ import {
 import { useToastStore, type ToastType } from '@/stores/ui/toastStore'
 import { ProactiveHelp } from '@/utils/constants/suggestion'
 
-// Long enough to read twice; closing or ignoring it leaves it in the bell.
+// Long enough to read twice; closing or ignoring it leaves it in Ask DARE.
 const NEWS_VISIBLE_MS = 12_000
+const GOOD_NEWS_VISIBLE_MS = 6_000
 
 export const fetchNotifications = createAsyncThunk<
   Notification[],
@@ -51,13 +54,6 @@ export const newsSeen =
     if (listed.length > 0) void dispatch(markNewsAsReadThunk(listed))
   }
 
-export const clearNewsThunk = createAsyncThunk<void, number[]>(
-  'notification/clearNews',
-  async (ids) => {
-    await clearNotifications(ids)
-  }
-)
-
 const TOAST_TYPES: Record<NotificationCategory, ToastType> = {
   [NotificationCategory.DEFAULT]: 'info',
   [NotificationCategory.INFO]: 'info',
@@ -66,25 +62,44 @@ const TOAST_TYPES: Record<NotificationCategory, ToastType> = {
   [NotificationCategory.DESTRUCTIVE]: 'error',
 }
 
+const leadsTo = (news: Notification, pathname: string) =>
+  news.actionUrl?.split('?')[0] === pathname
+
+/** The user is looking at what the news says went well: that is having read it. */
+export const readNewsAbout =
+  (pathname: string): ThunkAction<void, RootState, unknown, UnknownAction> =>
+  (dispatch, getState) => {
+    const ids = getState()
+      .notification.notifications.filter(
+        (news) => isUnread(news) && !needsUser(news) && leadsTo(news, pathname)
+      )
+      .map(({ id }) => id)
+    if (ids.length > 0) void dispatch(markNewsAsReadThunk(ids))
+  }
+
 /** Lists the news and, unless it would only get in the way, pops it up. */
 export const receiveNotification =
   (news: Notification): ThunkAction<void, RootState, unknown, UnknownAction> =>
   (dispatch, getState) => {
     dispatch(notificationReceived(news))
     const state = getState()
-    const { toasts, addToast } = useToastStore.getState()
+    const { toasts, addToast, removeToast } = useToastStore.getState()
     const id = `notification-${news.id}`
-    const type = TOAST_TYPES[news.category]
     const isRunning = news.progress !== null
+
+    // Dealt with in the meantime, here or on the server.
+    if (!isRunning && !isUnread(news)) return removeToast(id)
 
     // One that is open is brought up to date; the rest is about opening a new one.
     if (!toasts.some((toast) => toast.id === id)) {
-      const alreadyThere = news.actionUrl === window.location.pathname
+      const alreadyThere = leadsTo(news, window.location.pathname)
+      if (alreadyThere && !isRunning && !needsUser(news))
+        return dispatch(readNewsAbout(window.location.pathname))
       if (
         selectProactiveHelp(state) !== ProactiveHelp.SUGGEST ||
         selectIsAssessmentLocked(state) ||
         selectIsNewsOnScreen(state, news.id) ||
-        (alreadyThere && type !== 'error') ||
+        (alreadyThere && !isProblem(news)) ||
         (isRunning && state.notification.poppedJobs.includes(news.id))
       )
         return
@@ -92,12 +107,13 @@ export const receiveNotification =
     }
     addToast({
       id,
-      type,
+      type: TOAST_TYPES[news.category],
       title: news.title,
       message: news.message,
       link: news.actionUrl ?? undefined,
+      actionLabel: news.actionLabel || undefined,
       progress: news.progress ?? undefined,
       notificationId: news.id,
-      duration: NEWS_VISIBLE_MS,
+      duration: needsUser(news) ? NEWS_VISIBLE_MS : GOOD_NEWS_VISIBLE_MS,
     })
   }

@@ -27,10 +27,9 @@ export interface FeedbackPayload extends FeedbackData {
   context: FeedbackContext
 }
 
-/** What the Ask DARE sidebar shows; it opens on the news. */
+/** What the Ask DARE sidebar shows: a channel or the feedback form. */
 export enum HelpTab {
-  NEWS = 'news',
-  ASSISTANT = 'assistant',
+  CHAT = 'chat',
   FEEDBACK = 'feedback',
 }
 

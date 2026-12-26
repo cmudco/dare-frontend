@@ -20,7 +20,7 @@ export const SuggestionBody = ({ suggestion }: { suggestion: Suggestion }) => {
       <div className='mt-2 flex items-center gap-1'>
         <Button
           size='sm'
-          className='h-7 px-2.5 text-xs'
+          className='h-8 rounded-full bg-foreground px-3.5 text-xs font-semibold text-background hover:bg-foreground/85'
           onClick={() => accept(suggestion)}
           disabled={busy}
         >
@@ -32,7 +32,7 @@ export const SuggestionBody = ({ suggestion }: { suggestion: Suggestion }) => {
         <Button
           size='sm'
           variant='ghost'
-          className='h-7 px-2.5 text-xs text-muted-foreground'
+          className='h-8 rounded-full px-3 text-xs text-muted-foreground'
           onClick={() => dismiss(suggestion)}
           disabled={busy}
         >
