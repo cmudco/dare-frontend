@@ -39,6 +39,8 @@ For example, select the workshop note under **Files** in the extraction step and
 
 The edit page provides **Run Next Step** when manual execution is enabled. Use it to inspect intermediate results. **Run Batch** is for repeated runs across inputs; check one small run before submitting a batch.
 
+You can leave the page while a run or a batch works. The ring around the Ask DARE button shows how far a batch is, and a pop-up tells you when a run or the whole batch finishes, stops or needs your choice. If the server restarts in the middle, DARE closes the run within a few minutes and tells you; run it again.
+
 If a later step has no usable input, inspect the earlier output, connections and **Pass Previous Step Context** setting. A saved workflow can still fail because of missing input, unavailable models or insufficient credit. Repeating the whole run can repeat model usage.
 
 The builder is full screen. Use **Back to Workflows** to return to the list.

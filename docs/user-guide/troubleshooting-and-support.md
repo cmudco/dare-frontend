@@ -10,7 +10,7 @@ order: 10
 
 ### When a chat reply fails
 
-Ask DARE offers **See why** when a reply fails. You can also open it in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
+When a reply fails or is cut short, a pop-up says so. Choose **Ask DARE** on it, or open Ask DARE in that chat and ask **Why did my last reply fail?** It reads the last error and suggests a fix, such as a higher **Max Tokens** for a reply that was cut short. When DARE refuses to send a message, the alert has an **Ask DARE** button that does the same.
 
 | What it says                                            | What it means                                                         | What to do                                                                                                                                         |
 | ------------------------------------------------------- | --------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -27,7 +27,7 @@ Ask DARE offers **See why** when a reply fails. You can also open it in that cha
 | The response ran out of output tokens                   | The reply hit the output limit.                                       | Raise **Max Tokens**, or ask the model to continue.                                                                                                |
 | The server lost this reply                              | DARE restarted or lost its connection. Your question is saved.        | Choose **Regenerate AI response**.                                                                                                                 |
 
-If the same error returns after these steps, send your administrator the message, the model and the time.
+If the same error returns after these steps, choose **Report it** below Ask DARE's answer, or send your administrator the message, the model and the time.
 
 ### Other problems
 
