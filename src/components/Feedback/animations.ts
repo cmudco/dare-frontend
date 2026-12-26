@@ -2,77 +2,6 @@
 
 import { Variants } from 'framer-motion'
 
-// FAB Button Animations
-export const fabVariants: Variants = {
-  idle: {
-    y: [0, -3, 0],
-    transition: {
-      duration: 3,
-      repeat: Infinity,
-      ease: 'easeInOut',
-    },
-  },
-  hover: {
-    y: -2,
-    transition: {
-      duration: 0.2,
-    },
-  },
-  tap: {
-    y: 0,
-    transition: {
-      duration: 0.1,
-    },
-  },
-}
-
-// Pulse ring animation for FAB
-export const pulseRingVariants: Variants = {
-  initial: {
-    scale: 1,
-    opacity: 0.6,
-  },
-  animate: {
-    scale: [1, 1.5, 1.8],
-    opacity: [0.6, 0.3, 0],
-    transition: {
-      duration: 2,
-      repeat: Infinity,
-      repeatDelay: 28, // Pulse every 30 seconds
-      ease: 'easeOut',
-    },
-  },
-}
-
-// Panel Animations
-export const panelVariants: Variants = {
-  hidden: {
-    opacity: 0,
-    scale: 0.8,
-    y: 20,
-  },
-  visible: {
-    opacity: 1,
-    scale: 1,
-    y: 0,
-    transition: {
-      type: 'spring',
-      stiffness: 300,
-      damping: 25,
-      staggerChildren: 0.05,
-    },
-  },
-  exit: {
-    opacity: 0,
-    scale: 0.9,
-    y: 10,
-    transition: {
-      duration: 0.2,
-      ease: 'easeIn',
-    },
-  },
-}
-
 // Backdrop overlay
 export const overlayVariants: Variants = {
   hidden: { opacity: 0 },
@@ -361,38 +290,5 @@ export const screenshotFlashVariants: Variants = {
       duration: 0.3,
       times: [0, 0.1, 1],
     },
-  },
-}
-
-// Background gradient shift
-export const backgroundGradientVariants: Variants = {
-  initial: {
-    background:
-      'linear-gradient(135deg, rgba(3, 10, 18, 0.95), rgba(3, 10, 18, 0.98))',
-  },
-  love: {
-    background:
-      'linear-gradient(135deg, rgba(238, 24, 60, 0.1), rgba(3, 10, 18, 0.98))',
-    transition: { duration: 0.5 },
-  },
-  happy: {
-    background:
-      'linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(3, 10, 18, 0.98))',
-    transition: { duration: 0.5 },
-  },
-  neutral: {
-    background:
-      'linear-gradient(135deg, rgba(59, 130, 246, 0.1), rgba(3, 10, 18, 0.98))',
-    transition: { duration: 0.5 },
-  },
-  confused: {
-    background:
-      'linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(3, 10, 18, 0.98))',
-    transition: { duration: 0.5 },
-  },
-  sad: {
-    background:
-      'linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(3, 10, 18, 0.98))',
-    transition: { duration: 0.5 },
   },
 }

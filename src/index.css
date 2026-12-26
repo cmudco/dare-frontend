@@ -412,6 +412,15 @@ html:has(body.dark) {
   animation: text-shimmer 2.4s linear infinite;
 }
 
+/* The Ask DARE sidebar leaves the app header in reach on the pages that have one. */
+:root {
+  --app-header-height: 0px;
+
+  &:has([data-app-header]) {
+    --app-header-height: 5rem;
+  }
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;

@@ -14,8 +14,7 @@ import { Button } from '@/components/ui/button'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { fetchMyAssessments } from '@/redux/asyncThunks/assessment'
 import { getWallets } from '@/redux/asyncThunks/billing'
-import { assistantQuestionQueued } from '@/redux/assistantSlice'
-import { openAskDare } from '@/redux/asyncThunks/askDare'
+import { askDare } from '@/redux/asyncThunks/askDare'
 import { SendRefusalCode, clearSendRefusal } from '@/redux/slices/socketSlice'
 
 const TITLES: Record<SendRefusalCode, string> = {
@@ -75,12 +74,9 @@ const SendRefusalAlert = () => {
   }, [isAssessment, dispatch])
 
   const dismiss = () => dispatch(clearSendRefusal())
-  const askDare = () => {
+  const explain = () => {
     dismiss()
-    dispatch(
-      assistantQuestionQueued({ text: EXPLAIN_QUESTION, suggestion: null })
-    )
-    dispatch(openAskDare())
+    dispatch(askDare({ text: EXPLAIN_QUESTION, suggestion: null }))
   }
   const Icon = sendRefusal && ICONS[sendRefusal.code]
 
@@ -114,7 +110,7 @@ const SendRefusalAlert = () => {
                   </Button>
                 )}
                 {canExplain && (
-                  <Button size='sm' variant='outline' onClick={askDare}>
+                  <Button size='sm' variant='outline' onClick={explain}>
                     Ask DARE
                   </Button>
                 )}

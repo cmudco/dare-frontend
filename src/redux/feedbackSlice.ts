@@ -1,6 +1,7 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import confetti from 'canvas-confetti'
 import { captureScreenshot, submitFeedback } from './asyncThunks/feedback'
+import { userLogout } from './asyncThunks/user'
 import {
   Emotion,
   FeedbackCategory,
@@ -22,7 +23,7 @@ export type {
 
 const initialState: FeedbackState = {
   isOpen: false,
-  tab: HelpTab.ASSISTANT,
+  tab: HelpTab.NEWS,
   currentStep: 'emotion',
   direction: 1,
   data: {
@@ -58,26 +59,33 @@ const triggerConfetti = () => {
   })
 }
 
-/** Closed with an empty form; the tab is kept for the next visit. */
-const closed = ({ tab }: FeedbackState): FeedbackState => ({
-  ...initialState,
-  tab,
-})
+/** Opens the sidebar on a view; a form that was sent or closed starts afresh. */
+const show = (state: FeedbackState, tab: HelpTab): FeedbackState =>
+  state.isOpen && state.currentStep !== 'thankyou'
+    ? { ...state, tab }
+    : { ...initialState, isOpen: true, tab }
 
 const feedbackSlice = createSlice({
   name: 'feedback',
   initialState,
   reducers: {
-    openFeedback: (state) => {
-      state.isOpen = true
+    openFeedback: (state) => show(state, HelpTab.NEWS),
+    // What it showed stays while it slides out.
+    closeFeedback: (state) => {
+      state.isOpen = false
     },
-    closeFeedback: closed,
-    toggleFeedback: (state) => {
-      if (state.isOpen) return closed(state)
-      state.isOpen = true
-    },
-    feedbackTabChanged: (state, action: PayloadAction<HelpTab>) => {
-      state.tab = action.payload
+    feedbackTabChanged: (state, action: PayloadAction<HelpTab>) =>
+      show(state, action.payload),
+    /** A problem Ask DARE could not solve, written up for the team to check. */
+    reportDrafted: (state, action: PayloadAction<string>) => {
+      state.tab = HelpTab.FEEDBACK
+      state.currentStep = 'details'
+      state.data = {
+        emotion: 'confused',
+        category: 'bug',
+        message: action.payload,
+        screenshot: null,
+      }
     },
     nextStep: (state) => {
       const currentIndex = STEP_ORDER.indexOf(state.currentStep)
@@ -154,14 +162,15 @@ const feedbackSlice = createSlice({
       .addCase(submitFeedback.rejected, (state) => {
         state.isSubmitting = false
       })
+      .addCase(userLogout.pending, () => initialState)
   },
 })
 
 export const {
   openFeedback,
   closeFeedback,
-  toggleFeedback,
   feedbackTabChanged,
+  reportDrafted,
   nextStep,
   prevStep,
   goToStep,

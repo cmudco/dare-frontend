@@ -47,6 +47,16 @@ export const openAssistantThreadAPI = async (
     })
   )
 
+export const openNewsThreadAPI = async (
+  newsId: number
+): Promise<AssistantThread> =>
+  AssistantThreadSchema.parse(
+    await baseRequest<unknown>({
+      url: `api/assistant/threads/news/${newsId}/`,
+      method: METHOD.POST,
+    })
+  )
+
 export const runProposalCommandAPI = async (
   proposalId: number,
   command: ProposalCommand,

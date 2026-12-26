@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
+import { AnimatePresence, motion } from 'framer-motion'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
   selectSuggestionCard,
@@ -13,7 +13,7 @@ import { useSuggestionRefresh } from './useSuggestionRefresh'
 // Long enough to read twice; an ignored card folds back into the dot.
 const VISIBLE_MS = 15_000
 
-/** One important suggestion beside the help button. It never takes focus. */
+/** One important suggestion beside the Ask DARE button. It never takes focus. */
 export const SuggestionCard = () => {
   useSuggestionRefresh()
   const suggestion = useAppSelector(selectSuggestionCard)
@@ -39,7 +39,6 @@ export const SuggestionCard = () => {
 
 const OpenCard = ({ suggestion }: { suggestion: Suggestion }) => {
   const dispatch = useAppDispatch()
-  const reduceMotion = useReducedMotion()
   const [hovered, setHovered] = useState(false)
   const [focused, setFocused] = useState(false)
   const held = hovered || focused
@@ -50,15 +49,14 @@ const OpenCard = ({ suggestion }: { suggestion: Suggestion }) => {
     return () => clearTimeout(timer)
   }, [held, dispatch])
 
-  const offset = reduceMotion ? 0 : 8
   return (
     <motion.div
       role='group'
       aria-label='Suggestion from Ask DARE'
       data-testid='suggestion-card'
-      initial={{ opacity: 0, y: offset }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      exit={{ opacity: 0, y: offset, pointerEvents: 'none' }}
+      exit={{ opacity: 0, y: 8, pointerEvents: 'none' }}
       transition={{ duration: 0.2, ease: 'easeOut' }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
@@ -67,7 +65,7 @@ const OpenCard = ({ suggestion }: { suggestion: Suggestion }) => {
       onKeyDown={(event) => {
         if (event.key === 'Escape') dispatch(suggestionCardClosed())
       }}
-      className='absolute right-0 bottom-12 w-70 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-3.5 shadow-lg'
+      className='absolute right-0 bottom-14 w-70 max-w-[calc(100vw-2rem)] rounded-xl border border-border bg-card p-3.5 shadow-lg'
     >
       <SuggestionBody suggestion={suggestion} />
     </motion.div>

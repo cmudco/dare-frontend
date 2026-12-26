@@ -16,7 +16,7 @@ order: 4
 4. Review any model, page-limit or cost choices, then choose **Upload files**.
 5. Wait for processing to finish. Check the document's status and any error before using it in a conversation.
 
-Check the status badge beside the file name. It shows the current processing stage and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. To try a failed file again, open its **Actions** menu and choose **Reprocess document**; if the error says a service could not be reached, wait until it is back first. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
+Check the status badge beside the file name. It shows the current processing stage and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. A pop-up also tells you when your files are ready or need a look. To try a failed file again, open its **Actions** menu and choose **Reprocess document**; if the error says a service could not be reached, wait until it is back first. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
 
 ### Drop a file into a conversation
 

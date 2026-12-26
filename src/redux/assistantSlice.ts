@@ -1,4 +1,4 @@
-import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import { createSlice, isAnyOf, type PayloadAction } from '@reduxjs/toolkit'
 import {
   AssistantMessageStatus,
   AssistantStepStatus,
@@ -18,6 +18,7 @@ import {
   fetchAssistantHistory,
   fetchAssistantThread,
   openAssistantThread,
+  openNewsThread,
   runProposalCommand,
   startAssistantThread,
 } from './asyncThunks/assistant'
@@ -48,6 +49,10 @@ export interface QueuedQuestion {
 
 interface AssistantState {
   threadId: number | null
+  /** The news the open thread is about. */
+  newsId: number | null
+  /** The latest request for a thread; an earlier one that answers late is stale. */
+  threadRequest: string | null
   messages: AssistantMessage[]
   usage: AssistantUsage | null
   threadStatus: RequestStatus
@@ -55,7 +60,8 @@ interface AssistantState {
   history: AssistantThreadSummary[]
   historyStatus: RequestStatus
   connection: ConnectionStatus
-  isAnswering: boolean
+  /** The chat an answer is under way in; there is one at a time. */
+  answeringThreadId: number | null
   liveSteps: AssistantLiveStep[]
   /** The proposal command in flight; actionId null when it covers every action. */
   busyProposal: {
@@ -71,13 +77,15 @@ interface AssistantState {
 
 const initialState: AssistantState = {
   threadId: null,
+  newsId: null,
+  threadRequest: null,
   messages: [],
   usage: null,
   threadStatus: 'idle',
   history: [],
   historyStatus: 'idle',
   connection: 'disconnected',
-  isAnswering: false,
+  answeringThreadId: null,
   liveSteps: [],
   busyProposal: null,
   pendingTour: null,
@@ -103,7 +111,9 @@ export const tourRequestOf = (
   return typeof page === 'string' && page ? { page } : null
 }
 
+/** A message of a chat the user has left is saved there and not shown here. */
 const upsert = (state: AssistantState, message: AssistantMessage) => {
+  if (message.threadId !== state.threadId) return
   const index = state.messages.findIndex((item) => item.id === message.id)
   if (index === -1) {
     state.messages.push(message)
@@ -112,13 +122,29 @@ const upsert = (state: AssistantState, message: AssistantMessage) => {
   }
 }
 
+/** An answer ends with its connection: nothing more of it will arrive. */
+const endCutOffAnswer = (state: AssistantState) => {
+  state.answeringThreadId = null
+  state.liveSteps = []
+  for (const message of state.messages)
+    if (message.status === AssistantMessageStatus.STREAMING)
+      message.status = AssistantMessageStatus.FAILED
+}
+
 /** Show a thread from the server as the current conversation. */
 const loadThread = (state: AssistantState, thread: AssistantThread) => {
   state.threadId = thread.id
+  state.newsId = thread.notificationId
   state.messages = thread.messages
   state.usage = thread.usage
-  state.liveSteps = []
   state.error = null
+  // Saved as cut off until it ends, but this tab is still receiving it.
+  const last = state.messages[state.messages.length - 1]
+  if (
+    last?.status === AssistantMessageStatus.FAILED &&
+    thread.id === state.answeringThreadId
+  )
+    last.status = AssistantMessageStatus.STREAMING
 }
 
 const assistantSlice = createSlice({
@@ -134,12 +160,13 @@ const assistantSlice = createSlice({
     },
     assistantConnectionFailed(state) {
       state.connection = 'failed'
-      state.isAnswering = false
-      state.liveSteps = []
+      state.pendingQuestion = null
+      endCutOffAnswer(state)
       state.error = ASSISTANT_CONNECTION_ERROR
     },
     assistantDisconnected(state) {
       state.connection = 'disconnected'
+      endCutOffAnswer(state)
     },
     assistantQuestionQueued(state, action: PayloadAction<QueuedQuestion>) {
       state.pendingQuestion = action.payload
@@ -147,13 +174,13 @@ const assistantSlice = createSlice({
     assistantQuestionDropped(state) {
       state.pendingQuestion = null
     },
-    assistantSendRequested(state) {
-      state.isAnswering = true
+    assistantSendRequested(state, action: PayloadAction<number>) {
+      state.answeringThreadId = action.payload
       state.pendingQuestion = null
       state.error = null
     },
     assistantSendRejected(state, action: PayloadAction<string>) {
-      state.isAnswering = false
+      state.answeringThreadId = null
       state.error = action.payload
     },
     assistantTourRequested(state, action: PayloadAction<AssistantTourRequest>) {
@@ -220,13 +247,13 @@ const assistantSlice = createSlice({
           break
         }
         case 'assistant_message': {
+          state.liveSteps = []
+          state.answeringThreadId = null
           // Only the reply finishing opens its tour, never a repeated event.
           const wasStreaming =
             state.messages.find((item) => item.id === event.message.id)
               ?.status === AssistantMessageStatus.STREAMING
           upsert(state, event.message)
-          state.liveSteps = []
-          state.isAnswering = false
           const tour = tourRequestOf(event.message)
           if (
             tour &&
@@ -239,37 +266,13 @@ const assistantSlice = createSlice({
         case 'assistant_error':
           state.error = event.message
           state.liveSteps = []
-          state.isAnswering = false
+          state.answeringThreadId = null
           break
       }
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchAssistantThread.pending, (state) => {
-        state.threadStatus = 'loading'
-      })
-      .addCase(fetchAssistantThread.fulfilled, (state, action) => {
-        state.threadStatus = 'succeeded'
-        // A change prepared while this was on its way may not be in it yet.
-        const known = new Set(action.payload.messages.map(({ id }) => id))
-        const newer = state.messages.filter(({ id }) => !known.has(id))
-        loadThread(state, action.payload)
-        state.messages.push(...newer)
-      })
-      .addCase(fetchAssistantThread.rejected, (state) => {
-        state.threadStatus = 'failed'
-        state.error = ASSISTANT_CONNECTION_ERROR
-      })
-      .addCase(startAssistantThread.fulfilled, (state, action) => {
-        loadThread(state, action.payload)
-      })
-      .addCase(openAssistantThread.fulfilled, (state, action) => {
-        loadThread(state, action.payload)
-      })
-      .addCase(openAssistantThread.rejected, (state) => {
-        state.error = 'Could not open that conversation. Please try again.'
-      })
       .addCase(fetchAssistantHistory.pending, (state) => {
         state.historyStatus = 'loading'
       })
@@ -279,9 +282,6 @@ const assistantSlice = createSlice({
       })
       .addCase(fetchAssistantHistory.rejected, (state) => {
         state.historyStatus = 'failed'
-      })
-      .addCase(startAssistantThread.rejected, (state) => {
-        state.error = ASSISTANT_CONNECTION_ERROR
       })
       .addCase(runProposalCommand.pending, (state, action) => {
         state.busyProposal = {
@@ -308,6 +308,50 @@ const assistantSlice = createSlice({
         upsert(state, action.payload)
       })
       .addCase(userLogout.pending, () => initialState)
+      .addMatcher(
+        isAnyOf(
+          fetchAssistantThread.pending,
+          startAssistantThread.pending,
+          openAssistantThread.pending,
+          openNewsThread.pending
+        ),
+        (state, action) => {
+          state.threadRequest = action.meta.requestId
+          state.threadStatus = 'loading'
+          // What waited to be asked belongs to the chat it was asked in.
+          state.pendingQuestion = null
+          state.threadId = null
+          state.newsId = null
+          state.messages = []
+        }
+      )
+      .addMatcher(
+        isAnyOf(
+          fetchAssistantThread.fulfilled,
+          startAssistantThread.fulfilled,
+          openAssistantThread.fulfilled,
+          openNewsThread.fulfilled
+        ),
+        (state, action) => {
+          if (state.threadRequest !== action.meta.requestId) return
+          state.threadStatus = 'succeeded'
+          loadThread(state, action.payload)
+        }
+      )
+      .addMatcher(
+        isAnyOf(
+          fetchAssistantThread.rejected,
+          startAssistantThread.rejected,
+          openAssistantThread.rejected,
+          openNewsThread.rejected
+        ),
+        (state, action) => {
+          if (state.threadRequest !== action.meta.requestId) return
+          state.threadStatus = 'failed'
+          state.pendingQuestion = null
+          state.error = ASSISTANT_CONNECTION_ERROR
+        }
+      )
   },
 })
 
@@ -326,6 +370,10 @@ export const {
 } = assistantSlice.actions
 
 export const selectAssistant = (state: RootState) => state.assistant
+/** An answer is under way in the chat on screen. */
+export const selectIsAnswering = ({ assistant }: RootState) =>
+  assistant.threadId !== null &&
+  assistant.threadId === assistant.answeringThreadId
 export const selectAssistantLimitReached = (state: RootState) =>
   !!state.assistant.usage &&
   state.assistant.usage.usedToday >= state.assistant.usage.dailyLimit

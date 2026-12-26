@@ -18,17 +18,18 @@ const OPTIONS: OptionListItem<ProactiveHelp>[] = [
     value: ProactiveHelp.SUGGEST,
     label: 'Suggest',
     description:
-      'A small card for problems and waste. Everything else is a dot on the help button.',
+      'A pop-up when something finishes, fails or needs you, and a red count on Ask DARE until you look.',
   },
   {
     value: ProactiveHelp.QUIET,
     label: 'Quiet',
-    description: 'Only the dot. Open Ask DARE to see what it noticed.',
+    description: 'No pop-ups. The red count on Ask DARE says when to look.',
   },
   {
     value: ProactiveHelp.OFF,
     label: 'Off',
-    description: 'Ask DARE helps only when you ask.',
+    description:
+      'No pop-ups and no count on Ask DARE. The bell keeps the news, and Ask DARE helps when you ask.',
   },
 ]
 
@@ -65,15 +66,16 @@ export const ProactiveHelpSettings = () => {
   return (
     <Card className='border-border bg-card p-6'>
       <h3 className='text-lg font-semibold text-card-foreground'>
-        Suggestions from Ask DARE
+        Pop-ups and suggestions
       </h3>
       <p className='mt-1 mb-4 text-sm text-muted-foreground'>
-        Ask DARE can point out a failed reply, a chat that uses many tokens, or
-        something waiting for you. It checks your settings and statuses, never
-        what your chats say, and it costs nothing.
+        DARE can tell you when a file, graph or workflow is done and when
+        something fails, and point out a chat that uses many tokens. It checks
+        your settings and statuses, never what your chats say, and it costs
+        nothing.
       </p>
       <OptionList
-        legend='Suggestions from Ask DARE'
+        legend='Pop-ups and suggestions'
         options={OPTIONS}
         value={help}
         onChange={handleChange}

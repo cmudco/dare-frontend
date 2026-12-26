@@ -4,6 +4,7 @@ import {
   getAssistantHistoryAPI,
   getAssistantThreadAPI,
   openAssistantThreadAPI,
+  openNewsThreadAPI,
   runProposalCommandAPI,
   startAssistantThreadAPI,
 } from '@/api/assistant'
@@ -66,6 +67,19 @@ export const openAssistantThread = createAsyncThunk<
 >('assistant/openThread', async (threadId, thunkAPI) => {
   try {
     return await openAssistantThreadAPI(threadId)
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
+/** The chat about one piece of news; the server starts it on the first visit. */
+export const openNewsThread = createAsyncThunk<
+  AssistantThread,
+  number,
+  { rejectValue: string }
+>('assistant/openNewsThread', async (newsId, thunkAPI) => {
+  try {
+    return await openNewsThreadAPI(newsId)
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)
   }

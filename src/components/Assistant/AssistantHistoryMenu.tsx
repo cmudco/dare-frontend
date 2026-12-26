@@ -11,6 +11,7 @@ import {
   fetchAssistantHistory,
   openAssistantThread,
 } from '@/redux/asyncThunks/assistant'
+import { showChat } from '@/redux/asyncThunks/askDare'
 import { selectAssistant } from '@/redux/assistantSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { formatRelativeDate } from '@/utils/dateUtils'
@@ -18,8 +19,7 @@ import { formatRelativeDate } from '@/utils/dateUtils'
 /** Past Ask DARE conversations; picking one continues it. */
 export function AssistantHistoryMenu() {
   const dispatch = useAppDispatch()
-  const { history, historyStatus, threadId, isAnswering } =
-    useAppSelector(selectAssistant)
+  const { history, historyStatus, threadId } = useAppSelector(selectAssistant)
   const [open, setOpen] = useState(false)
 
   const handleOpenChange = (next: boolean) => {
@@ -30,6 +30,7 @@ export function AssistantHistoryMenu() {
   const handleSelect = (id: number) => {
     setOpen(false)
     if (id !== threadId) dispatch(openAssistantThread(id))
+    dispatch(showChat())
   }
 
   return (
@@ -37,7 +38,6 @@ export function AssistantHistoryMenu() {
       <PopoverTrigger asChild>
         <button
           type='button'
-          disabled={isAnswering}
           className='rounded-lg p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:pointer-events-none disabled:opacity-50'
           aria-label='Conversation history'
           title='Conversation history'
@@ -45,8 +45,7 @@ export function AssistantHistoryMenu() {
           <History className='h-4 w-4' />
         </button>
       </PopoverTrigger>
-      {/* In place: the help panel closes on clicks outside its own DOM. */}
-      <PopoverContent align='end' withPortal={false} className='w-80 p-1'>
+      <PopoverContent align='end' className='w-80 p-1'>
         <p className='px-2 pt-1.5 pb-1 text-xs font-medium text-muted-foreground'>
           Past conversations
         </p>

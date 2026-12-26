@@ -8,6 +8,7 @@ import {
   Send,
   Image as ImageIcon,
 } from 'lucide-react'
+import { FEEDBACK_MESSAGE_MAX_LENGTH } from '@/constants/feedback'
 
 interface DetailsStepProps {
   message: string
@@ -20,8 +21,6 @@ interface DetailsStepProps {
   onSubmit: () => void
   onBack: () => void
 }
-
-const MAX_MESSAGE_LENGTH = 1000
 
 export function DetailsStep({
   message,
@@ -61,7 +60,7 @@ export function DetailsStep({
     onSubmit()
   }
 
-  const charactersRemaining = MAX_MESSAGE_LENGTH - message.length
+  const charactersRemaining = FEEDBACK_MESSAGE_MAX_LENGTH - message.length
   const isOverLimit = charactersRemaining < 0
 
   return (
@@ -117,13 +116,13 @@ export function DetailsStep({
           onFocus={() => setIsFocused(true)}
           onBlur={() => setIsFocused(false)}
           placeholder='Your feedback helps us improve DARE...'
-          maxLength={MAX_MESSAGE_LENGTH + 100} // Allow some overflow for UX
+          maxLength={FEEDBACK_MESSAGE_MAX_LENGTH + 100} // Allow some overflow for UX
           className={`max-h-[150px] min-h-[80px] w-full resize-none rounded-xl bg-transparent p-3 text-sm leading-relaxed text-foreground placeholder:text-muted-foreground/50 focus:outline-hidden`}
           aria-label='Feedback message'
         />
 
         {/* Character counter */}
-        <div className='absolute right-2 bottom-2'>
+        <div className='px-3 pb-1.5 text-right'>
           <span
             className={`text-xs transition-colors ${
               isOverLimit

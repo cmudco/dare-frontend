@@ -1,9 +1,7 @@
 import { useLocation, useNavigate } from 'react-router-dom'
-import {
-  assistantQuestionQueued,
-  assistantTourRequested,
-} from '@/redux/assistantSlice'
-import { openAskDare } from '@/redux/asyncThunks/askDare'
+import { assistantTourRequested } from '@/redux/assistantSlice'
+import { askDare, showChat } from '@/redux/asyncThunks/askDare'
+import { startAssistantThread } from '@/redux/asyncThunks/assistant'
 import {
   answerSuggestion,
   prepareSuggestion,
@@ -38,8 +36,7 @@ export const useSuggestionActions = () => {
     const { type, target } = suggestion.action
     switch (type) {
       case SuggestionActionType.ASK:
-        dispatch(assistantQuestionQueued({ text: target, suggestion }))
-        dispatch(openAskDare())
+        dispatch(askDare({ text: target, suggestion }))
         break
       case SuggestionActionType.TOUR:
         dispatch(assistantTourRequested({ page: target }))
@@ -51,10 +48,12 @@ export const useSuggestionActions = () => {
         navigate(target)
         break
       case SuggestionActionType.PREPARE: {
+        // The server writes the change into the open chat.
+        await dispatch(startAssistantThread())
         const result = await dispatch(
           prepareSuggestion({ suggestion, path: pathname })
         )
-        if (prepareSuggestion.fulfilled.match(result)) dispatch(openAskDare())
+        if (prepareSuggestion.fulfilled.match(result)) dispatch(showChat())
         else toast.error(FAILED)
         break
       }

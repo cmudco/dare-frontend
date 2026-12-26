@@ -1,4 +1,5 @@
 import { createRoot } from 'react-dom/client'
+import { MotionConfig } from 'framer-motion'
 import './index.css'
 import App from './App.tsx'
 import { Provider } from 'react-redux'
@@ -41,7 +42,9 @@ createRoot(document.getElementById('root')!).render(
   <Sentry.ErrorBoundary fallback={<p>An error has occurred</p>}>
     <Provider store={store}>
       <ThemeProvider>
-        <App />
+        <MotionConfig reducedMotion='user'>
+          <App />
+        </MotionConfig>
       </ThemeProvider>
     </Provider>
   </Sentry.ErrorBoundary>
