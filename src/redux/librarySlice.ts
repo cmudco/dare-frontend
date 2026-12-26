@@ -9,7 +9,7 @@ import {
 } from './asyncThunks/library'
 import { userLogout } from './asyncThunks/user'
 
-interface LibraryState {
+export interface LibraryState {
   libraries: SharedLibrary[]
   loaded: boolean
   loading: boolean

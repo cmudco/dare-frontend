@@ -50,6 +50,15 @@ export enum ProposalActionType {
   SET_MAX_TOKENS = 'set_max_tokens',
   REPROCESS_FILES = 'reprocess_files',
   CREATE_AGENT = 'create_agent',
+  RUN_ACTION = 'run_action',
+}
+
+/** What running an action does to the user (matches the backend). */
+export enum ActionEffect {
+  ADDS = 'adds',
+  CHANGES = 'changes',
+  SPENDS = 'spends',
+  SHARES = 'shares',
 }
 
 /** What the user can do to a proposal; each is its own endpoint. */

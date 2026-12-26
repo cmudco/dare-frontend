@@ -809,27 +809,32 @@ const conversationSlice = createSlice({
         }
       })
       .addCase(refreshChangedViews.fulfilled, (state, action) => {
-        const saved = action.payload
         const open = state.activeConversation
-        // The user may have opened another chat meanwhile.
-        if (!saved || saved.conversationId !== open?.conversationId) return
-        open.ragMode = saved.ragMode
-        open.maxTokens = saved.maxTokens
-        open.selectedGraphIds = saved.selectedGraphIds
-        open.selectedFolderIds = saved.selectedFolderIds
-        open.selectedReadFolderIds = saved.selectedReadFolderIds
-        open.selectedFileIds = saved.selectedFileIds
-        open.selectedEmbeddingIds = saved.selectedEmbeddingIds
-        // A change moves documents between read and searched; it adds none.
-        selectSources(
-          state,
-          [
-            ...state.selectedFiles,
-            ...state.selectedEmbeddings,
-            ...state.selectedMediaFiles,
-          ],
-          open
+        // The user may have opened another chat meanwhile, or a save of this
+        // one is under way and its reply will bring the change along.
+        if (
+          !action.payload ||
+          action.payload.conversation.conversationId !== open?.conversationId ||
+          state.latestConversationSave[open.conversationId]
         )
+          return
+        const { conversation, libraries } = action.payload
+        // A copied chat can hold files of its first owner, which are in no list.
+        const files = [
+          ...state.selectedFiles,
+          ...state.selectedEmbeddings,
+          ...state.selectedMediaFiles,
+          ...action.payload.files,
+        ]
+        // Only an agent brings a model; otherwise the one picked here stays.
+        const picked =
+          conversation.selectedAgent === open.selectedAgent
+            ? state.selectedModel
+            : null
+        setActiveConversation(state, conversation)
+        if (picked) selectModel(state, picked)
+        selectSources(state, files, conversation)
+        selectLibraries(state, libraries, conversation)
       })
       .addCase(dismissNextAction.fulfilled, (state, action) => {
         const message = state.activeConversationMessages.find(
@@ -838,6 +843,11 @@ const conversationSlice = createSlice({
         if (message) message.nextAction = null
       })
       .addCase(updateConversation.rejected, (state, action) => {
+        const { conversationId } = action.meta.arg
+        if (
+          state.latestConversationSave[conversationId] === action.meta.requestId
+        )
+          delete state.latestConversationSave[conversationId]
         state.loading = false
         state.error = action.payload as string
       })

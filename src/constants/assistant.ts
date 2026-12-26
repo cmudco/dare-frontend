@@ -3,8 +3,14 @@
  * while (and after) each assistant tool runs, and proposed-change titles.
  */
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
-import type { ProposalAction } from '@/schemas/assistantSocket'
-import { ProposalActionType } from '@/utils/constants/assistant'
+import type {
+  AssistantProposal,
+  ProposalAction,
+} from '@/schemas/assistantSocket'
+import {
+  ProposalActionStatus,
+  ProposalActionType,
+} from '@/utils/constants/assistant'
 
 export interface AssistantPageIntro {
   title: string
@@ -212,6 +218,8 @@ export const assistantIntroFor = (pathname: string): AssistantPageIntro => {
   return { ...intro, suggestions: [TOUR_SUGGESTION, ...intro.suggestions] }
 }
 
+const RUN_ACTION = 'run_action'
+
 const TOOL_STEPS: Record<string, { running: string; done: string }> = {
   search_platform_docs: {
     running: 'Searching the DARE docs',
@@ -274,6 +282,10 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Drafting the changes',
     done: 'Drafted the changes',
   },
+  search_actions: {
+    running: 'Looking up what I can do',
+    done: 'Looked up what I can do',
+  },
   start_page_tour: {
     running: 'Getting the tour ready',
     done: 'Opened the page tour',
@@ -286,6 +298,10 @@ export function describeToolStep(
   args: Record<string, unknown>,
   running: boolean
 ): string {
+  if (name === RUN_ACTION && typeof args.name === 'string') {
+    const action = args.name.replace(/_/g, ' ')
+    return `${running ? 'Working on' : 'Worked on'} “${action}”`
+  }
   const step = TOOL_STEPS[name]
   const base = step ? (running ? step.running : step.done) : 'Using a tool'
   const query = typeof args.query === 'string' ? args.query : null
@@ -317,10 +333,26 @@ const ACTION_TITLES: Record<
     `Set Max Tokens to ${maxTokens?.toLocaleString()}`,
   [ProposalActionType.REPROCESS_FILES]: () => 'Read again from the start',
   [ProposalActionType.CREATE_AGENT]: ({ name }) => `Create agent “${name}”`,
+  [ProposalActionType.RUN_ACTION]: ({ name }) => name,
 }
 
 export const proposalActionTitle = (action: ProposalAction) =>
   ACTION_TITLES[action.type](action)
+
+/** The questions Ask DARE filled in for chats it just made, for their message box. */
+export const waitingQuestions = (proposals: AssistantProposal[]) =>
+  proposals
+    .flatMap(({ actions }) => actions)
+    .flatMap(({ status, run }) =>
+      run?.question && status === ProposalActionStatus.APPLIED
+        ? [
+            {
+              conversationId: run.page.replace('/conversation/', ''),
+              text: run.question,
+            },
+          ]
+        : []
+    )
 
 export const isDeleteAction = (type: ProposalActionType) =>
   type === ProposalActionType.DELETE_FILES ||

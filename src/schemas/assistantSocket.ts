@@ -5,6 +5,7 @@
 
 import { z } from 'zod'
 import {
+  ActionEffect,
   AgentModelRole,
   AssistantMessageStatus,
   AssistantRole,
@@ -49,6 +50,24 @@ export const ProposalActionSchema = z.object({
   maxTokens: z.number().nullable(),
   /** False for a change that is applied for good. */
   canUndo: z.boolean(),
+  /** run_action only: one call to DARE's own API. */
+  run: z
+    .object({
+      area: z.string(),
+      effect: z.enum(ActionEffect),
+      button: z.string(),
+      details: z.array(z.object({ label: z.string(), value: z.string() })),
+      priceUsd: z.number().nullable(),
+      /** What it changes is published or shared. */
+      seenByOthers: z.boolean(),
+      /** Waits in the message box of the chat the action opens. */
+      question: z.string(),
+      /** Pressing the button also opens the page. */
+      goesThere: z.boolean(),
+      /** Where to see the result; empty until it ran. */
+      page: z.string(),
+    })
+    .nullable(),
   status: z.enum(ProposalActionStatus),
   notes: z.array(z.string()),
 })
@@ -150,4 +169,5 @@ export type AssistantEvent = z.infer<typeof AssistantEventSchema>
 export type AssistantToolCall = AssistantMessage['toolCalls'][number]
 export type AssistantProposal = z.infer<typeof AssistantProposalSchema>
 export type ProposalAction = z.infer<typeof ProposalActionSchema>
+export type ActionRun = NonNullable<ProposalAction['run']>
 export type ProposedAgent = NonNullable<ProposalAction['agent']>

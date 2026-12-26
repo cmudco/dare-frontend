@@ -20,6 +20,8 @@ import { FEEDBACK_AUTO_TRIGGER_CONFIG } from '@/config/feedback'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { Conversation, isSenderMessage } from '@/redux/types/conversation'
 import { Card } from '../ui/card'
+import { getConversationAPI } from '@/api/conversation'
+import { toast } from '@/utils/toast'
 import ConversationPill from './ConversationPill'
 import ForkConfirmDialog from '../shared/ForkConfirmDialog'
 import NewConversation from './NewConversation'
@@ -100,6 +102,9 @@ const ActiveConversation: React.FC = () => {
   const conversations = useSelector(
     (state: RootState) => state.conversation?.conversations || []
   )
+  const conversationListStatus = useSelector(
+    (state: RootState) => state.conversation.conversationListStatus
+  )
   const conversationInput = useSelector(
     (state: RootState) => state.conversation.conversationInput
   )
@@ -142,19 +147,38 @@ const ActiveConversation: React.FC = () => {
   // Open the chat the URL names, or the most recent one when it names none.
   useEffect(() => {
     if (activeConversation) return
-    const conversation = id
+    const openChat = (conversation: Conversation) => {
+      dispatch(updateActiveConversation(conversation))
+      dispatch(fetchConversationMessages(conversation.conversationId))
+    }
+    const listed = id
       ? conversations.find((c) => c.conversationId === id)
       : conversations[0]
-    if (!conversation) return
-    dispatch(updateActiveConversation(conversation))
-    dispatch(fetchConversationMessages(conversation.conversationId))
-  }, [id, conversations, activeConversation, dispatch])
+    if (listed) openChat(listed)
+    if (listed || !id || conversationListStatus !== 'succeeded') return
+    // Someone else's chat, shared or published, is not in the user's list.
+    let isWanted = true
+    getConversationAPI(id)
+      .then((conversation) => isWanted && openChat(conversation))
+      .catch(() => isWanted && toast.error("Couldn't open that chat."))
+    return () => {
+      isWanted = false
+    }
+  }, [id, conversations, conversationListStatus, activeConversation, dispatch])
 
-  // Close the chat when the URL drops its id and when the page is left, so the
-  // effect above reopens one with fresh messages.
+  // The URL and the open chat follow each other; the one that changed leads. A
+  // link or Back closes the chat, and the effect above opens the one it names.
+  const activeConversationId = activeConversation?.conversationId
+  const lastUrlId = useRef(id)
   useEffect(() => {
-    if (!id) dispatch(updateActiveConversation(null))
-  }, [id, dispatch])
+    const hasUrlMoved = lastUrlId.current !== id
+    lastUrlId.current = id
+    if (id === activeConversationId) return
+    if (hasUrlMoved) dispatch(updateActiveConversation(null))
+    else if (activeConversationId)
+      navigate(`/conversation/${activeConversationId}`)
+  }, [id, activeConversationId, dispatch, navigate])
+  // Closed when the page is left too, so that coming back loads fresh messages.
   useEffect(
     () => () => {
       dispatch(updateActiveConversation(null))
@@ -171,12 +195,6 @@ const ActiveConversation: React.FC = () => {
     // Metadata changes must not clear the composer; reset only when the conversation ID changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConversation?.conversationId, dispatch])
-
-  // Navigate to conversation URL
-  const activeConversationId = activeConversation?.conversationId
-  useEffect(() => {
-    if (activeConversationId) navigate(`/conversation/${activeConversationId}`)
-  }, [activeConversationId, navigate])
 
   // Reset edit state on conversation change
   useEffect(() => {

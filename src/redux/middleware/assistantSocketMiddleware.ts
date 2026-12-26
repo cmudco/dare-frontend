@@ -14,6 +14,7 @@ import {
 } from '@reduxjs/toolkit'
 import { io, type Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
+import { waitingQuestions } from '@/constants/assistant'
 import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { AssistantEventSchema } from '@/schemas/assistantSocket'
@@ -33,6 +34,7 @@ import {
   type ChangedViewsState,
 } from '@/redux/asyncThunks/assistant'
 import { userLogout } from '@/redux/asyncThunks/user'
+import { saveDraftForConversation } from '@/redux/conversationSlice'
 
 interface SendAck {
   ok?: boolean
@@ -91,8 +93,12 @@ export const assistantSocketMiddleware: Middleware<
         if (
           parsed.data.type === 'assistant_message' &&
           hasAppliedChanges(parsed.data.message)
-        )
+        ) {
+          waitingQuestions(parsed.data.message.proposals).forEach((draft) =>
+            dispatch(saveDraftForConversation(draft))
+          )
           dispatch(refreshChangedViews())
+        }
       })
       return
     }

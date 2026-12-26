@@ -4,6 +4,7 @@ import { assistantTourRequested, tourRequestOf } from '@/redux/assistantSlice'
 import { useAppDispatch } from '@/redux/hooks'
 import type { AssistantMessage } from '@/schemas/assistantSocket'
 import { AssistantMessageStatus } from '@/utils/constants/assistant'
+import { ActionCard } from './ActionCard'
 import { ProposalCard } from './ProposalCard'
 
 interface AnswerEndProps {
@@ -31,9 +32,24 @@ export const AnswerEnd = ({ message, isOnCard }: AnswerEndProps) => {
           Start tour
         </Button>
       )}
-      {proposals.map((proposal) => (
-        <ProposalCard key={proposal.id} proposal={proposal} isFlat={isOnCard} />
-      ))}
+      {proposals.map((proposal) => {
+        const [action] = proposal.actions
+        return action.run ? (
+          <ActionCard
+            key={proposal.id}
+            proposal={proposal}
+            action={action}
+            run={action.run}
+            isFlat={isOnCard}
+          />
+        ) : (
+          <ProposalCard
+            key={proposal.id}
+            proposal={proposal}
+            isFlat={isOnCard}
+          />
+        )
+      })}
       {status === AssistantMessageStatus.FAILED && (
         <p className='mt-1 text-xs text-destructive'>
           Something went wrong answering this. Please try again.

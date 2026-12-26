@@ -72,6 +72,7 @@ const MemoryScreen = () => {
     backfillRun?.status === MemoryBackfillStatus.QUEUED ||
     backfillRun?.status === MemoryBackfillStatus.RUNNING
 
+  const changesMade = useAppSelector((state) => state.assistant.changesMade)
   useEffect(() => {
     dispatch(getMemoryItems())
     // Fetched up front rather than on expand: the count is the headline, and
@@ -79,7 +80,7 @@ const MemoryScreen = () => {
     // does not.
     dispatch(getRetiredMemoryItems())
     dispatch(getMemoryBackfill())
-  }, [dispatch])
+  }, [dispatch, changesMade])
 
   useEffect(() => {
     if (error) {

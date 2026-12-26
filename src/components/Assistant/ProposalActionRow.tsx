@@ -7,6 +7,7 @@ import {
   FolderPlus,
   Loader2,
   Network,
+  PencilLine,
   Ruler,
   Search,
   Tag,
@@ -41,6 +42,7 @@ const ICONS: Record<ProposalActionType, LucideIcon> = {
   [ProposalActionType.SET_MAX_TOKENS]: Ruler,
   [ProposalActionType.REPROCESS_FILES]: FileClock,
   [ProposalActionType.CREATE_AGENT]: Bot,
+  [ProposalActionType.RUN_ACTION]: PencilLine,
 }
 
 const plural = (count: number, noun: string) =>

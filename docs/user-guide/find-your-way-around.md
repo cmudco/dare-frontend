@@ -32,17 +32,31 @@ Research and Research Tools depend on enabled features and permissions. My Group
 
 ### Ask DARE for help
 
-The round button at the bottom right opens **Ask DARE** as a sidebar, with what happened to your work and a message box below. Ask a specific question about the page or task you are working on. The assistant can explain controls, look things up in your account and propose supported actions. For example:
+The round button at the bottom right opens **Ask DARE** as a sidebar, with what happened to your work and a message box below. Ask a specific question about the page or task you are working on. It explains controls, looks things up in your account and does most of what you can do in DARE. For example:
 
 - **Why isn't my graph finished?** or **Did my last workflow run fail?** It reads the status and the error.
 - **Which graph is this chat using?** It reads the open chat's setup.
 - **Which model did I spend the most on this month?** It adds up your usage, cost and energy.
 - **Use the Watergate graph in my history chats.** It prepares the change for you.
 - **Read my failed file again.** It starts the processing over, when another try can help.
+- **What does my housing memo recommend for Bloomfield?** It starts a chat with that file picked, the model you used last and your question filled in, ready to send.
+- **Build a knowledge graph from my two housing files.** It builds the graph and tells you when it is ready.
+- **Write me a prompt that turns meeting notes into a decision log.** It writes the prompt and saves it to your prompts.
+- **Which of my files mention zoning?** or **What did we decide about the budget?** It searches inside your files and your earlier chats.
 
-It sees only your own account. Review the proposal before choosing **Apply**; opening help is not permission to change your files. Check the result in the application after applying an action. Each applied change has an **Undo**, and **Undo all** reverses the whole proposal. Reading a file again is the exception: it can't be undone.
+It can also copy, publish and share your chats, prompts, projects and workflows, rename or change most of them and your agents, restore deleted files, and read a chat or a workflow run to you. What it is about to do comes as a card that lists every detail, with a button named after it, such as **Build graph** or **Share**. **Not now** puts the card aside. When it is done, **Open** takes you to the result.
 
-Ask DARE follows your [AI interaction mode](/settings/chat), or the mode of the chat you have open. In **Manual** it only explains the steps. In **Augmented** it proposes changes for you to apply. In **Automated** it applies them right away, and each one still has an **Undo**.
+How much it does on its own follows your [AI interaction mode](/settings/chat), or the mode of the chat you have open:
+
+- **Manual:** it looks things up and explains the steps; you make every change yourself.
+- **Augmented:** nothing changes until you press the button on the card.
+- **Automated:** it does what you ask right away and shows you the card afterwards.
+
+In every mode it waits for your button before anything that costs money, can't be undone, changes who can see something, or changes what other people can already see. A card for a paid step in a knowledge graph shows the price first.
+
+Most changes to something you already have come with an **Undo** that puts back what was there, as long as it wasn't changed again in the meantime; the card says so when there is none. Something new, such as a prompt or a graph, has no **Undo**; delete it on its own page if you don't want it. Files, chats and projects are the only things it can delete, only when you ask, and **Undo** brings them back.
+
+It sees only your own account. It can't make payments, change your account, sign in to a service for you or switch your interaction mode.
 
 ### Hear what happened to your work
 

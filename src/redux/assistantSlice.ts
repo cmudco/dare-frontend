@@ -21,6 +21,7 @@ import type { RootState } from './store'
 import {
   fetchAssistantChats,
   openChannel,
+  refreshChangedViews,
   runProposalCommand,
 } from './asyncThunks/assistant'
 import { prepareSuggestion } from './asyncThunks/suggestion'
@@ -86,6 +87,8 @@ interface AssistantState {
   latestAnswer: AssistantMessage | null
   /** The news the next message is about. */
   replyingTo: number | null
+  /** Grows with every change Ask DARE made, for pages that load their own list. */
+  changesMade: number
   error: string | null
 }
 
@@ -105,6 +108,7 @@ const initialState: AssistantState = {
   waitingQuestions: [],
   latestAnswer: null,
   replyingTo: null,
+  changesMade: 0,
   error: null,
 }
 
@@ -367,6 +371,9 @@ const assistantSlice = createSlice({
       .addCase(runProposalCommand.rejected, (state) => {
         state.busyProposal = null
         state.error = 'Could not make that change. Please try again.'
+      })
+      .addCase(refreshChangedViews.fulfilled, (state) => {
+        state.changesMade += 1
       })
       .addCase(prepareSuggestion.fulfilled, (state, action) => {
         upsert(state, action.payload)

@@ -7,6 +7,7 @@ import { DeleteConfirmation } from '@/components/DeleteConfirmation'
 import GraphFilesDialog from '@/components/KnowledgeGraph/GraphFilesDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAppSelector } from '@/redux/hooks'
 import type { KnowledgeGraphSummary } from '@/redux/types/knowledgeGraph'
 import { formatRelativeDate } from '@/utils/dateUtils'
 import { toast } from '@/utils/toast'
@@ -27,7 +28,8 @@ const KnowledgeGraphsPage = () => {
       })
   }, [])
 
-  useEffect(load, [load])
+  const changesMade = useAppSelector((state) => state.assistant.changesMade)
+  useEffect(load, [load, changesMade])
 
   const remove = async (graph: KnowledgeGraphSummary) => {
     try {
