@@ -814,6 +814,7 @@ const conversationSlice = createSlice({
         // The user may have opened another chat meanwhile.
         if (!saved || saved.conversationId !== open?.conversationId) return
         open.ragMode = saved.ragMode
+        open.maxTokens = saved.maxTokens
         open.selectedGraphIds = saved.selectedGraphIds
         open.selectedFolderIds = saved.selectedFolderIds
         open.selectedReadFolderIds = saved.selectedReadFolderIds

@@ -15,11 +15,11 @@ import {
 import { SuggestionBody } from './SuggestionBody'
 
 interface SuggestionListProps {
-  /** Folded while a conversation is under way, so it stays the focus. */
+  /** Folded while a conversation is under way or there is news to read first. */
   folded: boolean
 }
 
-/** What Ask DARE noticed on this page, inside its panel. */
+/** What Ask DARE noticed, inside its panel. */
 export const SuggestionList = ({ folded }: SuggestionListProps) => {
   const dispatch = useAppDispatch()
   const suggestions = useAppSelector(selectSuggestions)
@@ -40,8 +40,8 @@ export const SuggestionList = ({ folded }: SuggestionListProps) => {
     >
       <CollapsibleTrigger className='flex w-full items-center justify-between px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'>
         {suggestions.length === 1
-          ? '1 suggestion for this page'
-          : `${suggestions.length} suggestions for this page`}
+          ? '1 thing worth a look'
+          : `${suggestions.length} things worth a look`}
         <ChevronDown
           className={cn(
             'h-3.5 w-3.5 transition-transform',

@@ -1,11 +1,13 @@
 import {
   Bot,
   Check,
+  FileClock,
   Folder,
   FolderKanban,
   FolderPlus,
   Loader2,
   Network,
+  Ruler,
   Search,
   Tag,
   Trash2,
@@ -36,6 +38,8 @@ const ICONS: Record<ProposalActionType, LucideIcon> = {
   [ProposalActionType.ADD_GRAPH_TO_CHATS]: Network,
   [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: Network,
   [ProposalActionType.SEARCH_FILES_IN_CHATS]: Search,
+  [ProposalActionType.SET_MAX_TOKENS]: Ruler,
+  [ProposalActionType.REPROCESS_FILES]: FileClock,
   [ProposalActionType.CREATE_AGENT]: Bot,
 }
 
@@ -65,6 +69,7 @@ export function ProposalActionRow({
   onChooseModel,
 }: ProposalActionRowProps) {
   const applied = action.status === ProposalActionStatus.APPLIED
+  const title = proposalActionTitle(action)
   const destructive = isDeleteAction(action.type)
   const Icon = applied ? Check : ICONS[action.type]
   const items = [
@@ -91,7 +96,7 @@ export function ProposalActionRow({
           )}
         />
         <span className={cn('truncate', applied && 'text-muted-foreground')}>
-          {proposalActionTitle(action.type, action.name)}
+          {title}
         </span>
         {action.isNew && !applied && (
           <Badge variant='secondary' className='px-1.5 py-0 text-[10px]'>
@@ -103,7 +108,7 @@ export function ProposalActionRow({
             {counts.join(' · ')}
           </span>
         )}
-        {canToggle && (
+        {canToggle && !(applied && !action.canUndo) && (
           <Button
             type='button'
             size='sm'
@@ -114,7 +119,7 @@ export function ProposalActionRow({
             )}
             disabled={disabled}
             onClick={onToggle}
-            aria-label={`${applied ? 'Undo' : 'Apply'}: ${proposalActionTitle(action.type, action.name)}`}
+            aria-label={`${applied ? 'Undo' : 'Apply'}: ${title}`}
           >
             {busy && <Loader2 className='mr-1 h-3 w-3 animate-spin' />}
             {applied ? 'Undo' : 'Apply'}

@@ -53,6 +53,9 @@ export function ProposalCard({ proposal }: { proposal: AssistantProposal }) {
     (action) => action.status === ProposalActionStatus.APPLIED
   )
   const allApplied = proposal.status === ProposalStatus.APPLIED
+  const canUndo = proposal.actions.some(
+    (action) => action.canUndo && action.status === ProposalActionStatus.APPLIED
+  )
 
   const footerButton = (
     command: ProposalCommand,
@@ -122,7 +125,7 @@ export function ProposalCard({ proposal }: { proposal: AssistantProposal }) {
           !anyApplied &&
           footerButton(ProposalCommand.DISCARD, 'Discard', 'ghost')}
         {!discarded &&
-          anyApplied &&
+          canUndo &&
           footerButton(
             ProposalCommand.UNDO,
             'Undo all',

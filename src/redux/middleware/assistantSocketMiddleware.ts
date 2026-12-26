@@ -40,6 +40,7 @@ interface SendAck {
 }
 
 export interface AssistantSendCommand {
+  threadId: number
   message: string
   path: string
 }
@@ -100,7 +101,7 @@ export const assistantSocketMiddleware: Middleware<
         dispatch(assistantSendRejected(ASSISTANT_CONNECTION_ERROR))
         return
       }
-      dispatch(assistantSendRequested())
+      dispatch(assistantSendRequested(action.payload.threadId))
       socket.emit('send_message', action.payload, (ack: SendAck) => {
         if (ack.error) dispatch(assistantSendRejected(ack.error))
       })

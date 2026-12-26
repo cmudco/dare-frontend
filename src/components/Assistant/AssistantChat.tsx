@@ -1,189 +1,146 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef } from 'react'
 import { useLocation } from 'react-router-dom'
-import { ArrowUp, Loader2, Square } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { AssistantMessageStatus } from '@/utils/constants/assistant'
-import { SuggestionList } from '@/components/Suggestion/SuggestionList'
+import { Loader2 } from 'lucide-react'
+import {
+  AssistantMessageStatus,
+  AssistantRole,
+} from '@/utils/constants/assistant'
 import { assistantIntroFor } from '@/constants/assistant'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { answerSuggestion } from '@/redux/asyncThunks/suggestion'
-import { SuggestionAnswer } from '@/utils/constants/suggestion'
+import { selectThreadNews } from '@/redux/hubSelectors'
 import {
-  assistantQuestionDropped,
+  ASSISTANT_CONNECTION_ERROR,
   selectAssistant,
-  selectAssistantLimitReached,
+  selectIsAnswering,
 } from '@/redux/assistantSlice'
-import {
-  assistantSocketSend,
-  assistantSocketStop,
-} from '@/redux/middleware/assistantSocketMiddleware'
+import { askInChat } from '@/redux/asyncThunks/askDare'
+import { assistantSocketStop } from '@/redux/middleware/assistantSocketMiddleware'
+import { AssistantInput } from './AssistantInput'
 import { AssistantMessageBubble } from './AssistantMessageBubble'
+import { QuestionBubble } from './QuestionBubble'
+import { ReportAnswer } from './ReportAnswer'
+import { ThreadNews } from './ThreadNews'
+
+const NEWS_INTRO = {
+  title: 'What would you like to know?',
+  suggestions: ['What can I do with this?', 'What does this mean?'],
+}
 
 export function AssistantChat() {
   const dispatch = useAppDispatch()
   const location = useLocation()
-  const [draft, setDraft] = useState('')
   const scrollRef = useRef<HTMLDivElement>(null)
-  const inputRef = useRef<HTMLTextAreaElement>(null)
   const {
     messages,
-    usage,
+    threadId,
     threadStatus,
     connection,
-    isAnswering,
     liveSteps,
     pendingQuestion,
     error,
   } = useAppSelector(selectAssistant)
-  const limitReached = useAppSelector(selectAssistantLimitReached)
+  const news = useAppSelector(selectThreadNews)
+  const isAnswering = useAppSelector(selectIsAnswering)
   const isLoading = threadStatus === 'loading'
-  const intro = assistantIntroFor(location.pathname)
+  const intro = news ? NEWS_INTRO : assistantIntroFor(location.pathname)
+  const last = messages[messages.length - 1]
+  const lastAnswer =
+    last?.role === AssistantRole.ASSISTANT &&
+    last.status !== AssistantMessageStatus.STREAMING
+      ? last
+      : undefined
+  const lastQuestion = messages
+    .filter(({ role }) => role === AssistantRole.USER)
+    .pop()
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
-  }, [messages, liveSteps])
+  }, [messages, liveSteps, pendingQuestion])
 
-  useEffect(() => {
-    inputRef.current?.focus()
-  }, [])
+  const submit = (text: string) =>
+    dispatch(askInChat({ text, suggestion: null }))
 
-  // The question can be asked before this panel, and its socket, exist.
-  const ready =
-    connection === 'connected' && threadStatus === 'succeeded' && !isAnswering
-  useEffect(() => {
-    if (!pendingQuestion || !ready) return
-    // The input says why; sending it tomorrow would come out of nowhere.
-    if (limitReached) {
-      dispatch(assistantQuestionDropped())
-      return
-    }
-    const { text, suggestion } = pendingQuestion
-    dispatch(assistantSocketSend({ message: text, path: location.pathname }))
-    if (suggestion)
-      dispatch(
-        answerSuggestion({ suggestion, answer: SuggestionAnswer.ACCEPTED })
-      )
-  }, [pendingQuestion, ready, limitReached, location.pathname, dispatch])
-
-  const submit = (text: string) => {
-    if (!text.trim() || isAnswering || limitReached) return
-    dispatch(assistantSocketSend({ message: text, path: location.pathname }))
-    setDraft('')
-  }
-
-  const onKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>) => {
-    if (event.key === 'Enter' && !event.shiftKey) {
-      event.preventDefault()
-      submit(draft)
-    }
-  }
+  const isWaiting = isAnswering || pendingQuestion !== null
+  const problem = connection === 'failed' ? ASSISTANT_CONNECTION_ERROR : error
 
   return (
     <div className='flex h-full min-h-0 flex-col'>
+      {news && !isLoading && <ThreadNews news={news} />}
       <div
         ref={scrollRef}
         className='min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-3'
         data-testid='assistant-messages'
       >
-        {isLoading && messages.length === 0 && (
+        {isLoading ? (
           <div className='flex justify-center py-8'>
             <Loader2 className='h-4 w-4 animate-spin text-muted-foreground' />
           </div>
+        ) : (
+          <>
+            {messages.length === 0 && !isWaiting && (
+              <div className='flex flex-col items-start gap-3 py-2'>
+                <div>
+                  <p className='text-sm font-medium text-foreground'>
+                    {intro.title}
+                  </p>
+                  {!news && (
+                    <p className='mt-0.5 text-xs text-muted-foreground'>
+                      Ask about DARE, or about your own usage, files, chats and
+                      projects.
+                    </p>
+                  )}
+                </div>
+                <div className='flex flex-col items-start gap-1.5'>
+                  {intro.suggestions.map((suggestion) => (
+                    <button
+                      key={suggestion}
+                      type='button'
+                      onClick={() => submit(suggestion)}
+                      className='rounded-lg border border-border px-3 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted'
+                    >
+                      {suggestion}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            {messages.map((message) => (
+              <AssistantMessageBubble
+                key={message.id}
+                message={message}
+                liveSteps={liveSteps}
+              />
+            ))}
+            {!isAnswering && lastAnswer && lastQuestion && (
+              <ReportAnswer
+                topic={news?.title}
+                question={lastQuestion}
+                answer={lastAnswer}
+              />
+            )}
+            {pendingQuestion && <QuestionBubble text={pendingQuestion.text} />}
+            {isWaiting && last?.status !== AssistantMessageStatus.STREAMING && (
+              <div className='flex items-center gap-2 text-xs text-muted-foreground'>
+                <Loader2 className='h-3 w-3 animate-spin' />
+                Thinking…
+              </div>
+            )}
+          </>
         )}
-        {!isLoading && messages.length === 0 && (
-          <div className='flex flex-col items-start gap-3 py-2'>
-            <div>
-              <p className='text-sm font-medium text-foreground'>
-                {intro.title}
-              </p>
-              <p className='mt-0.5 text-xs text-muted-foreground'>
-                Ask about DARE, or about your own usage, files, chats and
-                projects.
-              </p>
-            </div>
-            <div className='flex flex-col items-start gap-1.5'>
-              {intro.suggestions.map((suggestion) => (
-                <button
-                  key={suggestion}
-                  type='button'
-                  onClick={() => submit(suggestion)}
-                  className='rounded-lg border border-border px-3 py-1.5 text-left text-xs text-foreground transition-colors hover:bg-muted'
-                >
-                  {suggestion}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-        {messages.map((message) => (
-          <AssistantMessageBubble
-            key={message.id}
-            message={message}
-            liveSteps={liveSteps}
-          />
-        ))}
-        {isAnswering &&
-          messages[messages.length - 1]?.status !==
-            AssistantMessageStatus.STREAMING && (
-            <div className='flex items-center gap-2 text-xs text-muted-foreground'>
-              <Loader2 className='h-3 w-3 animate-spin' />
-              Thinking…
-            </div>
-          )}
       </div>
 
-      {!isAnswering && !isLoading && (
-        <SuggestionList folded={messages.length > 0} />
-      )}
-
       <div className='border-t border-border p-3'>
-        {error && <p className='mb-2 text-xs text-destructive'>{error}</p>}
-        <div className='flex items-end gap-2 rounded-xl border border-border bg-background px-3 py-2 focus-within:ring-1 focus-within:ring-ring'>
-          <textarea
-            ref={inputRef}
-            value={draft}
-            onChange={(event) => setDraft(event.target.value)}
-            onKeyDown={onKeyDown}
-            rows={1}
-            maxLength={4000}
-            disabled={limitReached}
-            placeholder={
-              limitReached
-                ? "You've reached today's limit"
-                : 'Ask about DARE or this page…'
-            }
-            aria-label='Ask the DARE assistant'
-            className='[field-sizing:content] max-h-32 min-h-[24px] flex-1 resize-none bg-transparent text-sm text-foreground outline-hidden placeholder:text-muted-foreground'
-          />
-          {isAnswering ? (
-            <Button
-              type='button'
-              size='icon'
-              variant='secondary'
-              className='h-7 w-7 shrink-0 rounded-full'
-              onClick={() => dispatch(assistantSocketStop())}
-              aria-label='Stop answering'
-            >
-              <Square className='h-3 w-3' />
-            </Button>
-          ) : (
-            <Button
-              type='button'
-              size='icon'
-              className='h-7 w-7 shrink-0 rounded-full'
-              onClick={() => submit(draft)}
-              disabled={!draft.trim() || limitReached}
-              aria-label='Send question'
-            >
-              <ArrowUp className='h-3.5 w-3.5' />
-            </Button>
-          )}
-        </div>
-        {usage && (
-          <p className='mt-1.5 text-right text-[11px] text-muted-foreground'>
-            {usage.usedToday}/{usage.dailyLimit} questions today
-          </p>
-        )}
+        {problem && <p className='mb-2 text-xs text-destructive'>{problem}</p>}
+        <AssistantInput
+          placeholder={
+            news ? 'Ask about this…' : 'Ask about DARE or this page…'
+          }
+          onSubmit={submit}
+          onStop={
+            isAnswering ? () => dispatch(assistantSocketStop()) : undefined
+          }
+          focusKey={threadId ?? 'new'}
+        />
       </div>
     </div>
   )

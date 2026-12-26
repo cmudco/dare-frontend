@@ -45,6 +45,10 @@ export const ProposalActionSchema = z.object({
       selectedModelRef: z.string().nullable(),
     })
     .nullable(),
+  /** set_max_tokens only. */
+  maxTokens: z.number().nullable(),
+  /** False for a change that is applied for good. */
+  canUndo: z.boolean(),
   status: z.enum(ProposalActionStatus),
   notes: z.array(z.string()),
 })
@@ -58,6 +62,7 @@ export const AssistantProposalSchema = z.object({
 
 export const AssistantMessageSchema = z.object({
   id: z.number(),
+  threadId: z.number(),
   role: z.enum(AssistantRole),
   content: z.string(),
   status: z.enum(AssistantMessageStatus),
@@ -83,6 +88,8 @@ export const AssistantUsageSchema = z.object({
 
 export const AssistantThreadSchema = z.object({
   id: z.number(),
+  /** The news the chat is about, when it was opened from one. */
+  notificationId: z.number().nullable(),
   messages: z.array(AssistantMessageSchema),
   usage: AssistantUsageSchema,
 })

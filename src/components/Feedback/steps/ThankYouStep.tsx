@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { closeFeedback } from '@/redux/feedbackSlice'
+import { useAppDispatch } from '@/redux/hooks'
 import {
   checkmarkVariants,
   circleVariants,
@@ -6,6 +9,13 @@ import {
 } from '../animations'
 
 export function ThankYouStep() {
+  const dispatch = useAppDispatch()
+
+  useEffect(() => {
+    const timer = setTimeout(() => dispatch(closeFeedback()), 3000)
+    return () => clearTimeout(timer)
+  }, [dispatch])
+
   return (
     <div className='flex flex-col items-center justify-center py-6'>
       {/* Animated checkmark */}
@@ -62,8 +72,9 @@ export function ThankYouStep() {
         className='text-center'
       >
         <h3 className='mb-2 text-xl font-bold text-foreground'>Thank You!</h3>
-        <p className='mb-4 max-w-[200px] text-sm text-muted-foreground'>
-          Your feedback helps make DARE better for everyone
+        <p className='mb-4 max-w-[240px] text-sm text-muted-foreground'>
+          Your feedback helps make DARE better for everyone. If the team
+          answers, you'll find it in your notifications.
         </p>
       </motion.div>
 

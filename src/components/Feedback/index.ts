@@ -1,7 +1,6 @@
 // Feedback Component Exports
 
 export { FeedbackWidget } from './FeedbackWidget'
-export { FeedbackPanel } from './FeedbackPanel'
 
 // Step components
 export { EmotionStep } from './steps/EmotionStep'

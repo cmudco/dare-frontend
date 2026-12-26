@@ -3,6 +3,7 @@
  * while (and after) each assistant tool runs, and proposed-change titles.
  */
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
+import type { ProposalAction } from '@/schemas/assistantSocket'
 import { ProposalActionType } from '@/utils/constants/assistant'
 
 export interface AssistantPageIntro {
@@ -278,29 +279,35 @@ export function describeToolStep(
   return query ? `${base} for “${query}”` : base
 }
 
-const ACTION_TITLES: Record<ProposalActionType, (name: string) => string> = {
-  [ProposalActionType.ADD_TO_FOLDER]: (name) => `Add to folder “${name}”`,
-  [ProposalActionType.REMOVE_FROM_FOLDER]: (name) =>
+const ACTION_TITLES: Record<
+  ProposalActionType,
+  (action: ProposalAction) => string
+> = {
+  [ProposalActionType.ADD_TO_FOLDER]: ({ name }) => `Add to folder “${name}”`,
+  [ProposalActionType.REMOVE_FROM_FOLDER]: ({ name }) =>
     `Remove from folder “${name}”`,
-  [ProposalActionType.ADD_TAG]: (name) => `Tag with “${name}”`,
-  [ProposalActionType.REMOVE_TAG]: (name) => `Remove tag “${name}”`,
+  [ProposalActionType.ADD_TAG]: ({ name }) => `Tag with “${name}”`,
+  [ProposalActionType.REMOVE_TAG]: ({ name }) => `Remove tag “${name}”`,
   [ProposalActionType.DELETE_FILES]: () => 'Delete files',
-  [ProposalActionType.CREATE_PROJECT]: (name) => `Create project “${name}”`,
-  [ProposalActionType.ADD_TO_PROJECT]: (name) => `Add to project “${name}”`,
-  [ProposalActionType.REMOVE_FROM_PROJECT]: (name) =>
+  [ProposalActionType.CREATE_PROJECT]: ({ name }) => `Create project “${name}”`,
+  [ProposalActionType.ADD_TO_PROJECT]: ({ name }) => `Add to project “${name}”`,
+  [ProposalActionType.REMOVE_FROM_PROJECT]: ({ name }) =>
     `Remove from project “${name}”`,
-  [ProposalActionType.DELETE_PROJECT]: (name) => `Delete project “${name}”`,
+  [ProposalActionType.DELETE_PROJECT]: ({ name }) => `Delete project “${name}”`,
   [ProposalActionType.DELETE_CONVERSATIONS]: () => 'Delete chats',
-  [ProposalActionType.ADD_GRAPH_TO_CHATS]: (name) => `Use graph “${name}”`,
-  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: (name) =>
+  [ProposalActionType.ADD_GRAPH_TO_CHATS]: ({ name }) => `Use graph “${name}”`,
+  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: ({ name }) =>
     `Stop using graph “${name}”`,
   [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
     'Search instead of reading in full',
-  [ProposalActionType.CREATE_AGENT]: (name) => `Create agent “${name}”`,
+  [ProposalActionType.SET_MAX_TOKENS]: ({ maxTokens }) =>
+    `Set Max Tokens to ${maxTokens?.toLocaleString()}`,
+  [ProposalActionType.REPROCESS_FILES]: () => 'Read again from the start',
+  [ProposalActionType.CREATE_AGENT]: ({ name }) => `Create agent “${name}”`,
 }
 
-export const proposalActionTitle = (type: ProposalActionType, name: string) =>
-  ACTION_TITLES[type](name)
+export const proposalActionTitle = (action: ProposalAction) =>
+  ACTION_TITLES[action.type](action)
 
 export const isDeleteAction = (type: ProposalActionType) =>
   type === ProposalActionType.DELETE_FILES ||

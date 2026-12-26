@@ -2,8 +2,6 @@ import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import {
   Notification,
-  NotificationStats,
-  CreateNotificationData,
   NotificationQueryParams,
   PaginatedResponse,
 } from '@/redux/types/notification'
@@ -34,101 +32,20 @@ export const getNotifications = async (
   })
 }
 
-export const getNotificationStats = async (): Promise<NotificationStats> => {
-  return await baseRequest<NotificationStats>({
-    url: 'api/notifications/stats/',
-    method: METHOD.GET,
-    includeAuthToken: true,
-  })
-}
-
-export const getNotification = async (id: number): Promise<Notification> => {
-  return await baseRequest<Notification>({
-    url: `api/notifications/${id}/`,
-    method: METHOD.GET,
-    includeAuthToken: true,
-  })
-}
-
-export const createNotification = async (
-  data: CreateNotificationData
-): Promise<Notification> => {
-  return await baseRequest<Notification>({
-    url: 'api/notifications/',
-    method: METHOD.POST,
-    data,
-    includeAuthToken: true,
-  })
-}
-
-export const updateNotification = async (
-  id: number,
-  data: { status: string }
-): Promise<Notification> => {
-  return await baseRequest<Notification>({
-    url: `api/notifications/${id}/`,
-    method: METHOD.PUT,
-    data,
-    includeAuthToken: true,
-  })
-}
-
-export const deleteNotification = async (id: number): Promise<void> => {
-  return await baseRequest<void>({
-    url: `api/notifications/${id}/`,
-    method: METHOD.DELETE,
-    includeAuthToken: true,
-  })
-}
-
-export const markAllAsRead = async (): Promise<{
-  message: string
-  updated_count: number
-}> => {
-  return await baseRequest<{ message: string; updated_count: number }>({
+export const markAsRead = async (ids: number[]): Promise<void> => {
+  await baseRequest({
     url: 'api/notifications/mark-all-read/',
     method: METHOD.POST,
+    data: { ids },
     includeAuthToken: true,
   })
 }
 
-export const clearAllNotifications = async (): Promise<{
-  message: string
-  cleared_count: number
-}> => {
-  return await baseRequest<{ message: string; cleared_count: number }>({
+export const clearNotifications = async (ids: number[]): Promise<void> => {
+  await baseRequest({
     url: 'api/notifications/clear-all/',
     method: METHOD.DELETE,
-    includeAuthToken: true,
-  })
-}
-
-export const markNotificationAsRead = async (
-  id: number
-): Promise<{ message: string; notification: Notification }> => {
-  return await baseRequest<{ message: string; notification: Notification }>({
-    url: `api/notifications/${id}/mark-read/`,
-    method: METHOD.POST,
-    includeAuthToken: true,
-  })
-}
-
-export const markNotificationAsUnread = async (
-  id: number
-): Promise<{ message: string; notification: Notification }> => {
-  return await baseRequest<{ message: string; notification: Notification }>({
-    url: `api/notifications/${id}/mark-unread/`,
-    method: METHOD.POST,
-    includeAuthToken: true,
-  })
-}
-
-export const archiveNotification = async (
-  id: number
-): Promise<{ message: string; notification: Notification }> => {
-  return await baseRequest<{ message: string; notification: Notification }>({
-    url: `api/notifications/${id}/archive/`,
-    method: METHOD.POST,
+    data: { ids },
     includeAuthToken: true,
   })
 }

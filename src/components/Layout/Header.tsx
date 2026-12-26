@@ -5,7 +5,7 @@ import { AppDispatch, RootState } from '../../redux/store'
 import { userLogout } from '../../redux/asyncThunks/user'
 import { Sun, Moon } from 'lucide-react'
 import { toggleMode } from '../../redux/themeSlice'
-import NotificationPopover from './NotificationPopover'
+import { NotificationBell } from './NotificationBell'
 import { Avatar } from './Avatar'
 import { WalletPopover } from '@/components/wallet/WalletPopover'
 import { Logo } from '@/components/Logo'
@@ -44,7 +44,10 @@ const Header: React.FC = () => {
   }
 
   return (
-    <header className='top-0 right-0 left-0 flex h-[80px] w-full items-center justify-between border-b border-border bg-background p-1 px-2'>
+    <header
+      data-app-header
+      className='top-0 right-0 left-0 flex h-20 w-full items-center justify-between border-b border-border bg-background p-1 px-2'
+    >
       <div className='mx-2 flex min-w-0 items-center'>
         <Logo size='md' showTagline animated compactOnMobile />
       </div>
@@ -54,7 +57,7 @@ const Header: React.FC = () => {
 
         <WalletPopover />
 
-        <NotificationPopover />
+        <NotificationBell />
 
         <Button
           variant='ghost'

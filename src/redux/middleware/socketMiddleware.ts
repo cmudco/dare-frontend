@@ -29,7 +29,12 @@ import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
 import { getWallets } from '@/redux/asyncThunks/billing'
 import { fetchConversationMessages } from '@/redux/asyncThunks/conversation'
+import {
+  fetchNotifications,
+  receiveNotification,
+} from '@/redux/asyncThunks/notification'
 import type { RootState } from '@/redux/store'
+import { NotificationSchema } from '@/schemas/notification'
 import {
   captureSocketFailure,
   captureSocketStillDown,
@@ -46,6 +51,7 @@ import { reconnectOnWake } from '@/utils/socketWake'
 // Socket.IO event types from backend
 export interface ServerToClientEvents {
   message: (data: SocketMessage) => void
+  notification: (data: unknown) => void
   connect: () => void
   disconnect: (reason: string) => void
   connect_error: (error: Error) => void
@@ -313,6 +319,10 @@ export function createSocketMiddleware(): Middleware {
             }
           )
           dispatch({ type: 'websocket/connected' })
+          // From here on news is pushed; this is what came before.
+          void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
+            fetchNotifications({ includeRead: true })
+          )
 
           const activeId = (store.getState() as RootState).conversation
             .activeConversation?.conversationId
@@ -330,6 +340,14 @@ export function createSocketMiddleware(): Middleware {
               fetchConversationMessages(convId)
             ).finally(subscribe)
           })
+        })
+
+        socket.on('notification', (data) => {
+          const parsed = NotificationSchema.safeParse(data)
+          if (parsed.success)
+            (dispatch as ThunkDispatch<RootState, unknown, UnknownAction>)(
+              receiveNotification(parsed.data)
+            )
         })
 
         socket.on('disconnect', (reason, details) => {

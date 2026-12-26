@@ -33,23 +33,15 @@ export interface Notification {
   status: NotificationStatus
   effectiveStatus: NotificationStatus
   actionType: NotificationAction
-  actionUrl?: string
+  /** A page of the app, such as /files, or a full web address. */
+  actionUrl: string | null
+  /** Percent done while a long job is still running, otherwise null. */
+  progress: number | null
   isBannerNotification: boolean
   isExpired: boolean
   createdAt: string
-  readAt?: string
-  effectiveReadAt?: string
-}
-
-export interface NotificationStats {
-  totalNotifications: number
-  unreadNotifications: number
-  readNotifications: number
-  archivedNotifications: number
-  systemNotifications: number
-  userNotifications: number
-  notificationsByDeliveryType: Record<string, number>
-  notificationsByCategory: Record<string, number>
+  readAt: string | null
+  effectiveReadAt: string | null
 }
 
 export interface PaginatedResponse<T> {
@@ -69,20 +61,10 @@ export interface NotificationQueryParams {
 
 export interface NotificationState {
   notifications: Notification[]
-  stats: NotificationStats | null
-  loading: boolean
-  error: string | null
-  unreadCount: number
-  showNotificationPanel: boolean
-}
-
-export interface CreateNotificationData {
-  user?: number
-  title: string
-  message: string
-  deliveryType?: NotificationDeliveryType
-  category?: NotificationCategory
-  actionType?: NotificationAction
-  actionUrl?: string
-  expiresAt?: string
+  /** Running jobs that had their pop-up; the next one is for the result. */
+  poppedJobs: number[]
+  /** Rises with each piece of news that came in while the user was here. */
+  arrivals: number
+  /** Unread news the sidebar has listed; it is read once the sidebar closes. */
+  listed: number[]
 }
