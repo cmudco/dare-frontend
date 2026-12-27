@@ -33,12 +33,6 @@ export interface LoadedArtifact extends Artifact {
   content: string
 }
 
-/** What it takes to show or download something, wherever it comes from. */
-export type ArtifactSource = Pick<
-  LoadedArtifact,
-  'kind' | 'title' | 'content' | 'language'
->
-
 /** The source of a version as a person changed it. */
 export interface SourceEdit {
   artifactId: number

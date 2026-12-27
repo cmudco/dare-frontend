@@ -72,8 +72,14 @@ In **Manual** mode, what one reply makes together counts as its one action. In a
 - **This is taking too long to load.** Choose **Try again**. Nothing is sent to the model.
 - **It isn't what you meant.** Say what is wrong with it, or pick the kind in the **Make** menu and ask again.
 
+### Code and PDFs in a reply
+
+Choose **Open in editor** on a block of code to change it beside the chat. **Save** makes a new version, and **Run** runs Python and JavaScript in your browser. A block of HTML or SVG shows as a card; choose it to see the page.
+
+A PDF that a connected tool makes opens beside the chat too. Choose **Download** to keep it.
+
 ### What was made before
 
-Charts, diagrams, Word and PowerPoint files, PDFs and code from your older chats are still there. Their card opens them beside the chat, with their versions and downloads. Nothing was converted, so they keep their old look.
+Charts, diagrams and files that DARE made before it had these four kinds no longer open. Ask for them again in the chat.
 
 Next: [Add document context](/help/user-guide/sources-and-documents), so that what DARE makes rests on your own sources.

@@ -1,7 +1,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
   createSnippetArtifactAPI,
-  downloadArtifactAPI,
+  downloadPdfAPI,
   getArtifactAPI,
   getArtifactsAPI,
   updateArtifactContentAPI,
@@ -35,7 +35,7 @@ export const fetchArtifacts = createAsyncThunk<Artifact[], string, Rejection>(
 
 /** Of a workflow's artifacts only a PDF comes without its content. */
 const downloadPdf = async (artifact: Artifact): Promise<Artifact> => {
-  const { blob } = await downloadArtifactAPI(artifact.id, 'pdf')
+  const { blob } = await downloadPdfAPI(artifact.id)
   return { ...artifact, content: await readAsDataUrl(blob) }
 }
 

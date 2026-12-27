@@ -10,7 +10,7 @@ import {
   MagnifyingGlassMinusIcon,
   ArrowsPointingOutIcon,
 } from '@heroicons/react/24/outline'
-import type { ViewerProps } from './types'
+import type { ViewProps } from './types'
 
 mermaid.initialize({
   startOnLoad: false,
@@ -55,7 +55,7 @@ const ZoomControls: React.FC<ZoomControlsProps> = ({
 )
 
 /** A Mermaid diagram that can be moved and zoomed. */
-const MermaidRenderer = ({ artifact: { content: code } }: ViewerProps) => {
+const DiagramView = ({ artifact: { content: code } }: ViewProps) => {
   const [svg, setSvg] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [showRaw, setShowRaw] = useState(false)
@@ -222,4 +222,4 @@ const MermaidRenderer = ({ artifact: { content: code } }: ViewerProps) => {
   )
 }
 
-export default MermaidRenderer
+export default DiagramView

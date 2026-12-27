@@ -1,4 +1,4 @@
-import type { ViewerProps } from './types'
+import type { ViewProps } from './types'
 
 /** The image keeps its proportions, fits the space and lies in its middle. */
 const PAGE = `<!doctype html><meta charset="utf-8">
@@ -8,7 +8,7 @@ const PAGE = `<!doctype html><meta charset="utf-8">
   svg { max-width: 100%; max-height: 100%; height: auto }
 </style>`
 
-const SvgRenderer = ({ artifact }: ViewerProps) => (
+const SvgView = ({ artifact }: ViewProps) => (
   <iframe
     title={artifact.title || 'SVG figure'}
     srcDoc={PAGE + artifact.content}
@@ -17,4 +17,4 @@ const SvgRenderer = ({ artifact }: ViewerProps) => (
   />
 )
 
-export default SvgRenderer
+export default SvgView

@@ -5,14 +5,25 @@
 }
 
 .drawing .cards ul {
+  --columns: 3;
+
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(200px, (100% - 10px * (var(--columns) - 1)) / var(--columns))
+      ),
+      1fr
+    )
+  );
   gap: 10px;
 }
 
 /* Two and two, not three and one. */
 .drawing .cards ul:has(> :nth-child(4):last-child) {
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  --columns: 2;
 }
 
 .drawing .cards li {

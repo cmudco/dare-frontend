@@ -1,13 +1,11 @@
 import { useState } from 'react'
 import {
-  Code2,
   FileText,
   LayoutGrid,
   Loader2,
   Play,
   Rows3,
   Shapes,
-  Workflow,
 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -23,10 +21,9 @@ import { useAppDispatch } from '@/redux/hooks'
 import { getResearchProject } from '@/redux/asyncThunks/research'
 import { generateArtifactAPI } from '@/api/research'
 import { formatRelativeDate } from '@/utils/dateUtils'
-import LegacyView from '@/components/Artifacts/legacy/LegacyView'
-import type { ArtifactSource } from '@/redux/types/artifact'
-import { ArtifactKind } from '@/utils/constants/artifact'
 import { AgentRunRole, isRunInFlight } from '@/utils/constants/research'
+import ArtifactView from '../artifacts/ArtifactView'
+import { kindOf } from '../artifacts/kinds'
 import type { AgentRun, ResearchArtifact, ResearchSource } from '../types'
 
 // Deliberately sparse views — present, but not competing for attention.
@@ -80,26 +77,6 @@ export const SourcesView = ({ sources }: { sources: ResearchSource[] }) => (
   </div>
 )
 
-/** Research names its kinds as DARE does, but a "document" is Markdown there. */
-const kindOf = ({ artifactType }: ResearchArtifact) =>
-  artifactType === 'document'
-    ? ArtifactKind.MARKDOWN
-    : (artifactType as ArtifactKind)
-
-const toArtifact = (a: ResearchArtifact): ArtifactSource => ({
-  kind: kindOf(a),
-  title: a.title,
-  content: a.content,
-  language: null,
-})
-
-const typeIcon = (type: string) => {
-  if (type === 'diagram' || type === 'svg' || type === 'excalidraw')
-    return Workflow
-  if (type === 'html') return FileText
-  return Code2
-}
-
 const ArtifactModal = ({
   artifact,
   onClose,
@@ -121,7 +98,7 @@ const ArtifactModal = ({
             </p>
           </DialogHeader>
           <div className='min-h-0 flex-1 overflow-auto'>
-            <LegacyView artifact={toArtifact(artifact)} />
+            <ArtifactView type={artifact.artifactType} artifact={artifact} />
           </div>
         </>
       )}
@@ -302,7 +279,7 @@ export const ArtifactsView = ({
       ) : mode === 'grid' ? (
         <div className='grid gap-3 sm:grid-cols-2 lg:grid-cols-3'>
           {artifacts.map((a) => {
-            const Icon = typeIcon(a.artifactType)
+            const { icon: Icon } = kindOf(a.artifactType)
             return (
               <button
                 key={a.id}
@@ -346,7 +323,7 @@ export const ArtifactsView = ({
                 </span>
               </div>
               <div className='h-[440px]'>
-                <LegacyView artifact={toArtifact(a)} />
+                <ArtifactView type={a.artifactType} artifact={a} />
               </div>
             </div>
           ))}

@@ -1,29 +1,22 @@
-import { useMemo, useState } from 'react'
-import { EditorView } from '@codemirror/view'
-import {
-  SandpackCodeEditor,
-  SandpackProvider,
-} from '@codesandbox/sandpack-react'
 import ArtifactCodeRunner from '@/components/CodeRunner/ArtifactCodeRunner'
 import { Button } from '@/components/ui/button'
 import { changeSource, discardChanges } from '@/redux/artifactSlice'
 import { saveArtifactContent } from '@/redux/asyncThunks/artifact'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { selectResolvedMode } from '@/redux/themeSlice'
 import type { LoadedArtifact } from '@/redux/types/artifact'
 import { runnerFor } from '@/utils/codeRunner/protocol'
 import { toast } from '@/utils/toast'
-import { AS_TYPED, EXTRA_EDITOR_LANGUAGES } from './editorLanguages'
-import { traitsOf } from './kinds'
+import CodeEditor from './CodeEditor'
 
-// Sandpack's own styles outrank Tailwind's.
-const REST_OF_PANEL = { flex: 1, minHeight: 0 }
-const FULL_HEIGHT = { height: '100%' }
+interface SourceEditorProps {
+  artifact: LoadedArtifact
+  /** What the source is written in, as a file ending. */
+  extension: string
+}
 
 /** The source of a version, to be changed by hand. */
-const SourceEditor = ({ artifact }: { artifact: LoadedArtifact }) => {
+const SourceEditor = ({ artifact, extension }: SourceEditorProps) => {
   const dispatch = useAppDispatch()
-  const mode = useAppSelector(selectResolvedMode)
   const unsaved = useAppSelector((state) => state.artifact.unsaved[artifact.id])
   const isSaving = useAppSelector((state) =>
     state.artifact.savingIds.includes(artifact.id)
@@ -32,20 +25,9 @@ const SourceEditor = ({ artifact }: { artifact: LoadedArtifact }) => {
   const code = unsaved?.content ?? artifact.content
   const runner = runnerFor(artifact.language ?? '')
 
-  const file = `/source.${traitsOf(artifact.kind).source?.(artifact.language)}`
-  // New files make Sandpack start over, so it keeps those it started with.
-  const [files] = useState({ [file]: code })
-  const extensions = useMemo(
-    () => [
-      ...AS_TYPED,
-      EditorView.updateListener.of(({ docChanged, state }) => {
-        if (!docChanged) return
-        const content = state.doc.toString()
-        dispatch(changeSource({ artifactId: artifact.id, content }))
-      }),
-    ],
-    [dispatch, artifact.id]
-  )
+  const change = (content: string) => {
+    dispatch(changeSource({ artifactId: artifact.id, content }))
+  }
 
   const save = async () => {
     const result = await dispatch(
@@ -84,23 +66,12 @@ const SourceEditor = ({ artifact }: { artifact: LoadedArtifact }) => {
           Save
         </Button>
       </div>
-      <SandpackProvider
-        template='static'
-        theme={mode}
-        files={files}
-        options={{ activeFile: file, visibleFiles: [file] }}
-        style={REST_OF_PANEL}
-      >
-        <SandpackCodeEditor
-          showLineNumbers
-          showTabs={false}
-          readOnly={isSaving}
-          showReadOnly={false}
-          additionalLanguages={EXTRA_EDITOR_LANGUAGES}
-          extensions={extensions}
-          style={FULL_HEIGHT}
-        />
-      </SandpackProvider>
+      <CodeEditor
+        code={code}
+        extension={extension}
+        isReadOnly={isSaving}
+        onChange={change}
+      />
       {runner && <ArtifactCodeRunner runner={runner} code={code} />}
     </div>
   )

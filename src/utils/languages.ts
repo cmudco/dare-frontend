@@ -8,6 +8,7 @@ const EXTENSIONS: Record<string, string> = {
   ruby: 'rb',
   bash: 'sh',
   shell: 'sh',
+  mermaid: 'mmd',
   text: 'txt',
 }
 
@@ -16,6 +17,3 @@ export const extensionFor = (language: string | null) => {
   const name = language ?? 'text'
   return EXTENSIONS[name] ?? name
 }
-
-export const isTypeScript = (language: string | null) =>
-  ['tsx', 'ts', 'typescript'].includes(language ?? '')

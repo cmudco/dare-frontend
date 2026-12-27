@@ -6,28 +6,20 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { traitsOf } from '@/components/Artifacts/kinds'
-import LegacyView from '@/components/Artifacts/legacy/LegacyView'
-import type { ArtifactSource } from '@/redux/types/artifact'
-import type { ArtifactKind } from '@/utils/constants/artifact'
+import ArtifactView from '../artifacts/ArtifactView'
+import { kindOf } from '../artifacts/kinds'
 
 // A renderable payload the agent emitted in chat (raw SVG/HTML/Excalidraw)
 // shows as a compact card instead of a wall of markup; click renders it.
 const ChatArtifactCard = ({
-  kind,
+  type,
   content,
 }: {
-  kind: ArtifactKind
+  type: string
   content: string
 }) => {
   const [open, setOpen] = useState(false)
-  const { label } = traitsOf(kind)
-  const artifact: ArtifactSource = {
-    kind,
-    title: label,
-    content,
-    language: null,
-  }
+  const { label } = kindOf(type)
 
   return (
     <>
@@ -51,7 +43,7 @@ const ChatArtifactCard = ({
             <DialogTitle className='truncate text-sm'>{label}</DialogTitle>
           </DialogHeader>
           <div className='min-h-0 flex-1 overflow-auto'>
-            <LegacyView artifact={artifact} />
+            <ArtifactView type={type} artifact={{ title: label, content }} />
           </div>
         </DialogContent>
       </Dialog>

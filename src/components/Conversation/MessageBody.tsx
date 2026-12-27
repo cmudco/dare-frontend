@@ -2,7 +2,6 @@ import { useMemo } from 'react'
 import { SquarePen } from 'lucide-react'
 import ArtifactCard from '@/components/Artifacts/ArtifactCard'
 import InlineVisual from '@/components/Artifacts/InlineVisual'
-import { traitsOf } from '@/components/Artifacts/kinds'
 import { PANEL_ID } from '@/components/Artifacts/usePanelFocus'
 import { Markdown } from '@/components/Markdown/Markdown'
 import type { MarkdownFence } from '@/components/Markdown/Markdown'
@@ -14,7 +13,7 @@ import { selectIsVisitor } from '@/redux/conversationSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { Artifact } from '@/redux/types/artifact'
 import { isSenderMessage, type Message } from '@/redux/types/conversation'
-import type { ArtifactKind } from '@/utils/constants/artifact'
+import { ArtifactKind, HTML_TITLE } from '@/utils/constants/artifact'
 import { splitReply } from '@/utils/splitReply'
 import { toast } from '@/utils/toast'
 
@@ -68,18 +67,13 @@ const MessageBody = ({ message, text, visuals }: MessageBodyProps) => {
       <SquarePen className='h-3.5 w-3.5' />
     </Button>
   )
-  const codeCard = (
-    fence: MarkdownFence,
-    kind: ArtifactKind,
-    isComplete: boolean
-  ) => {
+  const htmlCard = (fence: MarkdownFence, isComplete: boolean) => {
     const isReady = isComplete && !isStreaming
-    const { label, name: pattern } = traitsOf(kind)
-    const name = pattern?.exec(fence.code)?.[1]
+    const name = HTML_TITLE.exec(fence.code)?.[1]
     return (
       <ArtifactCard
-        kind={kind}
-        title={name ?? label}
+        kind={ArtifactKind.HTML}
+        title={name ?? `${fence.language.toUpperCase()} snippet`}
         detail={isReady ? undefined : 'being written'}
         disabled={!isReady}
         onOpen={() => open(fence, false)}
@@ -100,7 +94,7 @@ const MessageBody = ({ message, text, visuals }: MessageBodyProps) => {
         content={part.text}
         streaming={isStreaming && index === parts.length - 1}
         fenceAction={canEdit ? editButton : undefined}
-        renderCard={canUseArtifacts ? codeCard : undefined}
+        renderHtml={canUseArtifacts ? htmlCard : undefined}
         runnable={isReply}
       />
     )

@@ -23,7 +23,7 @@ import 'katex/dist/katex.min.css'
 import { useCodeRunner } from '@/hooks/useCodeRunner'
 import { readsInput, runnerFor } from '@/utils/codeRunner/protocol'
 import type { RunnerLanguage } from '@/utils/codeRunner/protocol'
-import { FENCE_KINDS, type ArtifactKind } from '@/utils/constants/artifact'
+import { HTML_LANGUAGES } from '@/utils/constants/artifact'
 import { normalizeMathDelimiters, stripSandboxLinks } from '@/utils/markdown'
 import { extractTextFromChildren } from '@/utils/textUtils'
 import CodeRunOutput from '../CodeRunner/CodeRunOutput'
@@ -45,12 +45,8 @@ interface MarkdownProps {
   fenceAction?: (fence: MarkdownFence) => React.ReactNode
   /** Offer an in-browser Run button on Python and JavaScript blocks. */
   runnable?: boolean
-  /** Replaces a block of something to look at, from its first line on. */
-  renderCard?: (
-    fence: MarkdownFence,
-    kind: ArtifactKind,
-    isComplete: boolean
-  ) => React.ReactNode
+  /** Replaces a block that is shown as a page, from its first line on. */
+  renderHtml?: (fence: MarkdownFence, isComplete: boolean) => React.ReactNode
 }
 
 const code = createCodePlugin({ themes: ['github-light', 'github-dark'] })
@@ -62,7 +58,7 @@ const LANGUAGE_CLASS = /language-([^\s]+)/
 
 interface FenceOptions {
   fenceAction?: MarkdownProps['fenceAction']
-  renderCard?: MarkdownProps['renderCard']
+  renderHtml?: MarkdownProps['renderHtml']
   runnable: boolean
 }
 const FenceOptionsContext = createContext<FenceOptions>({ runnable: false })
@@ -178,7 +174,7 @@ const MermaidFence: React.FC<{ props: CodeProps; action: React.ReactNode }> = ({
 
 // Streamdown marks fenced code with `data-block`; inline code has none.
 const CodeWithActions = (props: CodeProps) => {
-  const { fenceAction, renderCard, runnable } = useContext(FenceOptionsContext)
+  const { fenceAction, renderHtml, runnable } = useContext(FenceOptionsContext)
   const isComplete = !useIsCodeFenceIncomplete()
   const language = LANGUAGE_CLASS.exec(props.className ?? '')?.[1] ?? ''
   if (!('data-block' in props)) return <DefaultCode {...props} />
@@ -191,8 +187,8 @@ const CodeWithActions = (props: CodeProps) => {
       <DefaultCode {...props} />
     )
   }
-  const kind = FENCE_KINDS[language.toLowerCase()]
-  if (kind && renderCard) return renderCard(fence, kind, isComplete)
+  if (renderHtml && HTML_LANGUAGES.includes(language.toLowerCase()))
+    return renderHtml(fence, isComplete)
   const runner = runnable ? runnerFor(language) : null
   if (runner)
     return <RunnableFence fence={fence} runner={runner} action={action} />
@@ -207,15 +203,15 @@ export const Markdown: React.FC<MarkdownProps> = ({
   renderers,
   fenceAction,
   runnable = false,
-  renderCard,
+  renderHtml,
 }) => {
   const plugins = useMemo(
     () => (renderers ? { ...BASE_PLUGINS, renderers } : BASE_PLUGINS),
     [renderers]
   )
   const fenceOptions = useMemo(
-    () => ({ fenceAction, renderCard, runnable: runnable && !streaming }),
-    [fenceAction, renderCard, runnable, streaming]
+    () => ({ fenceAction, renderHtml, runnable: runnable && !streaming }),
+    [fenceAction, renderHtml, runnable, streaming]
   )
 
   return (

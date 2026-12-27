@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import { MiniSlide, SlidePreview } from './PptxSlideViews'
-import type { PptxPresentationConfig, PptxTheme, ViewerProps } from './types'
+import { MiniSlide, SlidePreview } from './SlideLayouts'
+import type { PptxPresentationConfig, PptxTheme, ViewProps } from './types'
 
 const DEFAULT_THEME: Required<PptxTheme> = {
   primaryColor: '#2563EB',
@@ -15,7 +15,7 @@ const SLIDE_WIDTH = 1280
 const SLIDE_HEIGHT = 720
 const PREVIEW_PADDING = 48
 
-const PptxRenderer = ({ artifact }: ViewerProps) => {
+const SlidesView = ({ artifact }: ViewProps) => {
   const config = useMemo(
     () => JSON.parse(artifact.content) as PptxPresentationConfig,
     [artifact.content]
@@ -121,4 +121,4 @@ const PptxRenderer = ({ artifact }: ViewerProps) => {
   )
 }
 
-export default PptxRenderer
+export default SlidesView

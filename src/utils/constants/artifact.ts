@@ -5,29 +5,19 @@ export enum ArtifactKind {
   SLIDES = 'slides',
   DOCUMENT = 'document',
 
-  // Made before the four above; they keep opening.
-  MARKDOWN = 'markdown',
+  // Code blocks of a reply that a person opened.
   CODE = 'code',
-  DIAGRAM = 'diagram',
-  CHART = 'chart',
-  REACT = 'react',
-  DOCX = 'docx',
-  PPTX = 'pptx',
-  PDF = 'pdf',
   HTML = 'html',
-  SVG = 'svg',
 
-  /** Only research mode makes these. */
-  EXCALIDRAW = 'excalidraw',
+  /** The file that a connected tool made. */
+  PDF = 'pdf',
 }
 
-/** Code blocks of a reply that are something to look at. */
-export const FENCE_KINDS: Record<string, ArtifactKind> = {
-  jsx: ArtifactKind.REACT,
-  tsx: ArtifactKind.REACT,
-  html: ArtifactKind.HTML,
-  svg: ArtifactKind.SVG,
-}
+/** Code blocks that are shown as a page: an SVG is valid HTML. */
+export const HTML_LANGUAGES = ['html', 'svg']
+
+/** The name that such a block gives itself. */
+export const HTML_TITLE = /<title>\s*([^<]{1,80}?)\s*<\/title>/i
 
 /** From here on, Tailwind's `lg`, the panel has a place of its own. */
 export const PANEL_FITS_BESIDE = '(min-width: 1024px)'

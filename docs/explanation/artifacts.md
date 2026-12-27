@@ -8,13 +8,15 @@ explains how the browser gets, draws and saves them; how the model makes them is
 An artifact has a kind, a title, a source and a version. The source is text the model wrote; the
 browser runs it and draws the result. Versions of one thing share a `groupId`.
 
-| Kind       | Source                             | Shown                      | Saved as            |
-| ---------- | ---------------------------------- | -------------------------- | ------------------- |
-| `visual`   | JavaScript that calls the toolkit  | In the reply               | Picture             |
-| `page`     | HTML, with the toolkit at hand     | In the panel               | Picture             |
-| `slides`   | JavaScript for PptxGenJS           | In the panel, as a preview | PowerPoint, picture |
-| `document` | JavaScript for docx                | In the panel, as a preview | Word, picture       |
-| Older ones | JSON, Mermaid, SVG, HTML, React, … | In the panel, by `legacy/` | As before           |
+| Kind       | Source                            | Shown                      | Saved as            |
+| ---------- | --------------------------------- | -------------------------- | ------------------- |
+| `visual`   | JavaScript that calls the toolkit | In the reply               | Picture             |
+| `page`     | HTML, with the toolkit at hand    | In the panel               | Picture             |
+| `slides`   | JavaScript for PptxGenJS          | In the panel, as a preview | PowerPoint, picture |
+| `document` | JavaScript for docx               | In the panel, as a preview | Word, picture       |
+| `code`     | A code block a person opened      | In the panel               | Its source          |
+| `html`     | An `html` or `svg` block          | In the panel, as a page    | Its source          |
+| `pdf`      | The file a connected tool made    | In the panel               | PDF                 |
 
 [`kinds.ts`](../../src/components/Artifacts/kinds.ts) has one row per kind: label, icon, and how it
 is shown, edited and saved. A new kind is a new row. A tab that was open before the server learned a
@@ -42,9 +44,10 @@ A visual in a chat starts when it comes near the view, so a long chat does not r
 once. One made just now starts right away, because the model waits for its report. The browser does
 not share the frame's scripts between frames: each one asks the server again.
 
-Blocks of `html`, `svg`, `jsx` and `tsx` that a model writes into its reply, and artifacts of the
-older kinds, are shown by the viewers in `src/components/Artifacts/legacy/`. Some of them load
-parts from the network, which the locked frame does not allow.
+An `html` or `svg` block that a model writes into its reply runs in a sandboxed iframe of its own,
+`HtmlView`. Many load parts from the network, which the locked frame does not allow.
+
+Research mode keeps what it makes in a table of its own. `src/pages/Research/artifacts/` shows it.
 
 ## The toolkit
 

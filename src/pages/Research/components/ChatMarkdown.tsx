@@ -1,7 +1,6 @@
 import { CodeBlock } from 'streamdown'
 import type { CustomRenderer, CustomRendererProps } from 'streamdown'
 import { Markdown } from '@/components/Markdown/Markdown'
-import { ArtifactKind } from '@/utils/constants/artifact'
 import ChatArtifactCard from './ChatArtifactCard'
 
 // Hermes emits artifacts as fenced blocks: raw SVG/HTML/Excalidraw payloads
@@ -12,13 +11,13 @@ const ArtifactFence = ({
   isIncomplete,
 }: CustomRendererProps) => {
   if (language === 'svg') {
-    return <ChatArtifactCard kind={ArtifactKind.SVG} content={code} />
+    return <ChatArtifactCard type='svg' content={code} />
   }
   if (language === 'html') {
-    return <ChatArtifactCard kind={ArtifactKind.HTML} content={code} />
+    return <ChatArtifactCard type='html' content={code} />
   }
   if (!isIncomplete && code.includes('"excalidraw"')) {
-    return <ChatArtifactCard kind={ArtifactKind.EXCALIDRAW} content={code} />
+    return <ChatArtifactCard type='excalidraw' content={code} />
   }
   return (
     <CodeBlock code={code} language={language} isIncomplete={isIncomplete} />

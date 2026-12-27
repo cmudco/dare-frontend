@@ -1,16 +1,7 @@
-import type { ArtifactSource, LoadedArtifact } from '@/redux/types/artifact'
+import type { ResearchArtifact } from '@/redux/types/research'
 
-export interface ViewerProps {
-  artifact: ArtifactSource
-}
-
-/** A file that a version can be saved as. */
-export interface Download {
-  label: string
-  extension: string
-  /** The server makes it, for nobody but the owner. */
-  isForOwner?: boolean
-  make: (artifact: LoadedArtifact) => Promise<Blob>
+export interface ViewProps {
+  artifact: Pick<ResearchArtifact, 'title' | 'content'>
 }
 
 export interface DocxHeadingBlock {
@@ -55,7 +46,7 @@ export type DocxBlock =
   | DocxBlockquoteBlock
   | DocxCodeBlock
 
-/** The content of an old Word artifact. */
+/** The content of a Word document. */
 export interface DocxDocumentConfig {
   title: string
   blocks: DocxBlock[]
@@ -96,7 +87,7 @@ export interface PptxSlideConfig {
   speakerNotes?: string
 }
 
-/** The content of an old PowerPoint artifact. */
+/** The content of a deck. */
 export interface PptxPresentationConfig {
   title: string
   subtitle?: string

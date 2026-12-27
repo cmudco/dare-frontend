@@ -3,7 +3,7 @@ import type {
   DocxBlock,
   DocxDocumentConfig,
   DocxHeadingBlock,
-  ViewerProps,
+  ViewProps,
 } from './types'
 
 type DocxAlignment = 'left' | 'center' | 'right'
@@ -138,7 +138,7 @@ const renderPreviewBlock = (
   }
 }
 
-const DocxRenderer = ({ artifact }: ViewerProps) => {
+const WordView = ({ artifact }: ViewProps) => {
   const config = JSON.parse(artifact.content) as DocxDocumentConfig
   return (
     <div className='h-full min-w-0 overflow-auto bg-muted p-3 sm:p-6'>
@@ -154,4 +154,4 @@ const DocxRenderer = ({ artifact }: ViewerProps) => {
   )
 }
 
-export default DocxRenderer
+export default WordView

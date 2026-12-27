@@ -136,8 +136,8 @@ policy. If you set these headers, they have to leave it room:
 - **`Cross-Origin-Resource-Policy`** on `/frame/`: not `same-origin`.
 - **`Cross-Origin-Embedder-Policy`** on the page: not `require-corp`.
 
-The frame adds a stricter policy of its own. Artifacts of older chats need two more sources in
-`frame-src`: `blob:` for PDF files and `https://*.codesandbox.io` for React components.
+The frame adds a stricter policy of its own. PDF files that connected tools make need `blob:` in
+`frame-src` and `data:` in `connect-src`.
 
 ## Socket.IO
 

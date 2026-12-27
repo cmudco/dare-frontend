@@ -1,56 +1,58 @@
-import { LanguageSupport, StreamLanguage } from '@codemirror/language'
-import type { StreamParser } from '@codemirror/language'
-import type { CustomLanguage } from '@codesandbox/sandpack-react'
-import { c, cpp, csharp, java } from '@codemirror/legacy-modes/mode/clike'
+import { cssLanguage } from '@codemirror/lang-css'
+import { htmlLanguage } from '@codemirror/lang-html'
+import {
+  jsxLanguage,
+  tsxLanguage,
+  typescriptLanguage,
+} from '@codemirror/lang-javascript'
+import { StreamLanguage, type Language } from '@codemirror/language'
+import {
+  c,
+  cpp,
+  csharp,
+  java,
+  kotlin,
+} from '@codemirror/legacy-modes/mode/clike'
 import { go } from '@codemirror/legacy-modes/mode/go'
+import { json } from '@codemirror/legacy-modes/mode/javascript'
 import { python } from '@codemirror/legacy-modes/mode/python'
 import { r } from '@codemirror/legacy-modes/mode/r'
 import { ruby } from '@codemirror/legacy-modes/mode/ruby'
 import { rust } from '@codemirror/legacy-modes/mode/rust'
 import { shell } from '@codemirror/legacy-modes/mode/shell'
 import { standardSQL } from '@codemirror/legacy-modes/mode/sql'
+import { swift } from '@codemirror/legacy-modes/mode/swift'
 import { xml } from '@codemirror/legacy-modes/mode/xml'
 import { yaml } from '@codemirror/legacy-modes/mode/yaml'
-import { Prec } from '@codemirror/state'
-import { EditorView } from '@codemirror/view'
 
-// Sandpack ships JS/TS/HTML/CSS; these cover the rest of what students write.
-const legacy = (
-  name: string,
-  extensions: string[],
-  parser: StreamParser<unknown>
-): CustomLanguage => ({
-  name,
-  extensions,
-  language: new LanguageSupport(StreamLanguage.define(parser)),
-})
+/** By the ending of a file. */
+const LANGUAGES: Partial<Record<string, Language>> = {
+  js: jsxLanguage,
+  jsx: jsxLanguage,
+  ts: typescriptLanguage,
+  tsx: tsxLanguage,
+  html: htmlLanguage,
+  css: cssLanguage,
+  scss: cssLanguage,
+  json: StreamLanguage.define(json),
+  py: StreamLanguage.define(python),
+  java: StreamLanguage.define(java),
+  c: StreamLanguage.define(c),
+  cpp: StreamLanguage.define(cpp),
+  cs: StreamLanguage.define(csharp),
+  kotlin: StreamLanguage.define(kotlin),
+  go: StreamLanguage.define(go),
+  rs: StreamLanguage.define(rust),
+  rb: StreamLanguage.define(ruby),
+  swift: StreamLanguage.define(swift),
+  sh: StreamLanguage.define(shell),
+  sql: StreamLanguage.define(standardSQL),
+  r: StreamLanguage.define(r),
+  yaml: StreamLanguage.define(yaml),
+  yml: StreamLanguage.define(yaml),
+  svg: StreamLanguage.define(xml),
+  xml: StreamLanguage.define(xml),
+}
 
-export const EXTRA_EDITOR_LANGUAGES: CustomLanguage[] = [
-  legacy('python', ['py'], python),
-  legacy('java', ['java'], java),
-  legacy('c', ['c', 'h'], c),
-  legacy('cpp', ['cpp', 'cc', 'hpp'], cpp),
-  legacy('csharp', ['cs'], csharp),
-  legacy('go', ['go'], go),
-  legacy('rust', ['rs'], rust),
-  legacy('ruby', ['rb'], ruby),
-  legacy('shell', ['sh', 'bash'], shell),
-  legacy('sql', ['sql'], standardSQL),
-  legacy('r', ['r'], r),
-  legacy('yaml', ['yaml', 'yml'], yaml),
-  legacy('xml', ['svg', 'xml'], xml),
-]
-
-/**
- * At these two keys the editor would close an HTML or JSX tag by itself, and who
- * then types the closing tag as usual has it twice. So they only write themselves.
- */
-export const AS_TYPED = [
-  Prec.highest(
-    EditorView.inputHandler.of((view, _from, _to, text, insert) => {
-      if (text !== '>' && text !== '/') return false
-      view.dispatch(insert())
-      return true
-    })
-  ),
-]
+/** The colors of a language; any other shows as plain text. */
+export const languageOf = (extension: string) => LANGUAGES[extension] ?? []

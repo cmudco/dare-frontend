@@ -5,13 +5,11 @@ import { useArtifactContent } from '@/hooks/useArtifactContent'
 import { selectIsReadOnly } from '@/redux/assessmentSlice'
 import { useAppSelector } from '@/redux/hooks'
 import type { Artifact } from '@/redux/types/artifact'
-import CopyButton from './CopyButton'
-import DownloadMenu from './DownloadMenu'
 import FrameView from './FrameView'
 import { traitsOf } from './kinds'
-import LegacyView from './legacy/LegacyView'
 import Notice from './Notice'
 import PartBoundary from './PartBoundary'
+import SourceActions from './SourceActions'
 
 const SourceEditor = lazy(() => import('./SourceEditor'))
 
@@ -25,7 +23,8 @@ const Content = ({ artifact, actions }: PanelContentProps) => {
   const { loaded, hasFailed, retry } = useArtifactContent(artifact)
   const isEditing = useAppSelector((state) => state.artifact.isEditing)
   const isReadOnly = useAppSelector(selectIsReadOnly)
-  const { frame, source } = traitsOf(artifact.kind)
+  const { frame, source, View } = traitsOf(artifact.kind)
+  const extension = source?.(artifact.language)
 
   if (hasFailed)
     return (
@@ -36,19 +35,18 @@ const Content = ({ artifact, actions }: PanelContentProps) => {
       />
     )
   if (!loaded) return <Skeleton className='m-4 h-64' />
-  if (isEditing && !isReadOnly) return <SourceEditor artifact={loaded} />
+  if (extension && isEditing && !isReadOnly)
+    return <SourceEditor artifact={loaded} extension={extension} />
   if (frame)
     return <FrameView kind={frame} artifact={loaded} actions={actions} />
   return (
     <>
-      <LegacyView artifact={loaded} />
-      {createPortal(
-        <>
-          {source && <CopyButton text={loaded.content} />}
-          <DownloadMenu artifact={loaded} />
-        </>,
-        actions
-      )}
+      <View artifact={loaded} actions={actions} />
+      {extension &&
+        createPortal(
+          <SourceActions artifact={loaded} extension={extension} />,
+          actions
+        )}
     </>
   )
 }

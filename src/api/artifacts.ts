@@ -2,9 +2,6 @@ import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import type { Artifact, SnippetArtifactRequest } from '@/redux/types/artifact'
 
-/** Files that the server makes. */
-export type ServerFile = 'pptx' | 'pdf'
-
 /** Every version of a chat's artifacts, newest first. */
 export const getArtifactsAPI = (conversationId: string) =>
   baseRequest<Artifact[]>({
@@ -38,10 +35,10 @@ export const createSnippetArtifactAPI = (
     data: request,
   })
 
-export const downloadArtifactAPI = (artifactId: number, format: ServerFile) =>
+/** The file of a PDF. */
+export const downloadPdfAPI = (artifactId: number) =>
   baseRequest({
     url: `api/artifacts/${artifactId}/download/`,
     method: METHOD.GET,
-    params: { format },
     responseType: 'blob',
   })
