@@ -5,14 +5,13 @@ import { cn } from '@/lib/utils'
 import {
   closeArtifact,
   selectOpenArtifact,
-  setEditing,
   setFullScreen,
+  startEditing,
 } from '@/redux/artifactSlice'
 import { selectIsReadOnly } from '@/redux/assessmentSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { Artifact } from '@/redux/types/artifact'
 import ActionButton from './ActionButton'
-import DiscardDialog from './DiscardDialog'
 import { traitsOf } from './kinds'
 import PanelContent from './PanelContent'
 import PanelResizer from './PanelResizer'
@@ -71,7 +70,7 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
             <ActionButton
               icon={Pencil}
               label='Edit'
-              onClick={() => dispatch(setEditing(true))}
+              onClick={() => dispatch(startEditing())}
             />
           )}
           <div ref={setActions} className='flex gap-1.5' />
@@ -106,7 +105,6 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
           />
         )}
       </div>
-      <DiscardDialog />
     </aside>
   )
 }

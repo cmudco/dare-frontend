@@ -27,6 +27,7 @@ const VersionMenu = ({ artifact }: { artifact: Artifact }) => {
   const others = useAppSelector(selectMadeInChat).filter(
     ({ groupId }) => groupId !== artifact.groupId
   )
+  const unsaved = useAppSelector((state) => state.artifact.unsaved)
   const text = `${traitsOf(artifact.kind).label}, version ${artifact.version}`
 
   if (versions.length === 1 && others.length === 0)
@@ -46,6 +47,7 @@ const VersionMenu = ({ artifact }: { artifact: Artifact }) => {
               onSelect={() => dispatch(openArtifact(version))}
             >
               Version {version.version}
+              {version.id in unsaved && ', with unsaved changes'}
             </DropdownMenuRadioItem>
           ))}
         </DropdownMenuRadioGroup>

@@ -1,14 +1,3 @@
-/* A place as wide as its content would have no width for a drawing. */
-:where(:has(> .flow)) {
-  flex-grow: 1;
-  place-self: stretch;
-}
-
-.flow {
-  width: 100%;
-  contain: inline-size;
-}
-
 :where([data-kind='page'] .flow) {
   padding: 12px 0;
 }

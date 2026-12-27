@@ -50,6 +50,7 @@ import {
   EnsembleBriefs,
   EnsembleDepth,
   EnsembleRole,
+  isSenderMessage,
 } from './types/conversation'
 import {
   ToolCallOrigin,
@@ -1763,7 +1764,9 @@ export const selectSkillBehind = (
   replyId: string
 ) => {
   const messages = conversation.activeConversationMessages
-  return messages[messages.findIndex(({ id }) => id === replyId) - 1]?.skill
+  const reply = messages.findIndex(({ id }) => id === replyId)
+  const earlier = messages.slice(0, reply).reverse()
+  return earlier.find(isSenderMessage)?.skill
 }
 
 /** Whether the model that answers, in a council the chairman, can use tools. */

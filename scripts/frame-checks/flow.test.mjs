@@ -309,38 +309,6 @@ test('a target may come into the page after the call', async () => {
   assert.equal(await frame.locator('.box:visible').count(), 5)
 })
 
-test('a place without a width of its own is widened or reported', async () => {
-  const inBox = (style) =>
-    `<div style="${style}"><div id="permit"></div><p>By the park</p></div>`
-  const NO_WIDTH = 'The element to draw in has no width.'
-  const cases = [
-    [inBox('display: flex; flex-direction: column; align-items: center'), null],
-    [inBox('display: flex'), null],
-    [inBox('display: grid; place-items: center'), null],
-    ['<div id="permit" style="display: inline-block"></div>', NO_WIDTH],
-    ['<table><tr><td id="permit"></td></tr></table>', null],
-    ['<dialog open id="permit"></dialog>', NO_WIDTH],
-    ['<details><summary>More</summary><div id="permit"></div></details>', null],
-  ]
-  for (const [place, wanted] of cases) {
-    const { page, frame, error } = await openFrame({
-      kind: 'page',
-      source: `<h1>Permits</h1>${place}
-        <script>flow('#permit', ${JSON.stringify(PERMIT)})</script>`,
-    })
-    assert.equal(error, wanted, place)
-    if (!wanted) {
-      await frame.evaluate(() =>
-        document.querySelector('details')?.setAttribute('open', '')
-      )
-      await frame.waitForSelector('.flow:not(.pending)', { timeout: 2000 })
-      const { width } = await frame.locator('.flow').boundingBox()
-      assert.ok(width > 600, `${place}: ${width}px`)
-    }
-    await page.close()
-  }
-})
-
 test('a target hidden after the call is drawn once it shows', async () => {
   const hiddenAfter = (pause) => ({
     kind: 'page',

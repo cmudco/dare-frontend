@@ -10,6 +10,7 @@ import {
   RagMode,
 } from '@/utils/constants/conversation'
 import type { RelatableStats } from '@/redux/types/billing'
+import type { ToolArguments } from '@/schemas/toolCalls'
 import {
   ToolCallStatus,
   ToolCallOrigin,
@@ -183,7 +184,7 @@ export interface Message {
   energyStats?: RelatableStats | null
   generatedImage?: GeneratedImage
   generatedTranscription?: GeneratedTranscription
-  /** The skill the user picked for this message, sent again with every retry. */
+  /** The skill the user picked for this message; every retry uses it again. */
   skill?: string | null
   toolCalls?: ToolCall[]
   toolLoopState?: ToolLoopState
@@ -237,6 +238,9 @@ export interface MessageUsageDetail {
   effort?: EffortLevel
   thinkingSummary?: string
   cost?: number
+  /** The model that ran and its seat, in a panel or council. */
+  model?: string
+  role?: EnsembleRole
 }
 
 /** Multiple traces on one message — one per retrieval source. */
@@ -525,8 +529,8 @@ export interface ToolCall {
   /** Characters of arguments streamed so far (live, while status is pending) */
   argsChars?: number
 
-  /** Final parsed arguments the tool was invoked with */
-  arguments?: Record<string, unknown>
+  /** Missing while the model still writes them */
+  arguments?: ToolArguments
 
   /** Result from DARE internal tools */
   dareResult?: DareToolResult

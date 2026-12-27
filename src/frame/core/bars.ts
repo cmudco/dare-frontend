@@ -57,5 +57,7 @@ export const bars = drawingFunction((place, options: BarsOptions) => {
   const drawn = rows.map((row, index) =>
     barElement(row, geometry[index], format(values[index]))
   )
-  place.replaceChildren(element('div', { className: 'bars' }, ...drawn))
+  place.replaceChildren(
+    element('div', { className: 'bars fluid' }, element('div', {}, ...drawn))
+  )
 })

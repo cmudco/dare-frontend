@@ -9,13 +9,6 @@ const SHARPEST = 2
 const LONGEST = 65_535
 const root = document.documentElement
 
-/** Slides and documents are drawn after their report. */
-const finishPreview = async () => {
-  while (document.querySelector('main[aria-busy="true"]')) {
-    await new Promise(requestAnimationFrame)
-  }
-}
-
 const loadImage = async (url: string) => {
   const image = new Image()
   image.src = url
@@ -48,14 +41,43 @@ const pairs = <Tag extends keyof HTMLElementTagNameMap>(
   )
 }
 
-/** The padding of a page and of a note in it, and a little more. */
-const EDGE = 48
+const canBeSeen = (element: Element) =>
+  element.checkVisibility({ opacityProperty: true, visibilityProperty: true })
 
-/** What a table hides at its side, if nothing else stands there. */
-const overhang = (table: HTMLTableElement) => {
-  const { right } = table.getBoundingClientRect()
-  const isAtEdge = right > root.clientWidth - EDGE
-  return isAtEdge ? table.scrollWidth - table.clientWidth : 0
+/** Where an element is, and each line of the text right in it. */
+const boxesOf = (element: Element) => {
+  const range = document.createRange()
+  const lines = [...element.childNodes]
+    .filter((node) => node instanceof Text)
+    .flatMap((text) => {
+      range.selectNode(text)
+      return [...range.getClientRects()]
+    })
+  return [...element.getClientRects(), ...lines].map((box) => ({
+    element,
+    box,
+  }))
+}
+
+/** What each table hides at its side, if nothing else stands there. */
+const findOverhangs = () => {
+  const elements = [document.body, ...document.body.querySelectorAll('*')]
+  const boxes = elements.filter(canBeSeen).flatMap(boxesOf)
+  const overhangOf = (table: HTMLTableElement) => {
+    const hidden = table.scrollWidth - table.clientWidth
+    const { top, right, bottom } = table.getBoundingClientRect()
+    const isTaken = boxes.some(
+      ({ element, box }) =>
+        box.left >= right &&
+        box.left < right + hidden &&
+        box.top < bottom &&
+        box.bottom > top &&
+        !table.contains(element)
+    )
+    return isTaken ? 0 : hidden
+  }
+  const tables = [...document.querySelectorAll('table')]
+  return new Map(tables.map((table) => [table, overhangOf(table)]))
 }
 
 /** An image cannot scroll, and starts all animations anew. */
@@ -79,7 +101,7 @@ const dropOddNames = (copy: Element) => {
 }
 
 /** The page as markup that also says what was typed, chosen and painted. */
-const copyPage = () => {
+const copyPage = (overhangs: Map<Element, number>) => {
   const copy = document.importNode(root, true)
   for (const [shown, copied] of pairs(copy, 'input')) {
     copied.defaultValue = shown.value
@@ -92,7 +114,7 @@ const copyPage = () => {
     copied.defaultSelected = shown.selected
   }
   for (const [shown, copied] of pairs(copy, 'table')) {
-    if (overhang(shown)) copied.style.overflow = 'visible'
+    if (overhangs.get(shown)) copied.style.overflow = 'visible'
   }
   for (const [shown, copied] of pairs(copy, 'canvas')) {
     copied.replaceWith(stillOf(shown))
@@ -137,11 +159,10 @@ const embedImages = async (svg: string) => {
   return svg.replace(BLOB_URL, (url) => images[urls.indexOf(url)])
 }
 
-const contentSize = () => {
+const contentSize = (overhangs: number[]) => {
   const { scrollWidth, clientHeight, offsetHeight } = root
   // A page can leave the scrolling to its body.
   const scrollHeight = Math.max(root.scrollHeight, document.body.scrollHeight)
-  const overhangs = [...document.querySelectorAll('table')].map(overhang)
   return {
     width: scrollWidth + Math.max(0, ...overhangs),
     height: scrollHeight > clientHeight ? scrollHeight : offsetHeight,
@@ -155,9 +176,10 @@ const takePicture = async () => {
   // A redrawn chart does not move, so none is caught halfway.
   redrawAll()
   await finishWork()
-  await finishPreview()
-  const { width, height } = contentSize()
-  const svg = await embedImages(asSvg(copyPage()))
+  await window.dareFrame.preview
+  const overhangs = findOverhangs()
+  const { width, height } = contentSize([...overhangs.values()])
+  const svg = await embedImages(asSvg(copyPage(overhangs)))
 
   const scale = Math.min(SHARPEST, LONGEST / Math.max(width, height))
   const canvas = new OffscreenCanvas(width * scale, height * scale)

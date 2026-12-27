@@ -14,7 +14,7 @@ import type {
   Conversation,
   Message,
 } from '../types/conversation'
-import { isSenderMessage, RagMode } from '../types/conversation'
+import { RagMode } from '../types/conversation'
 import { SenderType } from '@/utils/constants/conversation'
 import { ensemblePayload } from '@/utils/ensemble'
 import {
@@ -36,8 +36,7 @@ interface TurnThunkConfig {
 /** The model, sources, tools and settings every kind of turn runs with. */
 const buildTurnOptions = (
   state: RootState,
-  activeConversation: Conversation,
-  skill: string | null | undefined
+  activeConversation: Conversation
 ) => {
   const { conversation } = state
   const providerTools = selectProviderTools(state)
@@ -88,16 +87,7 @@ const buildTurnOptions = (
     },
     artifacts_enabled: activeConversation.artifactsEnabled ?? false,
     mcp_server_ids: activeConversation.selectedMcpServerIds || [],
-    skill: (selectModelCanMake(state) && skill) || undefined,
   }
-}
-
-/** The skill picked for the user's message with this id, or the one it answers. */
-const skillFor = (state: RootState, messageId: string) => {
-  const messages = state.conversation.activeConversationMessages
-  const upTo = messages.findIndex(({ id }) => id === messageId)
-  const earlier = messages.slice(0, upTo + 1).reverse()
-  return earlier.find(isSenderMessage)?.skill
 }
 
 export const sendSocketMessage = createAsyncThunk<
@@ -117,10 +107,12 @@ export const sendSocketMessage = createAsyncThunk<
       return rejectWithValue('No active conversation')
     }
 
-    const options = buildTurnOptions(state, activeConversation, message.skill)
+    const options = buildTurnOptions(state, activeConversation)
+    const skill = (selectModelCanMake(state) && message.skill) || undefined
     dispatch(
       socketSendMessage(activeConversation.conversationId, {
         ...options,
+        skill,
         message: message.message,
         sender_type: SenderType.PLAYER,
         images: (message.images ?? attachedImages).map(
@@ -129,7 +121,7 @@ export const sendSocketMessage = createAsyncThunk<
       })
     )
     // So that the user can ask for changes to what this message makes.
-    if (options.skill && !options.artifacts_enabled)
+    if (skill && !options.artifacts_enabled)
       dispatch(saveModelSettings({ artifactsEnabled: true }))
   }
 )
@@ -157,11 +149,7 @@ export const editSocketMessage = createAsyncThunk<
 
     dispatch(
       socketEditMessage(activeConversation.conversationId, messageId, {
-        ...buildTurnOptions(
-          state,
-          activeConversation,
-          skillFor(state, messageId)
-        ),
+        ...buildTurnOptions(state, activeConversation),
         message: newContent,
       })
     )
@@ -189,7 +177,7 @@ export const regenerateSocketResponse = createAsyncThunk<
       socketRegenerate(
         activeConversation.conversationId,
         messageId,
-        buildTurnOptions(state, activeConversation, skillFor(state, messageId))
+        buildTurnOptions(state, activeConversation)
       )
     )
   }

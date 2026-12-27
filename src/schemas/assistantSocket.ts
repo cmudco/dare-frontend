@@ -14,6 +14,13 @@ import {
   ProposalActionType,
   ProposalStatus,
 } from '@/utils/constants/assistant'
+import { ToolArgumentsSchema } from './toolCalls'
+
+const EndedStepStatusSchema = z.enum([
+  AssistantStepStatus.COMPLETED,
+  AssistantStepStatus.FAILED,
+  AssistantStepStatus.CANCELLED,
+])
 
 export const ProposalActionSchema = z.object({
   id: z.string(),
@@ -90,11 +97,8 @@ export const AssistantMessageSchema = z.object({
   toolCalls: z.array(
     z.object({
       name: z.string(),
-      status: z.enum([
-        AssistantStepStatus.COMPLETED,
-        AssistantStepStatus.FAILED,
-      ]),
-      arguments: z.record(z.string(), z.unknown()),
+      status: EndedStepStatusSchema,
+      arguments: ToolArgumentsSchema,
       round: z.number(),
     })
   ),
@@ -143,13 +147,13 @@ export const AssistantEventSchema = z.discriminatedUnion('type', [
     type: z.literal('tool_call_executing'),
     toolCallId: z.string(),
     toolName: z.string(),
-    arguments: z.record(z.string(), z.unknown()),
+    arguments: ToolArgumentsSchema,
   }),
   z.object({
     type: z.literal('tool_call_result'),
     toolCallId: z.string(),
     toolName: z.string(),
-    status: z.enum([AssistantStepStatus.COMPLETED, AssistantStepStatus.FAILED]),
+    status: EndedStepStatusSchema,
   }),
   z.object({
     type: z.literal('assistant_message'),

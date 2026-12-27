@@ -1,4 +1,3 @@
-import type { UnknownAction } from '@reduxjs/toolkit'
 import type { ArtifactKind } from '@/utils/constants/artifact'
 
 /** One version of something made in a chat or a workflow run. */
@@ -9,13 +8,14 @@ export interface Artifact {
   kind: ArtifactKind
   title: string
   version: number
-  createdAt: string
   /** Null in lists for a PDF and for an older version. */
   content: string | null
   /** The language of the code block it was opened from. */
   language: string | null
   /** The reply it was made in. */
   messageId: number | null
+  /** Made by an answer of that reply which has since been written anew. */
+  isDraft: boolean
   /** How many characters of that reply came before it, if known. */
   position: number | null
   /** Null in a workflow run. */
@@ -38,6 +38,19 @@ export type ArtifactSource = Pick<
   LoadedArtifact,
   'kind' | 'title' | 'content' | 'language'
 >
+
+/** The source of a version as a person changed it. */
+export interface SourceEdit {
+  artifactId: number
+  content: string
+}
+
+/** What was typed over a version and is not saved. */
+export interface UnsavedSource {
+  content: string
+  /** Its chat; null in a workflow run. */
+  conversationId: string | null
+}
 
 /** Opens a code block of a reply as an artifact. */
 export interface SnippetArtifactRequest {
@@ -65,8 +78,8 @@ export interface ArtifactState {
   isFullScreen: boolean
   /** The open version shows its source, to be changed by hand. */
   isEditing: boolean
-  /** The source was changed and not saved. */
-  hasChanges: boolean
-  /** Would lose those changes, so it waits for an answer. */
-  heldAction: UnknownAction | null
+  /** By the version it was typed over. */
+  unsaved: Record<number, UnsavedSource>
+  /** Versions whose changed source is on its way to the server. */
+  savingIds: number[]
 }

@@ -25,8 +25,9 @@ const FrameView = ({ kind, artifact, actions }: FrameViewProps) => {
   const frame = useFrame(kind, artifact)
   const askForFix = useAskForFix(artifact, frame.error)
   // Until the reply ends, the model may still put right what failed.
-  const isBeingWritten = useAppSelector((state) =>
-    selectIsBeingWritten(state, artifact.messageId)
+  const isBeingWritten = useAppSelector(
+    (state) =>
+      !artifact.isDraft && selectIsBeingWritten(state, artifact.messageId)
   )
   const { title } = artifact
   const { file } = traitsOf(artifact.kind)

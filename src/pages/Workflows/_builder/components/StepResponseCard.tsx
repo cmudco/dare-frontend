@@ -19,7 +19,6 @@ import {
   ChevronDown,
   ChevronUp,
   Wrench,
-  XCircle,
   ListTree,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -37,6 +36,8 @@ import type {
 import { openArtifact, selectMadeByStep } from '@/redux/artifactSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import ArtifactCard from '@/components/Artifacts/ArtifactCard'
+import { getStatusIcon } from '@/components/Conversation/ToolActivity/toolStatusIcon'
+import { ToolCallStatus } from '@/utils/constants/toolCalls'
 import {
   getToolPresentation,
   getToolSourceLabel,
@@ -56,16 +57,6 @@ export interface StepResponseCardProps {
   toolCalls?: WorkflowStepToolCall[]
   artifactIds?: number[]
   contextTrace?: NodeState['contextTrace']
-}
-
-const toolCallStatusIcon = (status: string) => {
-  if (status === 'completed')
-    return (
-      <CheckCircle className='h-3 w-3 text-green-600 dark:text-green-400' />
-    )
-  if (status === 'failed')
-    return <XCircle className='h-3 w-3 text-destructive' />
-  return <Loader2 className='h-3 w-3 animate-spin text-dare' />
 }
 
 export const StepResponseCard = memo(function StepResponseCard({
@@ -140,7 +131,7 @@ export const StepResponseCard = memo(function StepResponseCard({
               className='flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs'
             >
               <Wrench className='h-3 w-3 shrink-0 text-muted-foreground' />
-              {toolCallStatusIcon(call.status)}
+              {getStatusIcon(call.status)}
               <span className='font-medium text-foreground'>
                 {getToolPresentation(call.toolName).title}
               </span>
@@ -153,7 +144,16 @@ export const StepResponseCard = memo(function StepResponseCard({
                   ` · ${call.executionTimeMs}ms`}
               </span>
               {call.error && (
-                <span className='truncate text-destructive'>{call.error}</span>
+                <span
+                  className={cn(
+                    'truncate',
+                    call.status === ToolCallStatus.CANCELLED
+                      ? 'text-muted-foreground'
+                      : 'text-destructive'
+                  )}
+                >
+                  {call.error}
+                </span>
               )}
             </div>
           ))}

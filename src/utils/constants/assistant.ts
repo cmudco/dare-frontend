@@ -12,11 +12,12 @@ export enum AssistantMessageStatus {
   FAILED = 'failed',
 }
 
-/** A tool call's state; persisted calls are only ever completed or failed. */
+/** A tool call's state. A refused call is cancelled: it never ran. */
 export enum AssistantStepStatus {
   RUNNING = 'running',
   COMPLETED = 'completed',
   FAILED = 'failed',
+  CANCELLED = 'cancelled',
 }
 
 export const START_PAGE_TOUR_TOOL = 'start_page_tour'

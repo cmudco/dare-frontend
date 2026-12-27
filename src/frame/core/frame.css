@@ -38,6 +38,39 @@ textarea {
   color: inherit;
 }
 
+/* A drawing fills its place, also where a page centers its content. */
+.fluid {
+  display: grid;
+  width: 100%;
+}
+
+:where(:has(> .fluid)) {
+  place-self: stretch;
+}
+
+:where(dialog:has(.fluid)) {
+  width: 100%;
+}
+
+/*
+ * A place in a row is as wide as its content. This empty box asks for 240px
+ * and gives way, so a neighbor keeps its half.
+ */
+.fluid::after {
+  display: grid;
+  grid-template-columns: minmax(0, min(240px, 40vw));
+  content: '';
+}
+
+/*
+ * What is drawn to fit has no width of its own, and beside a long text none
+ * would be left. With a sixth of the frame, four still fit in a row.
+ */
+.fluid > .drawn {
+  contain: inline-size;
+  contain-intrinsic-inline-size: min(240px, 100vw / 6);
+}
+
 .drawing > h3 {
   margin: 0 0 14px;
   font-size: 17px;
@@ -56,7 +89,7 @@ textarea {
   font-size: 13px;
 }
 
-.bars {
+.bars > div {
   display: grid;
   grid-template-columns: minmax(0, 15em) minmax(40%, 1fr) auto;
   gap: 9px 14px;
@@ -101,7 +134,7 @@ textarea {
 }
 
 @media (width < 480px) {
-  .bars {
+  .bars > div {
     grid-template-columns: minmax(40%, 1fr) auto;
     gap: 9px 10px;
   }

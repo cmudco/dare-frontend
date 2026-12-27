@@ -1,15 +1,12 @@
 import { useEffect, useRef } from 'react'
 import {
   AlignLeft,
-  AppWindow,
-  ChartColumn,
   ChevronDown,
-  FileText,
   Plus,
-  Presentation,
   Shapes,
   type LucideIcon,
 } from 'lucide-react'
+import { traitsOf } from '@/components/Artifacts/kinds'
 import { Button } from '@/components/ui/button'
 import {
   DropdownMenu,
@@ -24,14 +21,6 @@ import { saveModelSettings } from '@/redux/asyncThunks/conversation'
 import { fetchSkills } from '@/redux/asyncThunks/skill'
 import { pickSkill, selectModelCanMake } from '@/redux/conversationSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-
-/** The server names its icons as Lucide does. */
-const SKILL_ICONS: Record<string, LucideIcon> = {
-  'app-window': AppWindow,
-  'chart-column': ChartColumn,
-  'file-text': FileText,
-  presentation: Presentation,
-}
 
 const WITHOUT_TOOLS = "This model can't make things"
 
@@ -84,10 +73,7 @@ const MakeMenu = ({ onPicked, disabled }: MakeMenuProps) => {
   const hasPicked = useRef(false)
 
   const toMake = skills.map(
-    (skill): Choice => ({
-      ...skill,
-      icon: SKILL_ICONS[skill.icon] ?? Shapes,
-    })
+    (skill): Choice => ({ ...skill, icon: traitsOf(skill.name).icon })
   )
   const picked = modelCanMake
     ? toMake.find(({ name }) => name === pickedSkill)

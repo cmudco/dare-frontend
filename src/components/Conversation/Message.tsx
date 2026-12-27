@@ -47,6 +47,7 @@ import {
   selectMadeBefore,
   selectVisualsIn,
 } from '@/redux/artifactSlice'
+import { selectIsVisitor } from '@/redux/conversationSlice'
 import type { Artifact } from '@/redux/types/artifact'
 import MessageBody from './MessageBody'
 import { MessageActivity } from './MessageActivity/MessageActivity'
@@ -72,7 +73,7 @@ const Message: React.FC<MessageProps> = ({
   const activeConversation = useSelector(
     (state: RootState) => state.conversation.activeConversation
   )
-  const isReadOnly = activeConversation?.isOwner === false
+  const isVisitor = useSelector(selectIsVisitor)
   const activeConversationMessages = useSelector(
     (state: RootState) => state.conversation.activeConversationMessages
   )
@@ -274,7 +275,7 @@ const Message: React.FC<MessageProps> = ({
           </div>
         )}
 
-        {isSenderMessage(message) && !message.streaming && !isReadOnly && (
+        {isSenderMessage(message) && !message.streaming && !isVisitor && (
           <div className='mt-2 mr-2 hidden shrink-0 flex-wrap items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:flex'>
             <button
               className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 transition-colors ${
@@ -540,7 +541,7 @@ const Message: React.FC<MessageProps> = ({
         )}
       </div>
 
-      {!isSenderMessage(message) && !message.streaming && !isReadOnly && (
+      {!isSenderMessage(message) && !message.streaming && !isVisitor && (
         <div className='flex w-full max-w-[95%] flex-wrap gap-x-1 pl-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:pl-10'>
           <button
             className='flex h-7 min-w-[28px] items-center justify-center rounded-sm bg-transparent p-1 text-muted-foreground transition-colors hover:text-foreground'

@@ -7,7 +7,6 @@ import {
   openFrame,
   showWhole,
   waitForMessages,
-  waitForPreview,
 } from './harness.mjs'
 
 const takePicture = async (page) => {
@@ -144,7 +143,8 @@ test('a page is whole in its picture, also what is out of sight', async () => {
     kind: 'page',
     width: 380,
     source: `<style>
-        body, table { margin: 0; padding: 0 }
+        body { padding: 0 60px }
+        table { margin: 0 }
         .half { height: 50vh }
         @keyframes appear { from { opacity: 0 } }
         .end { background: teal; animation: appear 1s }
@@ -156,12 +156,39 @@ test('a page is whole in its picture, also what is out of sight', async () => {
   })
   await frame.evaluate(() => window.scrollTo(0, 999))
   const picture = await takePicture(page)
-  const cell = await colorAt(page, picture, 500, 720)
+  const cell = await colorAt(page, picture, 60 + 500, 720)
   assert.deepEqual(cell.color, [0, 0, 255])
-  assert.ok(cell.size[0] >= 600, `${cell.size}`)
+  assert.ok(cell.size[0] >= 60 + 600 + 60, `${cell.size}`)
   const end = await colorAt(page, picture, 100, 700 + 41 + 340)
   assert.deepEqual(end.color, [0, 128, 128])
   assert.equal(end.size[1], 700 + 41 + 350)
+})
+
+test('a wide table shows whole unless it would cover what is seen', async () => {
+  const besideTable = {
+    'Zion, the busiest park': 760,
+    '<p>Zion</p>': 760,
+    '<p style="visibility: hidden">Zion</p>': 760 + 900 - 300,
+  }
+  for (const [beside, width] of Object.entries(besideTable)) {
+    const { page } = await openFrame({
+      kind: 'page',
+      source: `<div style="display: flex">
+          <div style="width: 300px"><table>
+            <tr><td style="min-width: 900px; background: blue">Visits</td></tr>
+          </table></div>${beside}</div>`,
+    })
+    // Between the end of the table and that of the text.
+    const { size, color } = await colorAt(
+      page,
+      await takePicture(page),
+      326,
+      50
+    )
+    assert.equal(size[0], width, beside)
+    assert.deepEqual(color, width > 760 ? [0, 0, 255] : [255, 255, 255], beside)
+    await page.close()
+  }
 })
 
 const TEXT = Array.from(
@@ -227,20 +254,14 @@ test('the picture of a deck waits for its preview', async () => {
         { name: 'Visits', labels: ['2019', '2024'], values: [4.49, 4.95] },
       ], { x: 5, y: 2, w: 7, h: 5 })`,
   })
-  const { page, frame } = opened
-  await waitForPreview(frame)
-  await assertTrue(opened, 'a deck')
-
-  const setBusy = (isBusy) =>
-    frame.evaluate((state) => {
-      document.querySelector('main').ariaBusy = state
-    }, `${isBusy}`)
-  await setBusy(true)
-  await ask(page, { type: 'dare:take-picture' })
-  await page.waitForTimeout(300)
-  assert.equal((await messagesOf(page, 'dare:picture')).length, 1)
-  await setBusy(false)
-  await waitForMessages(page, 'dare:picture', 2)
+  await opened.frame.evaluate(() => {
+    const later = () => new Promise((resolve) => setTimeout(resolve, 200))
+    const { style } = document.body
+    dareFrame.preview = dareFrame.preview
+      .then(later)
+      .then(() => (style.background = 'teal'))
+  })
+  await assertTrue(opened, 'a deck', 300)
 })
 
 test('the page hears when no picture can be made', async () => {

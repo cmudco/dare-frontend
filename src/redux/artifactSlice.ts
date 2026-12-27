@@ -11,6 +11,11 @@ import {
   fetchArtifacts,
   saveArtifactContent,
 } from './asyncThunks/artifact'
+import {
+  deleteConversation,
+  deleteMultipleConversations,
+} from './asyncThunks/conversation'
+import { deleteProject } from './asyncThunks/project'
 import { userLogout } from './asyncThunks/user'
 import { selectOpenChatId, updateActiveConversation } from './conversationSlice'
 import { SOCKET_REPORT_ARTIFACT } from './middleware/socketMiddleware'
@@ -20,6 +25,7 @@ import type {
   ArtifactReport,
   ArtifactState,
   SavedArtifact,
+  SourceEdit,
 } from './types/artifact'
 import type { Message } from './types/conversation'
 
@@ -44,8 +50,8 @@ const initialState: ArtifactState = {
   openArtifactId: null,
   isFullScreen: false,
   isEditing: false,
-  hasChanges: false,
-  heldAction: null,
+  unsaved: {},
+  savingIds: [],
 }
 
 /** A version never changes, so content that is known stays known. */
@@ -60,14 +66,15 @@ const remember = (state: ArtifactState, artifact: Artifact) => {
 const show = (state: ArtifactState, artifactId: number | null) => {
   state.openArtifactId = artifactId
   state.isFullScreen = state.isFullScreen && artifactId !== null
-  state.isEditing = false
-  state.hasChanges = false
-  state.heldAction = null
+  // Text that waits to be saved is what the person came back for.
+  state.isEditing = artifactId !== null && artifactId in state.unsaved
 }
 
-const open = (state: ArtifactState, artifact: Artifact) => {
-  remember(state, artifact)
-  show(state, artifact.id)
+/** Nobody can come back to what was typed in a deleted chat. */
+const forgetChats = (state: ArtifactState, conversationIds: string[]) => {
+  for (const [id, { conversationId }] of Object.entries(state.unsaved))
+    if (conversationId && conversationIds.includes(conversationId))
+      delete state.unsaved[Number(id)]
 }
 
 /** A visual made in a reply is shown there. */
@@ -96,8 +103,9 @@ const artifactSlice = createSlice({
         state,
         action: PayloadAction<{ artifact: Artifact; isEditing: boolean }>
       ) {
-        open(state, action.payload.artifact)
-        state.isEditing = action.payload.isEditing
+        remember(state, action.payload.artifact)
+        show(state, action.payload.artifact.id)
+        state.isEditing ||= action.payload.isEditing
       },
     },
     closeArtifact(state) {
@@ -106,15 +114,19 @@ const artifactSlice = createSlice({
     setFullScreen(state, action: PayloadAction<boolean>) {
       state.isFullScreen = action.payload
     },
-    setEditing(state, action: PayloadAction<boolean>) {
-      state.isEditing = action.payload
+    startEditing(state) {
+      state.isEditing = true
     },
-    setHasChanges(state, action: PayloadAction<boolean>) {
-      state.hasChanges = action.payload
+    changeSource(state, { payload }: PayloadAction<SourceEdit>) {
+      const { artifactId, content } = payload
+      const { content: saved, conversationId } = state.artifacts[artifactId]
+      if (content === saved) delete state.unsaved[artifactId]
+      else state.unsaved[artifactId] = { content, conversationId }
     },
-    /** Keeps what would lose the changes, or lets go of it. */
-    holdAction(state, action: PayloadAction<UnknownAction | null>) {
-      state.heldAction = action.payload
+    /** Goes back to a version as it was saved. */
+    discardChanges(state, { payload }: PayloadAction<number>) {
+      delete state.unsaved[payload]
+      state.isEditing = false
     },
   },
   extraReducers: (builder) => {
@@ -143,10 +155,23 @@ const artifactSlice = createSlice({
       .addCase(fetchArtifactContent.fulfilled, (state, { payload }) => {
         remember(state, payload)
       })
+      .addCase(saveArtifactContent.pending, (state, { meta }) => {
+        state.savingIds.push(meta.arg.artifactId)
+      })
       .addCase(saveArtifactContent.fulfilled, (state, { payload, meta }) => {
-        const isStillOpen = state.openArtifactId === meta.arg.artifactId
-        if (isStillOpen) open(state, payload)
-        else remember(state, payload)
+        const { artifactId } = meta.arg
+        remember(state, payload)
+        delete state.unsaved[artifactId]
+        if (state.openArtifactId === artifactId) show(state, payload.id)
+      })
+      .addCase(deleteConversation.fulfilled, (state, { payload }) => {
+        forgetChats(state, [payload])
+      })
+      .addCase(deleteMultipleConversations.fulfilled, (state, { payload }) => {
+        forgetChats(state, payload)
+      })
+      .addCase(deleteProject.fulfilled, (state, { payload }) => {
+        forgetChats(state, payload.conversationIds)
       })
       .addCase(updateActiveConversation, (state, { payload }) => {
         const { artifacts, openArtifactId } = state
@@ -166,6 +191,11 @@ const artifactSlice = createSlice({
         )
       })
       .addCase(userLogout.pending, () => initialState)
+      .addMatcher(saveArtifactContent.settled, (state, { meta }) => {
+        state.savingIds = state.savingIds.filter(
+          (id) => id !== meta.arg.artifactId
+        )
+      })
       .addMatcher(isReport, (state, { payload }) => {
         state.unreportedIds = state.unreportedIds.filter(
           (id) => id !== payload.artifactId
@@ -174,12 +204,11 @@ const artifactSlice = createSlice({
       .addMatcher(isMessage, (state, { payload }) => {
         const isNewRun = payload.regenerate && payload.streaming
         if (!isNewRun) return
-        // As on the server: what the last run made stays in the chat, without
-        // its place in the reply.
+        // As on the server: it stays in the chat, but not in the reply.
         Object.values(state.artifacts)
           .filter(({ messageId }) => messageId === Number(payload.id))
           .forEach((artifact) => {
-            artifact.messageId = null
+            artifact.isDraft = true
           })
       })
   },
@@ -189,9 +218,9 @@ export const {
   openArtifact,
   closeArtifact,
   setFullScreen,
-  setEditing,
-  setHasChanges,
-  holdAction,
+  startEditing,
+  changeSource,
+  discardChanges,
 } = artifactSlice.actions
 
 /** All versions, oldest first: number keys keep their order in an object. */
@@ -207,12 +236,19 @@ const newestVersions = (artifacts: Artifact[]) => [
   ).values(),
 ]
 
-const selectMadeIn = createSelector(
+const selectAllFrom = createSelector(
   [selectAll, (_: RootState, messageId: string) => Number(messageId)],
   (artifacts, messageId) =>
-    newestVersions(
-      artifacts.filter((artifact) => artifact.messageId === messageId)
-    )
+    artifacts.filter((artifact) => artifact.messageId === messageId)
+)
+
+const selectMadeIn = createSelector([selectAllFrom], (artifacts) =>
+  newestVersions(artifacts.filter(({ isDraft }) => !isDraft))
+)
+
+/** What a reply made before it was written anew. */
+export const selectMadeBefore = createSelector([selectAllFrom], (artifacts) =>
+  newestVersions(artifacts.filter(({ isDraft }) => isDraft))
 )
 
 /** The visuals of a reply, each in the last version that the reply made. */
@@ -223,30 +259,6 @@ export const selectVisualsIn = createSelector([selectMadeIn], (made) =>
 /** Everything else made in a reply, in the same way. */
 export const selectCardsIn = createSelector([selectMadeIn], (made) =>
   made.filter((artifact) => !isInReply(artifact))
-)
-
-/**
- * What a reply made before it was written anew. Such a version has lost its
- * reply, so its time tells: until the next message, only this reply made things.
- */
-export const selectMadeBefore = createSelector(
-  [
-    selectAll,
-    ({ conversation }: RootState) => conversation.activeConversationMessages,
-    (_: RootState, messageId: string) => messageId,
-  ],
-  (artifacts, messages, messageId) => {
-    const at = messages.findIndex(({ id }) => id === messageId)
-    const [start, end = Infinity] = messages
-      .slice(at, at + 2)
-      .map(({ createdAt }) => Date.parse(createdAt))
-    const isFromHere = ({ messageId, position, createdAt }: Artifact) =>
-      messageId === null &&
-      position !== null &&
-      Date.parse(createdAt) >= start &&
-      Date.parse(createdAt) < end
-    return newestVersions(artifacts.filter(isFromHere))
-  }
 )
 
 /** All versions of a thing, newest first. */
@@ -288,5 +300,9 @@ export const selectOpenArtifact = (state: RootState) => {
   const artifact = openArtifactId === null ? null : artifacts[openArtifactId]
   return artifact?.conversationId === selectOpenChatId(state) ? artifact : null
 }
+
+/** Whether anything typed anywhere waits to be saved. */
+export const selectHasUnsaved = ({ artifact }: RootState) =>
+  Object.keys(artifact.unsaved).length > 0
 
 export default artifactSlice.reducer

@@ -17,27 +17,6 @@ const findTarget = (target: Target) => {
   return place
 }
 
-/** Hidden, it has no box at all; a frame that opens has no width either. */
-const isTooNarrow = (drawn: Element) =>
-  window.innerWidth > 100 &&
-  drawn.getClientRects().length > 0 &&
-  drawn.clientWidth === 0
-
-const pageIsLoaded = async () => {
-  if (document.readyState === 'complete') return
-  await new Promise((loaded) => window.addEventListener('load', loaded))
-}
-
-/** A page may open its places while it loads, or right after. */
-const demandWidth = async (place: HTMLElement) => {
-  await pageIsLoaded()
-  // Out of sight, a frame gets no requestAnimationFrame.
-  await new Promise((later) => setTimeout(later, 20))
-  if ([...place.children].some(isTooNarrow)) {
-    throw new Error('The element to draw in has no width.')
-  }
-}
-
 const appendSection = ({ title, note }: SectionText) => {
   const section = element('section', { className: 'drawing' })
   if (title) section.append(element('h3', { textContent: title }))
@@ -60,9 +39,7 @@ export const drawingFunction =
         args.length === 2
           ? [findTarget(args[0]), args[1]]
           : [appendSection(textOf(args[0])), args[0]]
-      const result = draw(place, options)
-      window.dareFrame.waitFor(demandWidth(place))
-      return result
+      return draw(place, options)
     } catch (error) {
       // Each part bundles its own run.ts; only core's, on window, reports.
       window.dareFrame.fail(error)

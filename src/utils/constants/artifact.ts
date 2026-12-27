@@ -29,6 +29,9 @@ export const FENCE_KINDS: Record<string, ArtifactKind> = {
   svg: ArtifactKind.SVG,
 }
 
+/** From here on, Tailwind's `lg`, the panel has a place of its own. */
+export const PANEL_FITS_BESIDE = '(min-width: 1024px)'
+
 export interface FileFormat {
   extension: string
   mimeType: string

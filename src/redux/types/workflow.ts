@@ -1,3 +1,5 @@
+import type { ToolArguments } from '@/schemas/toolCalls'
+import type { ToolCallStatus } from '@/utils/constants/toolCalls'
 import { WorkflowRunStepStatus } from '@/utils/constants/workflows'
 import type { Artifact } from './artifact'
 import type { ContextTrace } from './conversation'
@@ -39,10 +41,10 @@ export interface WorkflowStepToolCall {
   serverSlug: string
   origin: string
   toolName: string
-  arguments?: Record<string, unknown>
+  arguments?: ToolArguments
   roundIndex?: number
   round?: number
-  status: string
+  status: ToolCallStatus
   result?: string | null
   error?: string | null
   executionTimeMs?: number

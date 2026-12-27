@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import {
   ask,
+  atOnce,
   DARK,
   messagesOf,
   openFrame,
@@ -235,30 +236,77 @@ test('drawing on a target replaces what was there', async () => {
 })
 
 const DRAWINGS = [
-  `bars('#side', { rows: [['Zion', 4.95]] })`,
-  `lines('#side', { x: [2019, 2024], series: [['Zion', [4.49, 4.95]]] })`,
-  `flow('#side', { nodes: [{ id: 'zion', title: 'Zion' }] })`,
+  `bars(side, { rows: [['Zion', 4.95]] })`,
+  `lines(side, { x: [2019, 2024], series: [['Zion', [4.49, 4.95]]] })`,
+  `flow(side, { nodes: [{ id: 'zion', title: 'Zion' }] })`,
+]
+const SIDE = '<div id="side"></div>'
+const TEXT = `The parks of the United States had more visitors last year than
+  ever, and Zion was the busiest of them all in the summer months.`
+const beside = (style, side = SIDE, textStyle = '') =>
+  `<div style="gap: 24px; ${style}">${side}
+    <div id="text" style="${textStyle}">${TEXT}</div></div>`
+const CARD = `<div style="padding: 16px; border: 1px solid">${SIDE}</div>`
+
+/** With the least width of a drawing, and of a text beside it. */
+const PLACES = [
+  [SIDE, 712],
+  [`<div style="display: grid; place-items: center">${SIDE}</div>`, 712],
+  [beside('display: flex; flex-direction: column; align-items: center'), 712],
+  ['<dialog open id="side"></dialog>', 640],
+  [`<details><summary>More</summary>${SIDE}</details>`, 712],
+  [
+    `<style>#row { display: grid } .closed { grid-template-columns: 1fr 0fr }
+      .closed #side { min-width: 0; overflow: hidden }</style>
+      <div id="row" class="closed"><p>Zion</p>${SIDE}</div>`,
+    712,
+  ],
+  [beside('display: grid; grid-template-columns: 1fr 1fr'), 344, 344],
+  [beside('display: flex', SIDE, 'flex: 1'), 240, 380],
+  [
+    beside('display: flex', '<div id="side" style="flex-shrink: 0"></div>'),
+    240,
+    380,
+  ],
+  [beside('display: grid; grid-template-columns: auto 1fr'), 240, 380],
+  [beside('display: grid; grid-template-columns: max-content 1fr'), 240, 380],
+  [beside('display: flex'), 140, 500],
+  // The text takes all but the least that a drawing or a bar needs.
+  [beside('display: grid; grid-template-columns: 1fr auto'), 90, 500],
+  [
+    `<div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px">
+      ${CARD.repeat(4)}</div>`,
+    130,
+  ],
 ]
 
-test('a place needs a width once the page is there, not before', async () => {
-  const columns = (width) => `document.getElementById('park').style
-    .gridTemplateColumns = '1fr ${width}'`
+test('a drawing fills any place and leaves room for what is beside it', async () => {
   for (const drawing of DRAWINGS) {
-    const opening = (when) => ({
-      kind: 'page',
-      source: `<div id="park" style="display: grid; grid-template-columns: 1fr 0fr">
-          <p>Zion</p><div id="side" style="min-width: 0; overflow: hidden"></div>
-        </div>
-        <script>${drawing}; ${when}</script>`,
+    await atOnce(PLACES, async ([place, least, leastText = 0]) => {
+      const { page, frame, error } = await openFrame({
+        kind: 'page',
+        source: `<h1>Parks</h1>${place}<script>
+          for (const side of document.querySelectorAll('#side')) ${drawing}
+        </script>`,
+      })
+      const state = `${drawing} in ${place}`
+      assert.equal(error, null, state)
+      // Two of the places open only after the report.
+      await frame.evaluate(() => {
+        document.querySelector('details')?.setAttribute('open', '')
+        document.querySelector('.closed')?.classList.remove('closed')
+      })
+      await frame.waitForSelector('#side :is(svg, .bar)')
+      const [{ width }] = await frame.evaluate(boxesOf, '#side')
+      const [text] = await frame.evaluate(boxesOf, '#text')
+      assert.ok(width >= least, `${state}: ${width}px`)
+      if (text) assert.ok(text.width >= leastText, `${state}: ${text.width}px`)
+      const pageWidth = await frame.evaluate(
+        'document.documentElement.scrollWidth'
+      )
+      assert.equal(pageWidth, 760, state)
+      await page.close()
     })
-    const closed = await openFrame(opening(''))
-    assert.equal(closed.error, 'The element to draw in has no width.', drawing)
-    const opened = await openFrame(
-      opening(`addEventListener('load', () => ${columns('1fr')})`)
-    )
-    assert.equal(opened.error, null, drawing)
-    await closed.page.close()
-    await opened.page.close()
   }
 })
 

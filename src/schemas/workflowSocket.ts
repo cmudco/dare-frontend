@@ -15,6 +15,8 @@
 import { z } from 'zod'
 import type { Artifact } from '@/redux/types/artifact'
 import type { ArtifactKind } from '@/utils/constants/artifact'
+import { ToolCallStatus } from '@/utils/constants/toolCalls'
+import { ToolArgumentsSchema } from './toolCalls'
 
 // ════════════════════════════════════════════════════════════════════════════
 // SHARED SCHEMAS
@@ -55,9 +57,9 @@ const ToolCallSchema = z
     serverSlug: z.string(),
     origin: z.string(),
     toolName: z.string(),
-    arguments: z.record(z.string(), z.unknown()).optional(),
+    arguments: ToolArgumentsSchema.optional(),
     roundIndex: z.number().optional(),
-    status: z.string(),
+    status: z.enum(ToolCallStatus),
     result: z.string().nullable().optional(),
     error: z.string().nullable().optional(),
     executionTimeMs: z.number().optional(),
@@ -71,10 +73,10 @@ const ArtifactSchema = z.object({
   kind: z.custom<ArtifactKind>((kind) => typeof kind === 'string'),
   title: z.string(),
   version: z.number(),
-  createdAt: z.string(),
   content: z.string().nullable(),
   language: z.string().nullable(),
   messageId: z.number().nullable(),
+  isDraft: z.boolean(),
   position: z.number().nullable(),
   conversationId: z.string().nullable(),
 }) satisfies z.ZodType<Artifact>
@@ -217,7 +219,7 @@ export const WorkflowToolCallExecutingSchema = z
     origin: z.string(),
     round: z.number(),
     status: z.literal('executing'),
-    arguments: z.record(z.string(), z.unknown()).optional(),
+    arguments: ToolArgumentsSchema.optional(),
   })
   .passthrough()
 
@@ -230,7 +232,11 @@ export const WorkflowToolCallResultSchema = z
     serverSlug: z.string(),
     origin: z.string(),
     round: z.number(),
-    status: z.enum(['completed', 'failed']),
+    status: z.enum([
+      ToolCallStatus.COMPLETED,
+      ToolCallStatus.FAILED,
+      ToolCallStatus.CANCELLED,
+    ]),
     error: z.string().nullable().optional(),
     dareResult: z.unknown().optional(),
     mcpResult: z.unknown().optional(),

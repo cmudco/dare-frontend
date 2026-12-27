@@ -1,6 +1,7 @@
 /**
  * pptx-renderer 1.4 misreads the charts that PptxGenJS writes. Each fix here
- * can go once the library shows its chart like PowerPoint.
+ * can go once the library shows its chart like PowerPoint. The patterns fit
+ * the XML of one version, so package.json pins both.
  */
 import type { EChartsType } from 'echarts/core'
 import { format, isValidFormat } from 'numfmt'

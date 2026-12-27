@@ -45,7 +45,7 @@ Ask in the chat, as you would ask a person: “Start with a rent of $1,500” or
 
 To turn a visual into something you can explore, point at it and choose **Make it a page**. On a phone the button is always there.
 
-You can also change a page yourself: choose **Edit** to see its code, change it, and choose **Save**. Save before you go to another part of DARE, such as Sources; unsaved changes are lost there. For slides and documents, download the file and edit it in PowerPoint or Word.
+You can also change a page yourself: choose **Edit** to see its code, change it, and choose **Save**. You can leave it half done: DARE keeps what you typed and shows it when you open that version again, until you save it, choose **Discard changes**, reload the tab or sign out. For slides and documents, download the file and edit it in PowerPoint or Word.
 
 ### Go back to an earlier version
 

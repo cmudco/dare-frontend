@@ -2,8 +2,6 @@
 export interface Skill {
   name: string
   label: string
-  /** A Lucide icon name, such as `file-text`. */
-  icon: string
   hint: string
 }
 

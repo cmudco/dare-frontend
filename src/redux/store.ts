@@ -31,7 +31,6 @@ import suggestionReducer from './suggestionSlice'
 import releaseNotesReducer from './releaseNotesSlice'
 import assessmentReducer from './assessmentSlice'
 import { socketMiddleware } from './middleware/socketMiddleware'
-import { unsavedChangesMiddleware } from './middleware/unsavedChangesMiddleware'
 import { workflowSocketMiddleware } from './middleware/workflowSocketMiddleware'
 import { assistantSocketMiddleware } from './middleware/assistantSocketMiddleware'
 import ensembleReducer from './ensembleSlice'
@@ -107,7 +106,6 @@ export const store = configureStore({
 
     debugLog('🔌 Socket.IO middleware registered')
     return middlewares
-      .concat(unsavedChangesMiddleware)
       .concat(socketMiddleware)
       .concat(workflowSocketMiddleware)
       .concat(assistantSocketMiddleware)

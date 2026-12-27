@@ -14,6 +14,8 @@ export interface DareFrame {
   /** This did not work. The first failure is what the page hears. */
   fail(error: unknown): void
   tell(message: FrameMessage, transfer?: Transferable[]): void
+  /** The drawing of a file's preview. The report does not wait for it. */
+  preview?: Promise<void>
 }
 
 declare global {

@@ -30,10 +30,10 @@ const finish = async (preview: HTMLElement, drawing: Promise<void>) => {
   preview.ariaBusy = 'false'
 }
 
-/** Nothing waits for the preview: it can fail, or be off screen for long. */
+/** Only a picture waits for the preview: it can fail, or take long. */
 export const handOver = (bytes: ArrayBuffer, show: ShowPreview) => {
   window.dareFrame.tell({ type: 'dare:file', bytes })
   const preview = element('main', { ariaBusy: 'true' })
   document.body.append(preview)
-  finish(preview, show(bytes, preview))
+  window.dareFrame.preview = finish(preview, show(bytes, preview))
 }

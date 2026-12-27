@@ -63,7 +63,11 @@ export const createDrawing = (nodes: FlowNode[], graph: Graph) => {
   for (const part of [...bands, picture, ...labels]) part.ariaHidden = 'true'
   const stage = element('div', { className: 'stage' }, ...bands, picture)
   stage.append(...boxes, ...labels)
-  const root = element('div', { className: 'flow pending' }, stage)
+  const root = element(
+    'div',
+    { className: 'flow fluid pending' },
+    element('div', { className: 'drawn' }, stage)
+  )
   return { root, stage, bands, boxes, arrows, labels }
 }
 

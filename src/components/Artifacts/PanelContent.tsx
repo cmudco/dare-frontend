@@ -36,8 +36,7 @@ const Content = ({ artifact, actions }: PanelContentProps) => {
       />
     )
   if (!loaded) return <Skeleton className='m-4 h-64' />
-  if (isEditing && !isReadOnly)
-    return <SourceEditor artifact={loaded} actions={actions} />
+  if (isEditing && !isReadOnly) return <SourceEditor artifact={loaded} />
   if (frame)
     return <FrameView kind={frame} artifact={loaded} actions={actions} />
   return (

@@ -71,11 +71,12 @@ const update = (drawing: Drawing) => {
 
 const refresh = (drawing: Drawing) => onceFontIsLoaded(() => update(drawing))
 
+const putIn = (place: HTMLElement, canvas: HTMLElement) =>
+  place.replaceChildren(element('div', { className: 'fluid' }, canvas))
+
 const startDrawing = (place: HTMLElement): Drawing => {
-  const canvas = element('div')
-  // Else the width of the drawing would keep its column from shrinking.
-  canvas.style.contain = 'inline-size'
-  place.replaceChildren(canvas)
+  const canvas = element('div', { className: 'drawn' })
+  putIn(place, canvas)
   const chart = init(canvas, null, { renderer: 'svg' })
   const drawing = { canvas, chart, height: 0, optionFor: () => ({}) }
   const release = () => {
@@ -109,7 +110,7 @@ export const draw = (
   chart.off()
   canvas.style.height = `${height}px`
   // bars() may have drawn here since.
-  if (!place.contains(canvas)) place.replaceChildren(canvas)
+  if (!place.contains(canvas)) putIn(place, canvas)
   // A height that the page gave its element would cut or stretch the drawing.
   place.style.height = 'auto'
   refresh(drawing)

@@ -1,5 +1,6 @@
 import type { Dispatch } from '@reduxjs/toolkit'
 import type { StepCompletedEvent } from '@/schemas/workflowSocket'
+import { PANEL_FITS_BESIDE } from '@/utils/constants/artifact'
 import { artifactSaved, stepArtifactsReceived } from '../artifactSlice'
 import { selectOpenChatId } from '../conversationSlice'
 import type { RootState } from '../store'
@@ -8,13 +9,13 @@ import type { WorkflowRun, WorkflowRunPayload } from '../types/workflow'
 import { stepCompleted } from '../workflowBuilder/actions'
 
 /**
- * Below Tailwind's `lg` the panel covers the chat, also a message half written.
+ * On a narrow window the panel covers the chat, also a message half written.
  * After sending, the box often keeps the focus, but it is empty.
  */
 const wouldCoverTyping = () => {
   const field = document.activeElement
   const isTyping = field instanceof HTMLTextAreaElement && field.value !== ''
-  return isTyping && !window.matchMedia('(min-width: 1024px)').matches
+  return isTyping && !window.matchMedia(PANEL_FITS_BESIDE).matches
 }
 
 /** A version saved just now. A chat that was left brings it when it is opened. */

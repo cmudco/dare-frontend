@@ -1,12 +1,10 @@
 import { useSyncExternalStore } from 'react'
 import { selectOpenArtifact } from '@/redux/artifactSlice'
 import { useAppSelector } from '@/redux/hooks'
-
-/** From here on, Tailwind's `lg`, the panel has a place of its own. */
-const WIDE = '(min-width: 1024px)'
+import { PANEL_FITS_BESIDE } from '@/utils/constants/artifact'
 
 const watchWidth = (onChange: () => void) => {
-  const query = window.matchMedia(WIDE)
+  const query = window.matchMedia(PANEL_FITS_BESIDE)
   query.addEventListener('change', onChange)
   return () => query.removeEventListener('change', onChange)
 }
@@ -17,7 +15,7 @@ export const useBesidePanel = () => {
   const isFullScreen = useAppSelector((state) => state.artifact.isFullScreen)
   const isWide = useSyncExternalStore(
     watchWidth,
-    () => window.matchMedia(WIDE).matches
+    () => window.matchMedia(PANEL_FITS_BESIDE).matches
   )
   const isCovered = isOpen && (isFullScreen || !isWide)
   return {

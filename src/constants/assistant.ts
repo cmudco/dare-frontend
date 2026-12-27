@@ -7,6 +7,7 @@ import type {
   AssistantProposal,
   ProposalAction,
 } from '@/schemas/assistantSocket'
+import type { ToolArguments } from '@/schemas/toolCalls'
 import {
   ProposalActionStatus,
   ProposalActionType,
@@ -295,16 +296,16 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
 /** One-line description of a tool step, e.g. `Searched the DARE docs for "x"`. */
 export function describeToolStep(
   name: string,
-  args: Record<string, unknown>,
+  args: ToolArguments,
   running: boolean
 ): string {
-  if (name === RUN_ACTION && typeof args.name === 'string') {
+  if (name === RUN_ACTION && typeof args?.name === 'string') {
     const action = args.name.replace(/_/g, ' ')
     return `${running ? 'Working on' : 'Worked on'} “${action}”`
   }
   const step = TOOL_STEPS[name]
   const base = step ? (running ? step.running : step.done) : 'Using a tool'
-  const query = typeof args.query === 'string' ? args.query : null
+  const query = typeof args?.query === 'string' ? args.query : null
   return query ? `${base} for “${query}”` : base
 }
 

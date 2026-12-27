@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import type { ExecutionState } from '../types/workflowBuilder'
 import { OutputDisplayMode } from '../types/workflowBuilder'
 import type { WorkflowRun, NodeStatesMap } from '../types/workflow'
+import { ToolCallStatus } from '@/utils/constants/toolCalls'
 import { WorkflowRunStepStatus } from '@/utils/constants/workflows'
 import { artifactSaved } from '../artifactSlice'
 import { loadWorkflowIntoBuilder } from '../asyncThunks/workflowBuilder'
@@ -438,7 +439,7 @@ const executionSlice = createSlice({
           serverSlug,
           origin,
           round,
-          status: 'pending',
+          status: ToolCallStatus.PENDING,
         })
       })
       .addCase(workflowToolCallExecuting, (state, action) => {
@@ -461,7 +462,7 @@ const executionSlice = createSlice({
           serverSlug,
           origin,
           round,
-          status: 'executing',
+          status: ToolCallStatus.EXECUTING,
           arguments: args,
         })
       })

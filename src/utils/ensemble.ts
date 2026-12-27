@@ -2,6 +2,7 @@ import type {
   EnsembleBriefs,
   EnsembleConfig,
   EnsembleDepth,
+  EnsembleRole,
   PickerModel,
 } from '@/redux/types/conversation'
 
@@ -34,6 +35,13 @@ export const DEPTH_META: Record<
     label: 'Council',
     tagline: 'Panel, then peer review, then the chairman rules.',
   },
+}
+
+/** What one seat is called. */
+export const ROLE_LABELS: Record<EnsembleRole, string> = {
+  responder: 'Responder',
+  evaluator: 'Reviewer',
+  chairman: 'Chairman',
 }
 
 export const isEnsembleActive = (ensemble: EnsembleConfig): boolean =>

@@ -10,6 +10,7 @@
 import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/toolCalls'
 import type { ProviderTool } from '@/utils/constants/interactionMode'
 import type { ContextTrace, Deliberation } from '@/redux/types/conversation'
+import type { ToolArguments } from '@/schemas/toolCalls'
 import type {
   DareToolResult,
   McpToolResult,
@@ -59,7 +60,7 @@ export interface ToolCallAwaitingApprovalEvent extends ToolEventCorrelation {
   origin: ToolCallOrigin
   round: number
   status: ToolCallStatus.AWAITING_APPROVAL
-  arguments: Record<string, unknown>
+  arguments: ToolArguments
 }
 
 /**
@@ -71,7 +72,7 @@ export interface ToolApprovalsAnsweredEvent {
   calls: {
     id: string
     status: ToolCallStatus.PENDING | ToolCallStatus.CANCELLED
-    arguments: Record<string, unknown>
+    arguments: ToolArguments
   }[]
   approvedTools: string[]
   manualTools: ProviderTool[]
@@ -87,7 +88,7 @@ export interface ToolCallExecutingEvent extends ToolEventCorrelation {
   origin: ToolCallOrigin
   round: number
   status: ToolCallStatus.EXECUTING
-  arguments: Record<string, unknown>
+  arguments: ToolArguments
 }
 
 /**

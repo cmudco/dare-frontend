@@ -8,11 +8,15 @@ import {
 } from '@/api/artifacts'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { readAsDataUrl } from '@/utils/files'
-import { holdAction, openArtifact, setHasChanges } from '../artifactSlice'
+import { openArtifact } from '../artifactSlice'
 import { selectOpenChatId } from '../conversationSlice'
 import { socketReportArtifact } from '../middleware/socketMiddleware'
 import type { AppDispatch, RootState } from '../store'
-import type { Artifact, SnippetArtifactRequest } from '../types/artifact'
+import type {
+  Artifact,
+  SnippetArtifactRequest,
+  SourceEdit,
+} from '../types/artifact'
 
 interface Rejection {
   rejectValue: string
@@ -54,7 +58,7 @@ export const fetchArtifactContent = createAsyncThunk<
 /** Saves an edit by hand as the next version. */
 export const saveArtifactContent = createAsyncThunk<
   Artifact,
-  { artifactId: number; content: string },
+  SourceEdit,
   Rejection
 >(
   'artifact/saveArtifactContent',
@@ -91,15 +95,6 @@ export const openSnippetArtifact = createAsyncThunk<
     }
   }
 )
-
-/** Goes on with what was held back, without the changes. */
-export const discardChanges =
-  () => (dispatch: AppDispatch, getState: () => RootState) => {
-    const { heldAction } = getState().artifact
-    dispatch(setHasChanges(false))
-    dispatch(holdAction(null))
-    if (heldAction) dispatch(heldAction)
-  }
 
 /** A version made just now tells the server once whether it ran. */
 export const reportArtifact =

@@ -7,7 +7,7 @@ const HINT = 'Select a box to read more.'
 
 /** Shows the detail of the chosen box below the drawing. */
 export const addDetails = (
-  { root, boxes, arrows, labels }: Drawing,
+  { stage, boxes, arrows, labels }: Drawing,
   { nodes, hint = HINT }: FlowOptions,
   edges: Graph['edges'],
   chosenId?: string
@@ -32,5 +32,5 @@ export const addDetails = (
     if (detail) boxes[box].onclick = () => choose(box)
   })
   choose(nodes.findIndex(({ id, detail }) => detail && id === chosenId))
-  root.append(text)
+  stage.after(text)
 }
