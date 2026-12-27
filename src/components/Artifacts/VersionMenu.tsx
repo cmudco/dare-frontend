@@ -16,7 +16,7 @@ import {
 } from '@/redux/artifactSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { Artifact } from '@/redux/types/artifact'
-import { KINDS } from './kinds'
+import { traitsOf } from './kinds'
 
 /** Says what is open, and leads to its other versions and the chat's other things. */
 const VersionMenu = ({ artifact }: { artifact: Artifact }) => {
@@ -27,7 +27,7 @@ const VersionMenu = ({ artifact }: { artifact: Artifact }) => {
   const others = useAppSelector(selectMadeInChat).filter(
     ({ groupId }) => groupId !== artifact.groupId
   )
-  const text = `${KINDS[artifact.kind].label}, version ${artifact.version}`
+  const text = `${traitsOf(artifact.kind).label}, version ${artifact.version}`
 
   if (versions.length === 1 && others.length === 0)
     return <p className='text-xs text-muted-foreground'>{text}</p>
@@ -58,7 +58,7 @@ const VersionMenu = ({ artifact }: { artifact: Artifact }) => {
           </>
         )}
         {others.map((other) => {
-          const { icon: Icon } = KINDS[other.kind]
+          const { icon: Icon } = traitsOf(other.kind)
           return (
             <DropdownMenuItem
               key={other.id}

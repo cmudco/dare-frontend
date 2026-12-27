@@ -1,6 +1,6 @@
 import { ChevronRight } from 'lucide-react'
 import type { ArtifactKind } from '@/utils/constants/artifact'
-import { KINDS } from './kinds'
+import { traitsOf } from './kinds'
 import { PANEL_ID } from './usePanelFocus'
 
 interface ArtifactCardProps {
@@ -21,7 +21,7 @@ const ArtifactCard = ({
   disabled,
   onOpen,
 }: ArtifactCardProps) => {
-  const { label, icon: Icon } = KINDS[kind]
+  const { label, icon: Icon } = traitsOf(kind)
   return (
     <button
       type='button'

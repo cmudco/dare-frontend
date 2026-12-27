@@ -1,6 +1,9 @@
 import type { ViewerProps } from './types'
 
-/** Web pages made before the locked frame load parts from the network. */
+/**
+ * Web pages from html blocks in a reply, old and new. They run outside the locked
+ * frame, because many load parts from the network.
+ */
 const HtmlRenderer = ({ artifact }: ViewerProps) => (
   <iframe
     title={artifact.title || 'HTML artifact'}

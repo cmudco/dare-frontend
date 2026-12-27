@@ -12,7 +12,7 @@ import type { LoadedArtifact } from '@/redux/types/artifact'
 import { fileName, triggerBrowserDownload } from '@/utils/download'
 import { toast } from '@/utils/toast'
 import ActionButton from './ActionButton'
-import { KINDS } from './kinds'
+import { traitsOf } from './kinds'
 import type { Download } from './legacy/types'
 
 const asSource = (extension: string): Download => ({
@@ -22,7 +22,7 @@ const asSource = (extension: string): Download => ({
 })
 
 const downloadsOf = ({ kind, language }: LoadedArtifact) => {
-  const { downloads = [], source } = KINDS[kind]
+  const { downloads = [], source } = traitsOf(kind)
   return source ? [...downloads, asSource(source(language))] : downloads
 }
 

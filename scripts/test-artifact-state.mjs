@@ -16,6 +16,7 @@ const bundle = await build({
       export { receiveArtifact, receiveRun } from './src/redux/asyncThunks/receivedArtifacts';
       export { regenerateSocketResponse } from './src/redux/asyncThunks/socketMessages';
       export { default as workflowBuilder, stepError, workflowSubscribed } from './src/redux/workflowBuilder';
+      export { WorkflowEventSchema } from './src/schemas/workflowSocket';
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
@@ -78,6 +79,7 @@ const {
   updateSelectedModel,
   workflowBuilder,
   workflowSubscribed,
+  WorkflowEventSchema,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
 )
@@ -301,6 +303,21 @@ test('a step lists what it made in its newest version, also when it fails', () =
 
   store.dispatch(openArtifact(made(3, { ...inRun, groupId: 1, version: 2 })))
   assert.deepEqual(madeBy('a'), [3])
+})
+
+test('a step may bring a kind that this tab does not know yet', () => {
+  const event = {
+    ...made(1, { kind: 'poster', conversationId: null }),
+    type: 'artifact_saved',
+    workflowRunId: 5,
+    nodeId: 'a',
+    runStepId: 9,
+  }
+  assert.equal(WorkflowEventSchema.safeParse(event).success, true)
+  assert.equal(
+    WorkflowEventSchema.safeParse({ ...event, kind: 5 }).success,
+    false
+  )
 })
 
 test('a list keeps the content that was fetched before', async () => {

@@ -16,7 +16,7 @@ import type { LoadedArtifact } from '@/redux/types/artifact'
 import { runnerFor } from '@/utils/codeRunner/protocol'
 import { toast } from '@/utils/toast'
 import { EXTRA_EDITOR_LANGUAGES } from './editorLanguages'
-import { KINDS } from './kinds'
+import { traitsOf } from './kinds'
 
 interface SourceEditorProps {
   artifact: LoadedArtifact
@@ -102,7 +102,7 @@ const Editor = ({ artifact, actions }: SourceEditorProps) => {
 /** The source of a version, to be changed by hand. */
 const SourceEditor = ({ artifact, actions }: SourceEditorProps) => {
   const mode = useSelector(selectResolvedMode)
-  const file = `/source.${KINDS[artifact.kind].source?.(artifact.language)}`
+  const file = `/source.${traitsOf(artifact.kind).source?.(artifact.language)}`
   // New files make Sandpack start over and forget what was typed.
   const files = useMemo(
     () => ({ [file]: artifact.content }),

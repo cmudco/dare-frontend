@@ -1,3 +1,4 @@
+import { lazy } from 'react'
 import { createPortal } from 'react-dom'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useArtifactContent } from '@/hooks/useArtifactContent'
@@ -7,13 +8,12 @@ import type { Artifact } from '@/redux/types/artifact'
 import CopyButton from './CopyButton'
 import DownloadMenu from './DownloadMenu'
 import FrameView from './FrameView'
-import { KINDS } from './kinds'
-import { lazyPart } from './lazyPart'
+import { traitsOf } from './kinds'
 import LegacyView from './legacy/LegacyView'
 import Notice from './Notice'
 import PartBoundary from './PartBoundary'
 
-const SourceEditor = lazyPart(() => import('./SourceEditor'))
+const SourceEditor = lazy(() => import('./SourceEditor'))
 
 interface PanelContentProps {
   artifact: Artifact
@@ -25,7 +25,7 @@ const Content = ({ artifact, actions }: PanelContentProps) => {
   const { loaded, hasFailed, retry } = useArtifactContent(artifact)
   const isEditing = useAppSelector((state) => state.artifact.isEditing)
   const isReadOnly = useAppSelector(selectIsReadOnly)
-  const { frame, source } = KINDS[artifact.kind]
+  const { frame, source } = traitsOf(artifact.kind)
 
   if (hasFailed)
     return (

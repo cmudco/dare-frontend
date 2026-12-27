@@ -8,7 +8,7 @@ import { fileName, triggerBrowserDownload } from '@/utils/download'
 import ActionButton from './ActionButton'
 import type { FrameKind } from './frameProtocol'
 import ImageButton from './ImageButton'
-import { KINDS } from './kinds'
+import { traitsOf } from './kinds'
 import LockedFrame from './LockedFrame'
 import Notice from './Notice'
 import { useFrame } from './useFrame'
@@ -29,7 +29,7 @@ const FrameView = ({ kind, artifact, actions }: FrameViewProps) => {
     selectIsBeingWritten(state, artifact.messageId)
   )
   const { title } = artifact
-  const { file } = KINDS[artifact.kind]
+  const { file } = traitsOf(artifact.kind)
 
   const saveFile = () => {
     if (!file || !frame.file) return

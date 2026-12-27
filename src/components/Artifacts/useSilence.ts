@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react'
+import { watchView } from './watchView'
 
 /** Seconds in view after which a frame that has said nothing counts as stuck. */
 const PATIENCE = 20
@@ -18,16 +19,15 @@ export const useSilence = (
     if (!isCounting || !frame.current) return
     let isInView = false
     let seconds = 0
-    const observer = new IntersectionObserver((entries) => {
-      isInView = entries[entries.length - 1].isIntersecting
+    const stopWatching = watchView(frame.current, (isSeen) => {
+      isInView = isSeen
     })
-    observer.observe(frame.current)
     const clock = setInterval(() => {
       if (isInView && !document.hidden) seconds += 1
       if (seconds === PATIENCE) setIsTooLong(true)
     }, 1000)
     return () => {
-      observer.disconnect()
+      stopWatching()
       clearInterval(clock)
     }
   }, [frame, isCounting])

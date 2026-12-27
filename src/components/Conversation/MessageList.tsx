@@ -38,6 +38,7 @@ const MessageList = ({
 
   const prevConversationIdRef = useRef<string | undefined>(conversationId)
   const prevStreamingMessageIdRef = useRef<string | undefined>(undefined)
+  const isOpenedRef = useRef(false)
 
   const streamingMessageId = useMemo(() => {
     const last = messages[messages.length - 1]
@@ -60,6 +61,7 @@ const MessageList = ({
   useEffect(() => {
     if (conversationId !== prevConversationIdRef.current) {
       prevConversationIdRef.current = conversationId
+      isOpenedRef.current = false
       // Small delay to allow messages to render
       requestAnimationFrame(() => {
         forceScrollToBottom('auto')
@@ -80,9 +82,12 @@ const MessageList = ({
     prevStreamingMessageIdRef.current = streamingMessageId
   }, [streamingMessageId, forceScrollToBottom])
 
-  // Scroll on new messages - respects user scroll state
+  // Scroll on new messages - respects user scroll state. A chat opens at its
+  // end: gliding there would start every visual on the way.
   useEffect(() => {
-    scrollToBottom(isStreaming ? 'auto' : 'smooth')
+    const jumps = isStreaming || !isOpenedRef.current
+    scrollToBottom(jumps ? 'auto' : 'smooth')
+    isOpenedRef.current = true
   }, [messages, scrollToBottom, isStreaming])
 
   // A send request originates from the composer, so it cannot be missed if

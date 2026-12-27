@@ -2,7 +2,7 @@ import { useMemo } from 'react'
 import { SquarePen } from 'lucide-react'
 import ArtifactCard from '@/components/Artifacts/ArtifactCard'
 import InlineVisual from '@/components/Artifacts/InlineVisual'
-import { KINDS } from '@/components/Artifacts/kinds'
+import { traitsOf } from '@/components/Artifacts/kinds'
 import { PANEL_ID } from '@/components/Artifacts/usePanelFocus'
 import { Markdown } from '@/components/Markdown/Markdown'
 import type { MarkdownFence } from '@/components/Markdown/Markdown'
@@ -74,7 +74,7 @@ const MessageBody = ({ message, text, visuals }: MessageBodyProps) => {
     isComplete: boolean
   ) => {
     const isReady = isComplete && !isStreaming
-    const { label, name: pattern } = KINDS[kind]
+    const { label, name: pattern } = traitsOf(kind)
     const name = pattern?.exec(fence.code)?.[1]
     return (
       <ArtifactCard

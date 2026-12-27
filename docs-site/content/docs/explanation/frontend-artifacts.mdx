@@ -19,7 +19,8 @@ browser runs it and draws the result. Versions of one thing share a `groupId`.
 | Older ones | JSON, Mermaid, SVG, HTML, React, … | In the panel, by `legacy/` | As before           |
 
 `kinds.ts` has one row per kind: label, icon, and how it
-is shown, edited and saved. A new kind is a new row.
+is shown, edited and saved. A new kind is a new row. A tab that was open before the server learned a
+kind shows a plain card for it and asks for a reload.
 
 ## From the server to the screen
 
@@ -38,6 +39,10 @@ is shown, edited and saved. A new kind is a new row.
 access to the page around it. The two talk through the messages in `frameProtocol.ts`. The frame
 reports whether the source ran, its height, and the bytes of a file or a picture; the page sends the
 theme and asks for a picture.
+
+A visual in a chat starts when it comes near the view, so a long chat does not run all of them at
+once. One made just now starts right away, because the model waits for its report. The browser does
+not share the frame's scripts between frames: each one asks the server again.
 
 Blocks of `html`, `svg`, `jsx` and `tsx` that a model writes into its reply, and artifacts of the
 older kinds, are shown by the viewers in `src/components/Artifacts/legacy/`. Some of them load

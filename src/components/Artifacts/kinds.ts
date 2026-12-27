@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react'
+import { lazy, type ComponentType } from 'react'
 import {
   AppWindow,
   ChartColumn,
@@ -9,6 +9,7 @@ import {
   GitBranch,
   Image,
   Presentation,
+  Shapes,
   type LucideIcon,
 } from 'lucide-react'
 import {
@@ -19,7 +20,6 @@ import {
 } from '@/utils/constants/artifact'
 import { extensionFor, isTypeScript } from '@/utils/languages'
 import type { FrameKind } from './frameProtocol'
-import { lazyPart } from './lazyPart'
 import {
   CHART_DOWNLOADS,
   DIAGRAM_DOWNLOADS,
@@ -28,6 +28,7 @@ import {
   WORD_DOWNLOADS,
 } from './legacy/downloads'
 import type { Download, ViewerProps } from './legacy/types'
+import ReloadNotice from './ReloadNotice'
 
 interface KindTraits {
   label: string
@@ -46,7 +47,7 @@ interface KindTraits {
   name?: RegExp
 }
 
-export const KINDS: Record<ArtifactKind, KindTraits> = {
+const KINDS: Record<ArtifactKind, KindTraits> = {
   [ArtifactKind.VISUAL]: {
     label: 'Visual',
     icon: ChartColumn,
@@ -75,69 +76,79 @@ export const KINDS: Record<ArtifactKind, KindTraits> = {
     label: 'Text',
     icon: FileText,
     source: () => 'md',
-    Viewer: lazyPart(() => import('./legacy/MarkdownRenderer')),
+    Viewer: lazy(() => import('./legacy/MarkdownRenderer')),
   },
   [ArtifactKind.CODE]: {
     label: 'Code',
     icon: Code,
     source: extensionFor,
-    Viewer: lazyPart(() => import('./legacy/CodeRenderer')),
+    Viewer: lazy(() => import('./legacy/CodeRenderer')),
   },
   [ArtifactKind.DIAGRAM]: {
     label: 'Diagram',
     icon: GitBranch,
     source: () => 'mmd',
-    Viewer: lazyPart(() => import('./legacy/MermaidRenderer')),
+    Viewer: lazy(() => import('./legacy/MermaidRenderer')),
     downloads: DIAGRAM_DOWNLOADS,
   },
   [ArtifactKind.CHART]: {
     label: 'Chart',
     icon: ChartColumn,
     source: () => 'json',
-    Viewer: lazyPart(() => import('./legacy/ChartRenderer')),
+    Viewer: lazy(() => import('./legacy/ChartRenderer')),
     downloads: CHART_DOWNLOADS,
   },
   [ArtifactKind.REACT]: {
     label: 'React component',
     icon: FileCode2,
     source: (language) => (isTypeScript(language) ? 'tsx' : 'jsx'),
-    Viewer: lazyPart(() => import('./legacy/ReactRenderer')),
+    Viewer: lazy(() => import('./legacy/ReactRenderer')),
     name: /export\s+default\s+function\s+([A-Za-z_]\w*)/,
   },
   [ArtifactKind.DOCX]: {
     label: 'Word',
     icon: FileText,
-    Viewer: lazyPart(() => import('./legacy/DocxRenderer')),
+    Viewer: lazy(() => import('./legacy/DocxRenderer')),
     downloads: WORD_DOWNLOADS,
   },
   [ArtifactKind.PPTX]: {
     label: 'PowerPoint',
     icon: Presentation,
-    Viewer: lazyPart(() => import('./legacy/PptxRenderer')),
+    Viewer: lazy(() => import('./legacy/PptxRenderer')),
     downloads: POWERPOINT_DOWNLOADS,
   },
   [ArtifactKind.PDF]: {
     label: 'PDF',
     icon: FileType,
-    Viewer: lazyPart(() => import('./legacy/PdfRenderer')),
+    Viewer: lazy(() => import('./legacy/PdfRenderer')),
     downloads: PDF_DOWNLOADS,
   },
   [ArtifactKind.HTML]: {
     label: 'HTML page',
     icon: AppWindow,
     source: () => 'html',
-    Viewer: lazyPart(() => import('./legacy/HtmlRenderer')),
+    Viewer: lazy(() => import('./legacy/HtmlRenderer')),
     name: /<title>\s*([^<]{1,80}?)\s*<\/title>/i,
   },
   [ArtifactKind.SVG]: {
     label: 'SVG figure',
     icon: Image,
     source: () => 'svg',
-    Viewer: lazyPart(() => import('./legacy/SvgRenderer')),
+    Viewer: lazy(() => import('./legacy/SvgRenderer')),
   },
   [ArtifactKind.EXCALIDRAW]: {
     label: 'Excalidraw scene',
     icon: GitBranch,
-    Viewer: lazyPart(() => import('./legacy/ExcalidrawRenderer')),
+    Viewer: lazy(() => import('./legacy/ExcalidrawRenderer')),
   },
 }
+
+/** A kind that the server has learned since this tab was opened. */
+const NEWER_KIND: KindTraits = {
+  label: 'New kind',
+  icon: Shapes,
+  Viewer: ReloadNotice,
+}
+
+export const traitsOf = (kind: ArtifactKind): KindTraits =>
+  (KINDS as Partial<typeof KINDS>)[kind] ?? NEWER_KIND

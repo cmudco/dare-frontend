@@ -12,7 +12,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { Artifact } from '@/redux/types/artifact'
 import ActionButton from './ActionButton'
 import DiscardDialog from './DiscardDialog'
-import { KINDS } from './kinds'
+import { traitsOf } from './kinds'
 import PanelContent from './PanelContent'
 import PanelResizer from './PanelResizer'
 import { PANEL_ID, usePanelFocus } from './usePanelFocus'
@@ -30,7 +30,7 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
   const panel = useRef<HTMLElement>(null)
   usePanelFocus(panel, artifact.id, isEditing)
 
-  const { icon: Icon, source } = KINDS[artifact.kind]
+  const { icon: Icon, source } = traitsOf(artifact.kind)
   const canEdit = source && !isReadOnly && !isEditing
   const SizeIcon = isFullScreen ? Minimize2 : Maximize2
   const sizeLabel = isFullScreen ? 'Leave full screen' : 'Full screen'

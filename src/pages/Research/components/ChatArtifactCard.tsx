@@ -6,7 +6,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import { KINDS } from '@/components/Artifacts/kinds'
+import { traitsOf } from '@/components/Artifacts/kinds'
 import LegacyView from '@/components/Artifacts/legacy/LegacyView'
 import type { ArtifactSource } from '@/redux/types/artifact'
 import type { ArtifactKind } from '@/utils/constants/artifact'
@@ -21,7 +21,7 @@ const ChatArtifactCard = ({
   content: string
 }) => {
   const [open, setOpen] = useState(false)
-  const { label } = KINDS[kind]
+  const { label } = traitsOf(kind)
   const artifact: ArtifactSource = {
     kind,
     title: label,

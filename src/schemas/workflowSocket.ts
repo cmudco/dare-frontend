@@ -14,7 +14,7 @@
 
 import { z } from 'zod'
 import type { Artifact } from '@/redux/types/artifact'
-import { ArtifactKind } from '@/utils/constants/artifact'
+import type { ArtifactKind } from '@/utils/constants/artifact'
 
 // ════════════════════════════════════════════════════════════════════════════
 // SHARED SCHEMAS
@@ -67,7 +67,8 @@ const ToolCallSchema = z
 const ArtifactSchema = z.object({
   id: z.number(),
   groupId: z.number(),
-  kind: z.enum(ArtifactKind),
+  // One that this tab does not know yet still gets a card.
+  kind: z.custom<ArtifactKind>((kind) => typeof kind === 'string'),
   title: z.string(),
   version: z.number(),
   createdAt: z.string(),

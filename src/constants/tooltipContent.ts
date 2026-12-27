@@ -146,7 +146,7 @@ export const TOOLTIP_CONTENT = {
       title: 'Max Tokens',
       description:
         "Maximum length of the AI's response. ~4 characters = 1 token. Longer responses use more tokens and cost more.",
-      tip: '2000 tokens ≈ 500 words. Increase for longer responses, decrease to save costs.',
+      tip: "2000 tokens ≈ 1500 words. Increase for longer responses, decrease to save costs. While Visuals and files is on, a reply may use up to 16,000 tokens even if you set less, or the model's own limit where that is lower.",
     },
     historyLimit: {
       title: 'History Limit',
