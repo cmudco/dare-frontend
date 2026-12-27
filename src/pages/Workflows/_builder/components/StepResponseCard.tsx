@@ -37,6 +37,10 @@ import type {
 import { openArtifact, selectMadeByStep } from '@/redux/artifactSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import ArtifactCard from '@/components/Artifacts/ArtifactCard'
+import {
+  getToolPresentation,
+  getToolSourceLabel,
+} from '@/utils/toolActivityPresentation'
 
 const NOTHING_MADE: number[] = []
 
@@ -137,11 +141,11 @@ export const StepResponseCard = memo(function StepResponseCard({
             >
               <Wrench className='h-3 w-3 shrink-0 text-muted-foreground' />
               {toolCallStatusIcon(call.status)}
-              <span className='font-mono font-medium text-foreground'>
-                {call.toolName}
+              <span className='font-medium text-foreground'>
+                {getToolPresentation(call.toolName).title}
               </span>
               <span className='text-muted-foreground'>
-                {call.serverSlug}
+                {getToolSourceLabel(call.serverSlug)}
                 {(call.round ?? call.roundIndex) != null &&
                   ` · round ${call.round ?? call.roundIndex}`}
                 {call.executionTimeMs != null &&

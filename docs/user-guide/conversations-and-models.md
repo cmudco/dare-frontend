@@ -33,7 +33,7 @@ The response controls also offer **Regenerate AI response**. It makes another mo
 
 1. Point at your latest message and choose **Edit message**. The text opens in the message box under **Editing message**.
 2. Change the text and send it. The new text replaces your message, and DARE answers it again in place of the earlier reply, using the model and settings currently selected.
-3. Choose **Original** on either message to read the first version, and choose the button again to return.
+3. Choose **Original** on either message to read the first version, and choose the button again to return. What an earlier answer had made, such as a visual, is on a card below it.
 
 Editing makes another model request and can add usage. Only your latest message can be edited, and only after its reply has finished. To change an earlier one, clone the conversation or send a new message. A message you were typing comes back once you send or cancel the edit.
 

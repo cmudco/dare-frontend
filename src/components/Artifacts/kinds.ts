@@ -33,6 +33,8 @@ import ReloadNotice from './ReloadNotice'
 interface KindTraits {
   label: string
   icon: LucideIcon
+  /** Said while a reply works on one that was picked. */
+  making?: string
   /** What its source is written in, as a file ending, if a person can edit it. */
   source?: (language: string | null) => string
   /** Its source runs in the locked frame. */
@@ -51,24 +53,28 @@ const KINDS: Record<ArtifactKind, KindTraits> = {
   [ArtifactKind.VISUAL]: {
     label: 'Visual',
     icon: ChartColumn,
+    making: 'Making a visual',
     source: () => 'js',
     frame: 'visual',
   },
   [ArtifactKind.PAGE]: {
     label: 'Page',
     icon: AppWindow,
+    making: 'Making a page',
     source: () => 'html',
     frame: 'page',
   },
   [ArtifactKind.SLIDES]: {
     label: 'Slides',
     icon: Presentation,
+    making: 'Making slides',
     frame: 'slides',
     file: POWERPOINT_FILE,
   },
   [ArtifactKind.DOCUMENT]: {
     label: 'Document',
     icon: FileText,
+    making: 'Making a document',
     frame: 'document',
     file: WORD_FILE,
   },
@@ -150,5 +156,6 @@ const NEWER_KIND: KindTraits = {
   Viewer: ReloadNotice,
 }
 
-export const traitsOf = (kind: ArtifactKind): KindTraits =>
-  (KINDS as Partial<typeof KINDS>)[kind] ?? NEWER_KIND
+/** Of an artifact's kind, or of a skill: each is named after what it makes. */
+export const traitsOf = (kind: string): KindTraits =>
+  (KINDS as Partial<Record<string, KindTraits>>)[kind] ?? NEWER_KIND

@@ -41,7 +41,7 @@ const Drawing = ({
   isReplyRunning,
 }: InlineVisualProps & { artifact: LoadedArtifact }) => {
   const frame = useFrame('visual', artifact)
-  const askForFix = useAskForFix(artifact)
+  const askForFix = useAskForFix(artifact, frame.error)
   const { title } = artifact
 
   if (frame.error && !isReplyRunning)

@@ -34,7 +34,12 @@ const DiscardDialog = () => {
 
   return (
     <Dialog open={isAsking} onOpenChange={(isOpen) => !isOpen && keepEditing()}>
-      <DialogContent className='sm:max-w-md' onCloseAutoFocus={returnFocus}>
+      <DialogContent
+        className='sm:max-w-md'
+        // The second half of a double click on Close would answer it.
+        onPointerDownOutside={(event) => event.preventDefault()}
+        onCloseAutoFocus={returnFocus}
+      >
         <DialogHeader>
           <DialogTitle>Discard your changes?</DialogTitle>
           <DialogDescription>They have not been saved.</DialogDescription>

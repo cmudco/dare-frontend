@@ -42,6 +42,7 @@ const initialState: ArtifactState = {
   failedChatId: null,
   unreportedIds: [],
   openArtifactId: null,
+  isFullScreen: false,
   isEditing: false,
   hasChanges: false,
   heldAction: null,
@@ -58,6 +59,7 @@ const remember = (state: ArtifactState, artifact: Artifact) => {
 
 const show = (state: ArtifactState, artifactId: number | null) => {
   state.openArtifactId = artifactId
+  state.isFullScreen = state.isFullScreen && artifactId !== null
   state.isEditing = false
   state.hasChanges = false
   state.heldAction = null
@@ -100,6 +102,9 @@ const artifactSlice = createSlice({
     },
     closeArtifact(state) {
       show(state, null)
+    },
+    setFullScreen(state, action: PayloadAction<boolean>) {
+      state.isFullScreen = action.payload
     },
     setEditing(state, action: PayloadAction<boolean>) {
       state.isEditing = action.payload
@@ -183,6 +188,7 @@ const artifactSlice = createSlice({
 export const {
   openArtifact,
   closeArtifact,
+  setFullScreen,
   setEditing,
   setHasChanges,
   holdAction,
@@ -217,6 +223,30 @@ export const selectVisualsIn = createSelector([selectMadeIn], (made) =>
 /** Everything else made in a reply, in the same way. */
 export const selectCardsIn = createSelector([selectMadeIn], (made) =>
   made.filter((artifact) => !isInReply(artifact))
+)
+
+/**
+ * What a reply made before it was written anew. Such a version has lost its
+ * reply, so its time tells: until the next message, only this reply made things.
+ */
+export const selectMadeBefore = createSelector(
+  [
+    selectAll,
+    ({ conversation }: RootState) => conversation.activeConversationMessages,
+    (_: RootState, messageId: string) => messageId,
+  ],
+  (artifacts, messages, messageId) => {
+    const at = messages.findIndex(({ id }) => id === messageId)
+    const [start, end = Infinity] = messages
+      .slice(at, at + 2)
+      .map(({ createdAt }) => Date.parse(createdAt))
+    const isFromHere = ({ messageId, position, createdAt }: Artifact) =>
+      messageId === null &&
+      position !== null &&
+      Date.parse(createdAt) >= start &&
+      Date.parse(createdAt) < end
+    return newestVersions(artifacts.filter(isFromHere))
+  }
 )
 
 /** All versions of a thing, newest first. */

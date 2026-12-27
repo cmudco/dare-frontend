@@ -30,13 +30,12 @@ import SendRefusalAlert from './SendRefusalAlert'
 import FileDropOverlay from './FileDropOverlay'
 import MessageList from './MessageList'
 import ArtifactPanel from '../Artifacts/ArtifactPanel'
+import { useBesidePanel } from '../Artifacts/useBesidePanel'
 import ListNotice from '../Artifacts/ListNotice'
 import { useConversationFiles } from '@/hooks/useConversationFiles'
 import ProjectContextBar from '../Projects/ProjectContextBar'
 import AssessmentClosedNotice from '../Assessment/AssessmentClosedNotice'
-import { selectOpenArtifact } from '@/redux/artifactSlice'
 import { selectActiveChatClosedByAssessment } from '@/redux/assessmentSlice'
-import { cn } from '@/lib/utils'
 
 // ════════════════════════════════════════════════════════════════════════════
 // HELPERS
@@ -115,8 +114,7 @@ const ActiveConversation: React.FC = () => {
     (state: RootState) => state.conversation.autoSaveEnabled
   )
   const closedByAssessment = useSelector(selectActiveChatClosedByAssessment)
-  const isPanelOpen =
-    useSelector(selectOpenArtifact) !== null && enableArtifacts
+  const { whileCovered } = useBesidePanel()
 
   // Local state
   const [editMessageId, setEditMessageId] = useState<string | null>(null)
@@ -378,10 +376,8 @@ const ActiveConversation: React.FC = () => {
       <SendRefusalAlert />
       <div className='relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden'>
         <Card
-          className={cn(
-            'relative flex min-h-0 min-w-0 flex-1 flex-col justify-end rounded-none border-none bg-background',
-            isPanelOpen && 'max-lg:invisible'
-          )}
+          {...(enableArtifacts && whileCovered)}
+          className='relative flex min-h-0 min-w-0 flex-1 flex-col justify-end rounded-none border-none bg-background'
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDragOver={handleDragOver}
@@ -411,7 +407,7 @@ const ActiveConversation: React.FC = () => {
                 scrollToBottomRequest={scrollToBottomRequest}
               />
             )}
-            <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 sm:px-4'>
+            <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 [anchor-name:--message-box] sm:px-4'>
               {activeConversation && enableArtifacts && (
                 <ListNotice
                   conversationId={activeConversation.conversationId}

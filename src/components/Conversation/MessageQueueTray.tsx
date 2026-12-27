@@ -1,4 +1,5 @@
 import { Image as ImageIcon, Pencil, X, Zap } from 'lucide-react'
+import { traitsOf } from '@/components/Artifacts/kinds'
 import type { QueuedMessage } from '@/redux/messageQueueSlice'
 
 interface MessageQueueTrayProps {
@@ -12,6 +13,16 @@ interface MessageQueueTrayProps {
 
 const actionButtonClass =
   'flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none'
+
+const PickedKind = ({ skill }: { skill: string }) => {
+  const { icon: Icon, label } = traitsOf(skill)
+  return (
+    <span className='flex shrink-0 items-center gap-1 rounded-md bg-primary/15 px-1.5 py-0.5 text-xs text-primary'>
+      <Icon className='h-3.5 w-3.5' />
+      {label}
+    </span>
+  )
+}
 
 const MessageQueueTray: React.FC<MessageQueueTrayProps> = ({
   queue,
@@ -59,6 +70,7 @@ const MessageQueueTray: React.FC<MessageQueueTrayProps> = ({
                 {queued.images.length}
               </span>
             )}
+            {queued.skill && <PickedKind skill={queued.skill} />}
             <span className='min-w-0 flex-1 truncate text-foreground'>
               {queued.text}
             </span>

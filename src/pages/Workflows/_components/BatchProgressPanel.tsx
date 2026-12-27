@@ -59,7 +59,7 @@ export default function BatchProgressPanel() {
   if (!showPanel) return null
 
   return (
-    <div className='fixed right-6 bottom-6 z-30 w-[340px] overflow-hidden rounded-2xl border border-border bg-card/95 shadow-2xl backdrop-blur-sm'>
+    <div className='absolute right-6 bottom-6 z-30 w-[340px] max-w-[calc(100%-3rem)] overflow-hidden rounded-2xl border border-border bg-card/95 shadow-2xl backdrop-blur-sm'>
       <div className='flex items-center justify-between border-b border-border px-4 py-3'>
         <div>
           <p className='text-sm font-semibold text-foreground'>

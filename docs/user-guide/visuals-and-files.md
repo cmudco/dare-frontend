@@ -27,7 +27,7 @@ Your choice counts for that one message. After sending, the menu goes back to **
 
 With **Let DARE decide**, just ask. DARE adds a visual when seeing helps more than reading, such as for steps, comparisons and changes over time, and leaves it out for a quick fact or a piece of writing. For the architecture of a system or a whole workflow it makes a page. It makes other pages, slides and documents when you ask for them.
 
-A visual adds some seconds to the reply. A page, slides or a document can take up to about a minute. If **Make** doesn't open, the selected model can't make things; pick another one.
+A visual adds some seconds to the reply. A page, slides or a document can take up to a minute and a half. If **Make** doesn't open, the selected model can't make things; pick another one.
 
 **Check the result.** What DARE draws is as reliable as what it writes. Compare numbers and names with your source before you hand anything out.
 
@@ -62,11 +62,11 @@ A page has no download. To give it to a class, share the chat: people can open w
 
 Open the gear icon in the chat and switch **Visuals and files**. It is on for new chats; older ones keep what they had. When it is off, DARE makes something only when you pick it in the **Make** menu. Projects, agents and workflow steps have the same switch, and an instructor decides about it for an assessment.
 
-In **Manual** mode, making something is the one action of a reply. In a **Panel** or **Council**, only the chairman model can do it.
+In **Manual** mode, what one reply makes together counts as its one action. In a **Panel** or **Council**, only the chairman model can do it.
 
 ### When something doesn't work
 
-- **This visual did not work.** Choose **Try again**. DARE asks the model to correct it, which is a new message and uses credit.
+- **This visual did not work.** Choose **Try again**. DARE tells the model what went wrong and asks it to correct it, which is a new message and uses credit.
 - **This is taking too long to load.** Choose **Try again**. Nothing is sent to the model.
 - **It isn't what you meant.** Say what is wrong with it, or pick the kind in the **Make** menu and ask again.
 

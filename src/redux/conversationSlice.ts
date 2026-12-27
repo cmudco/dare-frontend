@@ -1762,6 +1762,15 @@ export const selectIsBeingWritten = (
     ({ id, streaming }) => streaming && Number(id) === messageId
   )
 
+/** The skill picked for the question that this reply answers. */
+export const selectSkillBehind = (
+  { conversation }: RootState,
+  replyId: string
+) => {
+  const messages = conversation.activeConversationMessages
+  return messages[messages.findIndex(({ id }) => id === replyId) - 1]?.skill
+}
+
 /** Whether the model that answers, in a council the chairman, can use tools. */
 export const selectModelCanMake = ({
   conversation,

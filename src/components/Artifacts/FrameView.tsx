@@ -23,7 +23,7 @@ interface FrameViewProps {
 /** A page, slides or a document, as large as the panel. */
 const FrameView = ({ kind, artifact, actions }: FrameViewProps) => {
   const frame = useFrame(kind, artifact)
-  const askForFix = useAskForFix(artifact)
+  const askForFix = useAskForFix(artifact, frame.error)
   // Until the reply ends, the model may still put right what failed.
   const isBeingWritten = useAppSelector((state) =>
     selectIsBeingWritten(state, artifact.messageId)
@@ -41,6 +41,7 @@ const FrameView = ({ kind, artifact, actions }: FrameViewProps) => {
     return (
       <Notice
         text={`"${title}" did not work.`}
+        reason={frame.error}
         onRetry={askForFix}
         className='h-full justify-center p-6'
       />

@@ -1,6 +1,8 @@
 import { useSelector } from 'react-redux'
 import { useEffect, useRef, useMemo } from 'react'
 import { ChevronDown } from 'lucide-react'
+import { useBesidePanel } from '@/components/Artifacts/useBesidePanel'
+import { cn } from '@/lib/utils'
 import { RootState } from '../../redux/store'
 import { isSenderMessage } from '../../redux/types/conversation'
 import Message from './Message'
@@ -26,6 +28,7 @@ const MessageList = ({
   const messages = useSelector(
     (state: RootState) => state.conversation.activeConversationMessages
   )
+  const { isOpen: isPanelOpen } = useBesidePanel()
 
   const {
     containerRef,
@@ -137,7 +140,11 @@ const MessageList = ({
       {showScrollButton && (
         <button
           onClick={handleScrollToBottomClick}
-          className='absolute right-4 bottom-4 z-30 h-10 w-10 rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl'
+          className={cn(
+            'absolute bottom-4 z-30 h-10 w-10 rounded-full bg-primary text-primary-foreground shadow-lg transition-all hover:bg-primary/90 hover:shadow-xl',
+            // Beside the panel, Ask DARE stands in the corner.
+            isPanelOpen ? 'right-18' : 'right-4'
+          )}
           aria-label='Scroll to bottom'
         >
           <ChevronDown className='mx-auto h-5 w-5' />

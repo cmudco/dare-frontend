@@ -15,7 +15,7 @@ import { selectResolvedMode } from '@/redux/themeSlice'
 import type { LoadedArtifact } from '@/redux/types/artifact'
 import { runnerFor } from '@/utils/codeRunner/protocol'
 import { toast } from '@/utils/toast'
-import { EXTRA_EDITOR_LANGUAGES } from './editorLanguages'
+import { AS_TYPED, EXTRA_EDITOR_LANGUAGES } from './editorLanguages'
 import { traitsOf } from './kinds'
 
 interface SourceEditorProps {
@@ -70,6 +70,7 @@ const Editor = ({ artifact, actions }: SourceEditorProps) => {
           readOnly={isSaving}
           showReadOnly={false}
           additionalLanguages={EXTRA_EDITOR_LANGUAGES}
+          extensions={AS_TYPED}
           style={FULL_HEIGHT}
         />
       </div>

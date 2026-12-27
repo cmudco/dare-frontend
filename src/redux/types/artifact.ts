@@ -61,6 +61,8 @@ export interface ArtifactState {
   /** Versions made just now that have not told whether they ran. */
   unreportedIds: number[]
   openArtifactId: number | null
+  /** What lies open covers everything else. */
+  isFullScreen: boolean
   /** The open version shows its source, to be changed by hand. */
   isEditing: boolean
   /** The source was changed and not saved. */

@@ -44,6 +44,7 @@ import ArtifactCard from '../Artifacts/ArtifactCard'
 import {
   openArtifact,
   selectCardsIn,
+  selectMadeBefore,
   selectVisualsIn,
 } from '@/redux/artifactSlice'
 import type { Artifact } from '@/redux/types/artifact'
@@ -94,8 +95,11 @@ const Message: React.FC<MessageProps> = ({
   const visuals = useSelector((state: RootState) =>
     selectVisualsIn(state, message.id)
   )
+  const showOriginal = originalShownFor === message.message
   const cards = useSelector((state: RootState) =>
-    selectCardsIn(state, message.id)
+    showOriginal
+      ? selectMadeBefore(state, message.id)
+      : selectCardsIn(state, message.id)
   )
   const thinkingSummary =
     message.thinkingSummary ??
@@ -154,7 +158,6 @@ const Message: React.FC<MessageProps> = ({
   const usageIsEstimated = estimatedUsageFields(message).size > 0
 
   const toggleSnippets = () => setIsSnippetsOpen(!isSnippetsOpen)
-  const showOriginal = originalShownFor === message.message
   const toggleVersion = () =>
     setOriginalShownFor(showOriginal ? null : message.message)
 
@@ -516,7 +519,11 @@ const Message: React.FC<MessageProps> = ({
                     key={artifact.groupId}
                     kind={artifact.kind}
                     title={artifact.title}
-                    detail={`version ${artifact.version}`}
+                    detail={
+                      showOriginal
+                        ? 'from an earlier answer'
+                        : `version ${artifact.version}`
+                    }
                     onOpen={() => dispatch(openArtifact(artifact))}
                   />
                 ))}

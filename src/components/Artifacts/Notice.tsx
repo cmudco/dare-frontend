@@ -3,6 +3,8 @@ import { cn } from '@/lib/utils'
 
 interface NoticeProps {
   text: string
+  /** For who can put it right, in one line. */
+  reason?: string
   onRetry?: () => void
   retryLabel?: string
   className?: string
@@ -11,6 +13,7 @@ interface NoticeProps {
 /** One quiet line about something that did not work, and a way on. */
 const Notice = ({
   text,
+  reason,
   onRetry,
   retryLabel = 'Try again',
   className,
@@ -22,9 +25,21 @@ const Notice = ({
       className
     )}
   >
-    {text}
+    <div className='min-w-0'>
+      {text}
+      {reason && (
+        <p className='truncate text-xs' title={reason}>
+          {reason}
+        </p>
+      )}
+    </div>
     {onRetry && (
-      <Button variant='outline' size='sm' className='h-7' onClick={onRetry}>
+      <Button
+        variant='outline'
+        size='sm'
+        className='h-7 shrink-0'
+        onClick={onRetry}
+      >
         {retryLabel}
       </Button>
     )}

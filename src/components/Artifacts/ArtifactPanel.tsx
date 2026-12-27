@@ -6,6 +6,7 @@ import {
   closeArtifact,
   selectOpenArtifact,
   setEditing,
+  setFullScreen,
 } from '@/redux/artifactSlice'
 import { selectIsReadOnly } from '@/redux/assessmentSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
@@ -17,13 +18,14 @@ import PanelContent from './PanelContent'
 import PanelResizer from './PanelResizer'
 import { PANEL_ID, usePanelFocus } from './usePanelFocus'
 import { usePanelShare } from './usePanelShare'
+import { useStrayClicks } from './useStrayClicks'
 import VersionMenu from './VersionMenu'
 
 const Panel = ({ artifact }: { artifact: Artifact }) => {
   const dispatch = useAppDispatch()
   const isEditing = useAppSelector((state) => state.artifact.isEditing)
+  const isFullScreen = useAppSelector((state) => state.artifact.isFullScreen)
   const isReadOnly = useAppSelector(selectIsReadOnly)
-  const [isFullScreen, setIsFullScreen] = useState(false)
   const [share, setShare] = usePanelShare()
   // What is open puts its own buttons here.
   const [actions, setActions] = useState<HTMLElement | null>(null)
@@ -37,7 +39,7 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
 
   const leaveFullScreen = ({ key, defaultPrevented }: KeyboardEvent) => {
     // An open menu takes the key for itself.
-    if (key === 'Escape' && !defaultPrevented) setIsFullScreen(false)
+    if (key === 'Escape' && !defaultPrevented) dispatch(setFullScreen(false))
   }
 
   return (
@@ -49,7 +51,7 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
       onKeyDown={leaveFullScreen}
       style={{ '--share': `${share}%` } as CSSProperties}
       className={cn(
-        'flex flex-col bg-background outline-none',
+        'flex flex-col bg-background outline-none [anchor-name:--artifact-panel]',
         isFullScreen
           ? 'fixed inset-0 z-50'
           : 'fixed inset-0 z-50 border-border md:absolute md:z-40 lg:relative lg:inset-auto lg:z-auto lg:w-(--share) lg:max-w-[calc(100%-22rem)] lg:shrink-0 lg:border-l'
@@ -79,7 +81,7 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
             className='size-8 shrink-0 max-md:hidden'
             aria-label={sizeLabel}
             title={sizeLabel}
-            onClick={() => setIsFullScreen(!isFullScreen)}
+            onClick={() => dispatch(setFullScreen(!isFullScreen))}
           >
             <SizeIcon />
           </Button>
@@ -112,6 +114,7 @@ const Panel = ({ artifact }: { artifact: Artifact }) => {
 /** What lies open beside the chat or a workflow. On a phone it covers them. */
 const ArtifactPanel = () => {
   const artifact = useAppSelector(selectOpenArtifact)
+  useStrayClicks()
   return artifact && <Panel artifact={artifact} />
 }
 

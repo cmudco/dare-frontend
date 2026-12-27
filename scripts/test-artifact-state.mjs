@@ -9,7 +9,7 @@ const bundle = await build({
   stdin: {
     contents: `
       export { configureStore } from '@reduxjs/toolkit';
-      export { default as artifact, artifactSaved, closeArtifact, openArtifact, selectCardsIn, selectMadeByStep, selectOpenArtifact, selectVersions, selectVisualsIn, setEditing, setHasChanges } from './src/redux/artifactSlice';
+      export { default as artifact, artifactSaved, closeArtifact, openArtifact, selectCardsIn, selectMadeBefore, selectMadeByStep, selectOpenArtifact, selectVersions, selectVisualsIn, setEditing, setHasChanges } from './src/redux/artifactSlice';
       export { default as conversation, clearEnsemble, setEnsembleChairman, setEnsembleDepth, toggleEnsembleResponder, updateActiveConversation, updateConversationHistory, updateSelectedModel } from './src/redux/conversationSlice';
       export { discardChanges, fetchArtifacts, openSnippetArtifact, reportArtifact, saveArtifactContent } from './src/redux/asyncThunks/artifact';
       export { unsavedChangesMiddleware } from './src/redux/middleware/unsavedChangesMiddleware';
@@ -63,6 +63,7 @@ const {
   reportArtifact,
   saveArtifactContent,
   selectCardsIn,
+  selectMadeBefore,
   selectMadeByStep,
   selectOpenArtifact,
   selectVersions,
@@ -164,6 +165,29 @@ test('each reply shows the last version it made itself', () => {
   )
   assert.deepEqual([visuals('7'), visuals('9')], [[2], [3]])
   assert.deepEqual(ids(selectVersions(store.getState(), 1)), [3, 2, 1])
+})
+
+test('what a reply made before it was written anew is found by its time', () => {
+  const at = (minute) => `2026-12-27T00:0${minute}:00+00:00`
+  store.dispatch(
+    updateConversationHistory([
+      { id: '7', createdAt: at(1) },
+      { id: '8', createdAt: at(4) },
+      { id: '9', createdAt: at(5) },
+    ])
+  )
+  const lost = { messageId: null }
+  store.dispatch(artifactSaved(made(1, { createdAt: at(2) })))
+  store.dispatch(
+    artifactSaved(made(2, { ...lost, createdAt: at(2), position: null }))
+  )
+  store.dispatch(artifactSaved(made(3, { ...lost, createdAt: at(6) })))
+  store.dispatch({
+    type: 'socket/message',
+    payload: { id: '7', createdAt: at(1), regenerate: true, streaming: true },
+  })
+  const before = (id) => ids(selectMadeBefore(store.getState(), id))
+  assert.deepEqual([visuals(), before('7'), before('9')], [[], [1], [3]])
 })
 
 test('what is open closes with its chat, and a late event changes nothing', () => {

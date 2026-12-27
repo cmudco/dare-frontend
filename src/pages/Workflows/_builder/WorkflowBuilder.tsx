@@ -31,12 +31,13 @@ import {
 } from '@/utils/constants/workflowBuilder'
 import { loadWorkflowIntoBuilder } from '@/redux/asyncThunks/workflowBuilder'
 import { getWorkflowRuns } from '@/redux/asyncThunks/workflow'
-import { useEffect, useCallback } from 'react'
+import { useEffect, useCallback, type ReactNode } from 'react'
 import type { Workflow } from '@/redux/types/workflow'
 import Sidebar from './components/Sidebar'
 import NodeConfigPanel from './components/NodeConfigPanel'
 import WorkflowExecutionPanel from './components/WorkflowExecutionPanel'
 import ArtifactPanel from '@/components/Artifacts/ArtifactPanel'
+import { useBesidePanel } from '@/components/Artifacts/useBesidePanel'
 import { getAgents } from '@/redux/asyncThunks/agent'
 import { useWorkflowPaste } from '@/hooks/useWorkflowPaste'
 import { getNodeColor } from '@/utils/workflowBuilder/getNodeColor'
@@ -46,11 +47,13 @@ export interface WorkflowBuilderProps {
   workflowId?: number
   disableEditing?: boolean
   viewMode?: boolean // True when viewing completed runs, false when editing/running
+  children?: ReactNode // Lies over the canvas and ends where it ends
 }
 
 const WorkflowBuilder: React.FC<WorkflowBuilderProps> = (props) => {
   const dispatch = useAppDispatch()
   const reactFlowInstance = useReactFlow()
+  const { isCovered, whileCovered } = useBesidePanel()
 
   // Get current state from Redux
   const { nodes, edges, savedViewport, history, selectedNodeId } =
@@ -102,7 +105,7 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = (props) => {
       const isCmdOrCtrl = event.metaKey || event.ctrlKey
 
       // Text being typed has an undo of its own.
-      if (!isCmdOrCtrl || isTextField(event.target)) return
+      if (!isCmdOrCtrl || isCovered || isTextField(event.target)) return
 
       // Undo: Cmd+Z or Ctrl+Z (without Shift)
       if (event.key === 'z' && !event.shiftKey) {
@@ -123,11 +126,11 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = (props) => {
 
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [dispatch, canUndo, canRedo])
+  }, [dispatch, canUndo, canRedo, isCovered])
 
   // Enable workflow paste functionality (Ctrl+V / Cmd+V)
   // Respects disableEditing prop and workflow running state
-  useWorkflowPaste({ disabled: props.disableEditing })
+  useWorkflowPaste({ disabled: props.disableEditing || isCovered })
 
   // Handle node double click to open config panel
   const handleNodeDoubleClick = useCallback(
@@ -162,7 +165,13 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = (props) => {
 
   return (
     <div className='relative flex h-full w-full'>
-      <div className='relative min-w-0 flex-1'>
+      {/* What floats over the canvas is cut off and stacked in here, so none of
+          it can lie over the panel beside it. */}
+      <div
+        {...whileCovered}
+        className='@container relative isolate min-w-0 flex-1 overflow-hidden'
+      >
+        {props.children}
         <Sidebar />
         <ReactFlow
           className='workflow-builder-canvas'
@@ -183,6 +192,7 @@ const WorkflowBuilder: React.FC<WorkflowBuilderProps> = (props) => {
           zoomOnScroll={true}
           zoomOnPinch={true}
           minZoom={0.1}
+          deleteKeyCode={isCovered ? null : 'Backspace'}
           onNodeDoubleClick={handleNodeDoubleClick}
           onPaneClick={handlePaneClick}
         >
