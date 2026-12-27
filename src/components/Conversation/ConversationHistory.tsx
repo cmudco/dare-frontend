@@ -109,8 +109,8 @@ const ConversationHistory = () => {
       const conversation = await dispatch(
         fetchConversationById(item.objectId)
       ).unwrap()
-      await dispatch(fetchConversationMessages(item.objectId)).unwrap()
       dispatch(updateActiveConversation(conversation))
+      await dispatch(fetchConversationMessages(item.objectId)).unwrap()
       navigate(`/conversation/${item.objectId}`)
     } catch (error) {
       toast.error(
@@ -125,14 +125,12 @@ const ConversationHistory = () => {
     }
 
     try {
-      await dispatch(
-        fetchConversationMessages(forkConversationItem.objectId)
-      ).unwrap()
       const forkedConversation = await dispatch(
         forkConversation(forkConversationItem.objectId)
       ).unwrap()
       setForkConversationItem(null)
       dispatch(updateActiveConversation(forkedConversation))
+      dispatch(fetchConversationMessages(forkedConversation.conversationId))
       navigate(`/conversation/${forkedConversation.conversationId}`)
     } catch (error) {
       setForkConversationItem(null)

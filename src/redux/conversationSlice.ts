@@ -1147,6 +1147,8 @@ const conversationSlice = createSlice({
         setActiveConversation(state, action.payload)
       })
       .addCase(fetchConversationMessages.fulfilled, (state, action) => {
+        // The person may have opened another chat while these were on their way.
+        if (state.activeConversation?.conversationId !== action.meta.arg) return
         // A reply still running server-side is stored empty until it ends;
         // keep the text already streamed here until its next chunk lands.
         const streamed = new Map(

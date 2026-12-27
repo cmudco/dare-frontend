@@ -356,6 +356,7 @@ const ActiveConversation: React.FC = () => {
       ).unwrap()
       setShowForkDialog(false)
       dispatch(updateActiveConversation(forked))
+      dispatch(fetchConversationMessages(forked.conversationId))
       navigate(`/conversation/${forked.conversationId}`)
     } catch (err) {
       console.error('Error forking:', err)
