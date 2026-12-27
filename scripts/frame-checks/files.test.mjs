@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict'
+import { createRequire } from 'node:module'
 import { test } from 'node:test'
 import {
   LIGHT,
@@ -7,6 +8,9 @@ import {
   openFrame,
   waitForPreview,
 } from './harness.mjs'
+
+/** Comes with pptxgenjs, which packs its files with it. */
+const JSZip = createRequire(import.meta.resolve('pptxgenjs'))('jszip')
 
 const NO_PREVIEW = 'Preview not available. The download is complete.'
 
@@ -218,6 +222,125 @@ test('two value axes keep their own side, limits and unit', async () => {
     assert.ok(numbers.length < 20, name)
     assert.ok(texts.includes('Zion') && texts.includes('Acadia'), `${texts}`)
   })
+})
+
+test('a file has the title of the frame', async () => {
+  for (const [kind, source] of [
+    ['slides', 'pptx.addSlide()'],
+    ['document', 'return new docx.Document({ title: "Draft", sections: [] })'],
+  ]) {
+    const { page } = await openFrame({
+      kind,
+      source: `document.title = 'Rent & wages'\n${source}`,
+    })
+    const [{ bytes }] = await messagesOf(page, 'dare:file')
+    const { files } = await JSZip.loadAsync(bytes, { base64: true })
+    const properties = await files['docProps/core.xml'].async('string')
+    assert.match(properties, /<dc:title>Rent &amp; wages<\/dc:title>/)
+    await page.close()
+  }
+})
+
+/** Draws paragraphs on US Letter, with 6.5 inches of text. */
+const openPages = (paragraphs) =>
+  openPreview({
+    kind: 'document',
+    source: `
+      const { Paragraph, TextRun } = docx
+      const stop = (type, inches, leader) =>
+        ({ type, position: inches * 1440, leader })
+      const margin = { left: 1440, right: 1440 }
+      const size = { width: 12240, height: 15840 }
+      return new docx.Document({
+        styles: { paragraphStyles: [{
+          id: 'Line',
+          name: 'Line',
+          paragraph: { tabStops: [stop('right', 6.5, 'underscore')] },
+        }] },
+        sections: [{
+          properties: { page: { margin, size } },
+          children: [${paragraphs}],
+        }],
+      })`,
+  })
+
+test('neighbors with the same border are one box, as in Word', async () => {
+  const { page, frame } = await openPages(`
+    ...[0, 0, 720, 720].map((left) => new Paragraph({
+      spacing: { after: 200 },
+      indent: { left },
+      border: { bottom: { style: 'single', size: 6, color: '808080' } },
+    })),
+    new Paragraph('It takes two-thirds.')`)
+  const boxes = await frame.evaluate(() =>
+    [...document.querySelectorAll('main p')].map((paragraph) => {
+      const { top, bottom } = paragraph.getBoundingClientRect()
+      const line = getComputedStyle(paragraph).borderBottomStyle
+      return { top, bottom, line }
+    })
+  )
+  assert.deepEqual(
+    boxes.map(({ line }) => line),
+    ['none', 'solid', 'none', 'solid', 'none']
+  )
+  const [first, second, third] = boxes
+  assert.equal(first.bottom, second.top)
+  assert.ok(second.top - first.top > 25, 'with the space between them')
+  assert.ok(second.bottom < third.top)
+  await page.close()
+})
+
+test('a tab reaches its stop, with the line that Word draws', async () => {
+  const { page, frame } = await openPages(`
+    new Paragraph({ style: 'Line', children: [new TextRun('Name:\\t')] }),
+    new Paragraph({
+      tabStops: [
+        stop('left', 3, 'underscore'),
+        stop('left', 3.5),
+        stop('right', 6.5, 'dot'),
+      ],
+      children: [new TextRun('Name:\\t\\tDate:\\t2024')],
+    }),
+    new Paragraph({ children: [
+      new TextRun({ text: '\\t\\t', underline: {} }),
+      new TextRun('Two tabs'),
+    ] }),
+    new Paragraph({
+      tabStops: [stop('center', 3)],
+      children: [new TextRun('\\tMiddle')],
+    })`)
+  const [tabs, middle, year] = await frame.evaluate(() => {
+    const { left } = document.querySelector('main p').getBoundingClientRect()
+    const inches = (pixels) => Math.round((pixels - left) / 9.6) / 10
+    const boxAfter = (tab) => {
+      const text = document.createRange()
+      text.selectNodeContents(tab.closest('p'))
+      text.setStartAfter(tab)
+      return text.getBoundingClientRect()
+    }
+    const all = [...document.querySelectorAll('main .tab')]
+    const centered = boxAfter(all.at(-1))
+    return [
+      all.map((tab) => [
+        getComputedStyle(tab).borderBottomStyle,
+        inches(tab.getBoundingClientRect().right),
+      ]),
+      inches((centered.left + centered.right) / 2),
+      inches(boxAfter(all[3]).right),
+    ]
+  })
+  assert.deepEqual(tabs.slice(0, 3), [
+    ['solid', 6.5],
+    ['solid', 3],
+    ['none', 3.5],
+  ])
+  assert.equal(tabs[3][0], 'dotted')
+  assert.deepEqual(tabs.slice(4, 6), [
+    ['solid', 0.5],
+    ['solid', 1],
+  ])
+  assert.deepEqual([middle, year], [3, 6.5])
+  await page.close()
 })
 
 test('a link in a preview leads nowhere', async () => {

@@ -67,11 +67,12 @@ export const useFrame = (kind: FrameKind, artifact: LoadedArtifact) => {
     () =>
       frameDocument({
         kind,
+        title: artifact.title,
         source: artifact.content,
         folder: PARTS_FOLDER,
         ...firstTheme,
       }),
-    [kind, artifact.content, firstTheme]
+    [kind, artifact.title, artifact.content, firstTheme]
   )
 
   useEffect(() => {

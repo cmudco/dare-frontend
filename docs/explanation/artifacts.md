@@ -62,6 +62,10 @@ sizes, places and colors, and follows the theme. All it imports from the app is 
 
 `frameDocument` loads only the parts that a source uses.
 
+In `lines()` each name stands at the end of its line. If one does not fit there or would stand too
+far from its line, all names stand above the chart and every line gets a look of its own. A file
+takes its title from the title of the frame's document.
+
 ### How it is built
 
 Each folder with an `index.ts` becomes one script in `public/frame/<hash>/`. The hash covers

@@ -1,0 +1,15 @@
+const years = [2005, 2010, 2015, 2020, 2024];
+lines({
+  title: 'Coal fell by two-thirds while gas, wind and solar grew',
+  note: 'Share of US net generation, approximate. Source: EIA.',
+  unit: '%',
+  x: years,
+  series: [
+    ['Coal', [50, 45, 33, 20, 16], 'strong'],
+    ['Natural gas', [19, 24, 33, 40, 43]],
+    ['Nuclear', [19, 20, 20, 20, 18]],
+    ['Hydro', [6, 7, 6.5, 6, 6]],
+    ['Wind', [0.4, 2.3, 4.7, 8.3, 10]],
+    ['Solar', [0.1, 0.1, 0.8, 3.8, 7]]
+  ]
+});

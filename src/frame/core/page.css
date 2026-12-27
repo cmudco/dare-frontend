@@ -39,11 +39,19 @@
   }
 
   label {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  label > :is(input, select, textarea):not(:only-child, [type='range']) {
+    margin-inline: 6px;
+  }
+
+  /* Flex would tear a sentence with a bold word into columns. */
+  label:where(:has(> :is(input, select, textarea):only-child)) {
     display: inline-flex;
     gap: 8px;
     align-items: center;
-    color: var(--muted-foreground);
-    font-size: 13px;
   }
 
   /* Words and value go above a slider, which gets the whole width. */
@@ -76,6 +84,30 @@
   /* Safari gives it no min-height. */
   select {
     height: 34px;
+  }
+
+  /*
+   * The browser's arrow touches the border, so it is drawn here. A page's own
+   * background and padding must leave it alone.
+   */
+  select:not([multiple], [size]) {
+    --arrow: transparent 45%, var(--muted-foreground) 0 60%, transparent 0;
+
+    padding-right: 32px !important;
+    appearance: none;
+    background-image:
+      linear-gradient(45deg, var(--arrow)),
+      linear-gradient(-45deg, var(--arrow)) !important;
+    background-position:
+      right 17px center,
+      right 12px center !important;
+    background-size: 6px 6px !important;
+    background-repeat: no-repeat !important;
+  }
+
+  /* With limits, a browser makes the field as narrow as its largest number. */
+  input[type='number'][max] {
+    width: 8em;
   }
 
   button:hover {

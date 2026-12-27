@@ -135,6 +135,7 @@ export const openFrame = async ({
   await page.goto(origin)
   const shell = frameDocument({
     kind: 'visual',
+    title: 'Test',
     tokens: content.dark ? DARK : LIGHT,
     dark: false,
     folder,

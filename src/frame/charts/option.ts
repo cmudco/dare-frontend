@@ -2,7 +2,7 @@ import { helper } from 'echarts/core'
 import type { Margins, Size } from './geometry'
 import { hasNames, horizontalAxis, verticalAxis } from './axes'
 import { listOf, type ChartOption, type ItemOf } from './echarts'
-import { LAYER, type Room } from './room'
+import { fullHeight, LAYER, type Room } from './room'
 import { LEAST_RADIUS, placeSeries } from './series'
 import { wrapWords } from './text'
 
@@ -105,10 +105,10 @@ const gridsIn = (grids: Grid[], margins: Margins): Grid[] =>
   }))
 
 /** Both axes, for each look at the drawing. */
-const axesFor = (option: ChartOption, types: string[], size: Size) => {
+const axesFor = (option: ChartOption, types: string[]) => {
   const [xAxes, yAxes] = axesOf(option, types)
   const below = xAxes.map((axis) => horizontalAxis(axis))
-  return (grid: Grid[], room: Room) => ({
+  return (grid: Grid[], size: Size, room: Room) => ({
     xAxis: xAxes.map(({ gridIndex = 0 }, index) => {
       const { width } = helper.getLayoutRect({ ...grid[gridIndex] }, size)
       return below[index](width, room)
@@ -125,22 +125,23 @@ const marginsIn = (room: Room, { width }: Size): Margins => {
 }
 
 /** The source's data in DARE's look, given the room that its texts need. */
-export const dareOption = (option: ChartOption, size: Size) => {
+export const dareOption = (option: ChartOption, { width, height }: Size) => {
   const series = listOf(option.series)
   const types = series.map(({ type }) => `${type}`)
-  const axesIn = axesFor(option, types, size)
+  const axesIn = axesFor(option, types)
   const tooltip = tooltipFor(option.tooltip, types)
   const legend = oneLegend(listOf(option.legend))
   const [scales, radars] = [listOf(option.visualMap), listOf(option.radar)]
 
   return (room: Room): ChartOption => {
+    const size = { width, height: fullHeight(height, room) }
     const { endLabels, scale } = room
     const margins = marginsIn(room, size)
     const frame = { ...size, margins, endLabels, isAlone: series.length === 1 }
     const grid = gridsIn(listOf(option.grid ?? {}), margins)
     return {
       ...option,
-      ...axesIn(grid, room),
+      ...axesIn(grid, size, room),
       tooltip,
       legend,
       grid,

@@ -1,4 +1,5 @@
-import { renderAsync } from 'docx-preview'
+import { parseAsync, renderDocument } from 'docx-preview'
+import { drawTabs, markTabs } from './tabs'
 
 const OFFICE_FONT = /font-family: ?['"]?(Calibri|Aptos|Segoe UI)[^;]*/g
 
@@ -15,7 +16,42 @@ const addFallbackFont = (pages: HTMLElement) => {
   }
 }
 
+const EDGES = ['top', 'right', 'bottom', 'left'].map((side) => `border-${side}`)
+
+const lookOfBox = (paragraph: Element) => {
+  const style = getComputedStyle(paragraph)
+  return [...EDGES, 'margin-left', 'margin-right']
+    .map((name) => style.getPropertyValue(name))
+    .join()
+}
+
+const hasBorder = (paragraph: Element) =>
+  getComputedStyle(paragraph).borderStyle !== 'none'
+
+/** Word draws neighbors with the same borders and indents as one box. */
+const joinBorders = (pages: HTMLElement) => {
+  const pairs = [...pages.querySelectorAll<HTMLElement>('p + p')]
+    .filter(hasBorder)
+    .map((below) => [below.previousElementSibling as HTMLElement, below])
+    .filter(([above, below]) => lookOfBox(above) === lookOfBox(below))
+  for (const [above, below] of pairs) {
+    const [{ top }, next] = [above, below].map((each) =>
+      each.getBoundingClientRect()
+    )
+    // The space between them belongs to the box.
+    above.style.minHeight = `${next.top - top}px`
+    above.style.marginBottom = '0'
+    above.style.borderBottom = 'none'
+    below.style.marginTop = '0'
+    below.style.borderTop = 'none'
+  }
+}
+
 export const showPages = async (bytes: ArrayBuffer, place: HTMLElement) => {
-  await renderAsync(bytes, place)
+  const file = await parseAsync(bytes)
+  const paragraphs = markTabs(file.documentPart.body)
+  place.append(...(await renderDocument(file)))
   addFallbackFont(place)
+  joinBorders(place)
+  drawTabs(place, paragraphs)
 }

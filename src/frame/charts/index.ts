@@ -30,8 +30,8 @@ const chart = drawingFunction(
 
 const lines = drawingFunction((place, options: LinesOptions) => {
   checkLines(options)
-  return draw(place, options.height ?? 280, (width) =>
-    linesOption(options, width)
+  return draw(place, options.height ?? 280, (width, measure) =>
+    linesOption(options, width, measure(linesOption(options, width)))
   )
 })
 

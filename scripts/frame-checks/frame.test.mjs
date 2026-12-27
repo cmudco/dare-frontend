@@ -309,6 +309,25 @@ test('words and value stand above a slider as wide as its place', async () => {
   }
 })
 
+test('a label is a sentence unless it is a control with its name', async () => {
+  const { page, frame } = await openFrame({
+    kind: 'page',
+    source: `<label>Alerts for <b>cardiac arrest</b> before the call ends</label>
+      <label><input type="radio"> The <b>House</b> votes first</label>
+      <label>Order <select><option>2024</option></select></label>
+      <input type="number" min="0" max="9" step="1" placeholder="e.g. 30">`,
+  })
+  const labels = await frame.evaluate(() =>
+    [...document.querySelectorAll('label')].map(
+      (label) => getComputedStyle(label).display
+    )
+  )
+  assert.deepEqual(labels, ['inline', 'inline', 'inline-flex'])
+  const [field] = await frame.evaluate(boxesOf, '[type=number]')
+  assert.equal(field.width, 120)
+  await page.close()
+})
+
 test('a wide table scrolls in its own place, a small one fills it', async () => {
   const tableOf = (length) => {
     const cells = Array.from({ length }, (_, year) => `<td>$${year}1,000</td>`)

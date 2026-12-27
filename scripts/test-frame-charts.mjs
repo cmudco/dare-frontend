@@ -144,6 +144,30 @@ test('numbers along the bottom keep their distances, names do not', () => {
   }
 })
 
+test('names stand above when a line ends before the others', () => {
+  const x = [2019, 2020, 2021]
+  const legendFor = (values) => {
+    const series = [
+      ['Rent', [1, 2, 3]],
+      ['Wages', values],
+    ]
+    return linesOption({ x, series }, 760).legend
+  }
+  assert.equal(legendFor([5, null, 7]), undefined)
+  assert.equal(legendFor([5, 7, null]).data[0].name, 'Wages')
+})
+
+test('few places have a name and a dot each, and no other place has', () => {
+  const lookOf = (length) => {
+    const x = Array.from({ length }, (_, index) => 2000 + index * 3)
+    const { xAxis, series } = linesOption({ x, series: [['Rent', x]] }, 760)
+    return [xAxis.axisLabel.customValues, series[0].showSymbol]
+  }
+  assert.deepEqual(lookOf(2), [[2000, 2003], true])
+  assert.deepEqual(lookOf(12), [undefined, true])
+  assert.deepEqual(lookOf(13), [undefined, false])
+})
+
 test('what is no number is a gap', () => {
   for (const gap of [null, undefined, NaN, Infinity, '', 'n/a']) {
     const [, points] = pointsOf([2019, 2020, 2021], [1, gap, 3])

@@ -36,18 +36,20 @@ const placeLine: Placer<'line'> = (series, { width, endLabels }) => {
   return {
     ...series,
     endLabel: {
-      ...series.endLabel,
       // By their first lines, labels keep the order of the lines they name.
       verticalAlign: 'top',
       offset: [0, -10],
+      ...series.endLabel,
       distance: GAP + endLabels,
       width: endLabelWidth(width),
     },
-    labelLayout: ({ dataIndex, labelRect }) => {
-      // Only the endLabel belongs to no point.
-      if (dataIndex === undefined) return { moveOverlap: 'shiftY' }
-      return dataIndex === last ? movable(labelRect) : HIDE_OVERLAP
-    },
+    labelLayout:
+      series.labelLayout ??
+      (({ dataIndex, labelRect }) => {
+        // Only the endLabel belongs to no point.
+        if (dataIndex === undefined) return { moveOverlap: 'shiftY' }
+        return dataIndex === last ? movable(labelRect) : HIDE_OVERLAP
+      }),
   }
 }
 

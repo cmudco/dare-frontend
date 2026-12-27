@@ -10,6 +10,7 @@ const { frameDocument, readFrameMessage } = await importSource(`
 const shellFor = (content) =>
   frameDocument({
     kind: 'visual',
+    title: 'Parks',
     source: 'bars({ rows: [] })',
     tokens: { 'chart-1': 'red' },
     dark: false,

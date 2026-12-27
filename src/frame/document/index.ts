@@ -10,8 +10,17 @@ declare global {
   }
 }
 
+/** The file has the title that DARE shows. */
+class TitledDocument extends docx.Document {
+  constructor(options: ConstructorParameters<typeof docx.Document>[0]) {
+    super({ ...options, title: document.title })
+  }
+}
+
+const library = { ...docx, Document: TitledDocument }
+
 const makeDocument = async (build: BuildDocument) => {
-  const file = await build(docx)
+  const file = await build(library)
   if (!(file instanceof docx.Document)) {
     throw new Error('The source must return a docx.Document.')
   }

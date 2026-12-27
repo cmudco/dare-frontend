@@ -22,8 +22,14 @@ export const LAYER = { below: -2, beside: -1, series: 0, legend: 1, scale: 2 }
 
 export const GAP = 8
 const LEGEND_GAP = 12
+/** The room above a drawing with one row of a legend. */
+const ONE_ROW = 30
 /** Each round moves the drawing less than the one before. */
 const MOST_ROUNDS = 6
+
+/** More rows would press the drawing flat, so they come on top. */
+export const fullHeight = (height: number, { top }: Room) =>
+  height + Math.max(0, top - ONE_ROW)
 
 /** The boxes of all texts, and of a whole color scale: it may have no text. */
 const boxesIn = (chart: EChartsType, layer: number) =>
@@ -81,7 +87,7 @@ const missingAtNames = (below: Box[], beside: Box[], labels: Box[]) => ({
   ),
 })
 
-const missingRoom = (chart: EChartsType, size: Size, room: Room): Room => {
+const missingRoom = (chart: EChartsType, room: Room): Room => {
   const boxesOf = (layer: keyof typeof LAYER) => boxesIn(chart, LAYER[layer])
   const endsOf = (layer: keyof typeof LAYER) =>
     boxesOf(layer).map(({ bottom }) => bottom)
@@ -96,11 +102,23 @@ const missingRoom = (chart: EChartsType, size: Size, room: Room): Room => {
   return {
     ...missingAtNames(below, beside, labels),
     top: most([...legend, ...scale].map((end) => end + LEGEND_GAP)) - highest,
-    right: most(texts.map(({ right }) => right - size.width)),
-    bottom: most(texts.map(({ bottom }) => bottom - size.height)),
+    right: most(texts.map(({ right }) => right - chart.getWidth())),
+    bottom: most(texts.map(({ bottom }) => bottom - chart.getHeight())),
     left: most(texts.map(({ left }) => -left)),
     scale: scale.length && most(legend.map((end) => end + GAP)) - room.scale,
   }
+}
+
+/** Where a point of the data stands in the drawing, in pixels. */
+export type PlaceOf = (point: number[]) => number[]
+
+/** Both axes are even, so two points tell where all others stand. */
+const placesIn = (chart: EChartsType): PlaceOf => {
+  const [zero, one] = [0, 1].map((value) =>
+    [chart.convertToPixel({ gridIndex: 0 }, [value, value]) ?? []].flat()
+  )
+  return (point) =>
+    point.map((value, axis) => zero[axis] + value * (one[axis] - zero[axis]))
 }
 
 /** Draws out of sight until every text has its place. */
@@ -108,7 +126,7 @@ export const findRoom = (
   optionWith: (room: Room) => ChartOption,
   theme: object,
   size: Size
-): Room => {
+) => {
   const chart = init(null, theme, { renderer: 'svg', ssr: true, ...size })
   const look = () =>
     chart.setOption({ ...optionWith(room), animation: false }, true)
@@ -126,10 +144,12 @@ export const findRoom = (
   look()
   for (let round = 0; round < MOST_ROUNDS; round++) {
     look()
-    const missing = missingRoom(chart, size, room)
+    const missing = missingRoom(chart, room)
     if (LENGTHS.every((length) => missing[length] < 0.5)) break
     for (const length of LENGTHS) room[length] += Math.max(0, missing[length])
+    chart.resize({ ...size, height: fullHeight(size.height, room) })
   }
+  const placeOf = placesIn(chart)
   chart.dispose()
-  return room
+  return { room, placeOf }
 }

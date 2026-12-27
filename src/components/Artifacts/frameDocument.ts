@@ -3,6 +3,8 @@ import type { FrameKind, ThemeTokens } from './frameProtocol'
 
 export interface FrameContent {
   kind: FrameKind
+  /** A Word or PowerPoint file gets it too. */
+  title: string
   source: string
   tokens: ThemeTokens
   dark: boolean
@@ -39,6 +41,9 @@ const BODIES: Record<FrameKind, (source: string) => string> = {
     inlineScript(`makeDocument(async (docx) => {\n${source}\n})`),
 }
 
+const titleElement = (title: string) =>
+  `<title>${title.replace(/&/g, '&amp;').replace(/</g, '&lt;')}</title>`
+
 /** CSS reads \3c as <, so no value can close the style element. */
 const themeStyle = (tokens: ThemeTokens) => {
   const variables = Object.entries(tokens).map(
@@ -56,12 +61,13 @@ const partScripts = (content: FrameContent) =>
 
 /** For the srcdoc of an iframe with sandbox="allow-scripts". */
 export const frameDocument = (content: FrameContent): string => {
-  const { kind, source, tokens, dark, folder } = content
+  const { kind, title, source, tokens, dark, folder } = content
   return inShell(`<!doctype html>
 <html data-kind="${kind}" data-mode="${dark ? 'dark' : 'light'}">
 <head>
 <meta http-equiv="Content-Security-Policy" content="${framePolicy(folder)}">
 ${inlineScript(LOCK_SCRIPT)}
+${titleElement(title)}
 ${themeStyle(tokens)}
 ${partScripts(content)}
 </head>

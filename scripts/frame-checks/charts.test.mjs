@@ -153,6 +153,113 @@ test('a resized drawing looks like a fresh one', async () => {
   }
 })
 
+/** Runs in the browser: where lines end, how they look, and what is written. */
+const linesAndTexts = () => {
+  const endOf = (path) =>
+    path
+      .getPointAtLength(path.getTotalLength())
+      .matrixTransform(path.getScreenCTM())
+  return {
+    lines: [...document.querySelectorAll('svg path[fill="none"]')]
+      // The scale has thinner ones.
+      .filter((path) => path.getAttribute('stroke-width') >= 2)
+      .map((path) => ({
+        y: endOf(path).y,
+        look: ['stroke', 'stroke-dasharray', 'stroke-width']
+          .map((name) => path.getAttribute(name))
+          .join(),
+      })),
+    texts: [...document.querySelectorAll('svg text')].map((text) => {
+      const { x, y, height } = text.getBoundingClientRect()
+      return { text: text.textContent, x, y: y + height / 2 }
+    }),
+  }
+}
+
+const SHARES = [
+  ['Coal', [50, 16], 'strong'],
+  ['Natural gas', [19, 43]],
+  ['Nuclear', [19, 18]],
+  ['Wind', [0.4, 10]],
+  ['Solar', [0.1, 7]],
+  ['Hydro', [6, 6]],
+  ['Oil', [3, 1]],
+  ['Other', [2.5, 1]],
+]
+const LONG_NAME = 'Natural gas and other fossil gases from the ground'
+/** Just so far apart that their names would fit if no words stood below. */
+const CLOSE = [68, 61, 54, 47, 40].map((end, place) => [
+  ['Zion', 'Acadia', 'Olympic', 'Glacier', 'Arches'][place],
+  [100, end],
+])
+const TERMS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth'].map(
+  (count) => `${count} congressional session`
+)
+
+test('each name stands at the end of its line, or all stand above', async () => {
+  for (const [series, width, isBeside, x = [2005, 2024]] of [
+    [SHARES.slice(0, 4), 640, true],
+    [SHARES.slice(0, 4), 440, false],
+    [SHARES.slice(0, 6), 1050, false],
+    [SHARES, 340, false],
+    [SHARES.slice(6), 1050, false],
+    [[SHARES[0], [LONG_NAME, [19, 43]]], 640, false],
+    [CLOSE, 640, true],
+    [CLOSE, 640, true, TERMS],
+  ]) {
+    const lastOf = ([, values]) => values[1]
+    const lines = series.map(([name, [first, last], tone]) => {
+      const values = x.map((_, place) => (place ? last : first))
+      return [name, values, tone]
+    })
+    const { page, frame } = await openFrame({
+      source: `lines(${JSON.stringify({ unit: '%', x, series: lines })})`,
+      width,
+    })
+    const drawn = await frame.evaluate(linesAndTexts)
+    const state = `${series.length} lines at ${width}px over ${x[0]}`
+    const names = [...series]
+      .sort((one, other) => lastOf(other) - lastOf(one))
+      .map(([name]) =>
+        drawn.texts.find(({ text }) => text.startsWith(`${name}  `))
+      )
+    assert.ok(names.every(Boolean), `whole names of ${state}`)
+
+    const ends = drawn.lines.map(({ y }) => y).sort((one, two) => one - two)
+    if (isBeside) {
+      names.forEach(({ text, y }, index) => {
+        assert.ok(Math.abs(y - ends[index]) < 7, `${text} of ${state}`)
+      })
+    } else {
+      const inOrder = [...names].sort(
+        (one, other) => one.y - other.y || one.x - other.x
+      )
+      assert.deepEqual(names, inOrder, state)
+      assert.ok(names.at(-1).y < ends[0], state)
+      const looks = new Set(drawn.lines.map(({ look }) => look))
+      assert.equal(looks.size, series.length, state)
+    }
+    await page.close()
+  }
+})
+
+test('the first and the last year are always there', async () => {
+  for (const [x, wanted] of [
+    [[2005, 2024], /^2005,2024$/],
+    [[1990, 2000, 2010, 2020, 2022, 2023, 2024], /^1990,2000,2010,2024$/],
+    [[1950, 1951, 1953, 1990, 2024], /^1950,1990,2024$/],
+  ]) {
+    const source = `lines(${JSON.stringify({ x, series: [['Rent', x]] })})`
+    const { page, frame } = await openFrame({ source, width: 380 })
+    const { texts } = await frame.evaluate(linesAndTexts)
+    const years = texts
+      .map(({ text }) => text)
+      .filter((text) => x.includes(+text))
+    assert.match(years.join(), wanted)
+    await page.close()
+  }
+})
+
 test('drawings shrink with their columns', async () => {
   const layouts = [
     ['display: grid; grid-template-columns: 1fr 1fr', ''],

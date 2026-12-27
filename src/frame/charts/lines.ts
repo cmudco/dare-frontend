@@ -1,8 +1,8 @@
 import { numberFormatter } from '../core/numbers'
 import type { SectionText } from '../core/section'
 import type { ChartOption, ItemOf } from './echarts'
-import { GAP } from './room'
-import { endLabelWidth } from './series'
+import { nameLines } from './names'
+import { GAP, type PlaceOf } from './room'
 import { textWidth } from './text'
 
 type Axis = ItemOf<ChartOption['xAxis']>
@@ -19,12 +19,8 @@ export interface LinesOptions extends SectionText {
   series: Line[]
 }
 
-/** Below this width, up to three lines have their value under their name. */
-const WIDE = 480
-const LABEL_SIZE = 13
-
-const STRONG = { color: 'strong', width: 3, weight: 600, z: 3 }
-const QUIET = { color: 'muted', width: 2, weight: 400, z: 2 }
+/** So few places all have their name, and so few points their dot. */
+const [FEW_NAMES, FEW_DOTS] = [8, 12]
 
 /** NaN also for null and blanks, which Number() would take for zero. */
 export const numberOf = (value: unknown) => Number(`${value}`.trim() || NaN)
@@ -36,15 +32,37 @@ const nameAxis = (names: string[]): Axis => ({
   axisLabel: { color: 'muted', fontSize: 12, showMaxLabel: true },
 })
 
+/** The numbers whose label does not lie on that of the first or the last. */
+const clearOfEnds = (numbers: number[], placeOf: PlaceOf) => {
+  const ends = [Math.min(...numbers), Math.max(...numbers)]
+  const isClear = (one: number, other: number) => {
+    const distance = Math.abs(placeOf([one])[0] - placeOf([other])[0])
+    const labels = textWidth(`${one}`, 12) + textWidth(`${other}`, 12)
+    return distance > labels / 2 + 2 * GAP
+  }
+  return numbers.filter(
+    (number) =>
+      ends.includes(number) || ends.every((end) => isClear(number, end))
+  )
+}
+
 /** Numbers keep their distances, so a gap between years shows. */
-const numberAxis = (numbers: number[]): Axis => ({
+const numberAxis = (numbers: number[], placeOf: PlaceOf): Axis => ({
   type: 'value',
   min: 'dataMin',
   max: 'dataMax',
   minInterval: numbers.every(Number.isInteger) ? 1 : 0,
   splitLine: { show: false },
   axisPointer: { label: { formatter: ({ value }) => String(value) } },
-  axisLabel: { formatter: String, showMinLabel: true, showMaxLabel: true },
+  axisLabel: {
+    formatter: String,
+    showMinLabel: true,
+    showMaxLabel: true,
+    // A year in between would look as if it had a value.
+    ...(numbers.length <= FEW_NAMES && {
+      customValues: clearOfEnds(numbers, placeOf),
+    }),
+  },
 })
 
 /** Without the last digits that computers add, as in 0.1 * 3. */
@@ -83,23 +101,12 @@ const ticksFor = (values: number[], format: Format) => {
   return ticksAround(Math.min(...marks), Math.max(...marks), format)
 }
 
-/** Name and last value, side by side if every line's label has the room. */
-const endTexts = (ends: string[][], width: number) => {
-  const oneLine = ends.map((end) => end.join('  '))
-  const isWide = width >= WIDE || ends.length > 3
-  const room = endLabelWidth(width) - GAP
-  const isFitting = oneLine.every(
-    (text) => textWidth(text, LABEL_SIZE, STRONG.weight) <= room
-  )
-  return isWide && isFitting ? oneLine : ends.map((end) => end.join('\n'))
-}
-
 /** Numbers lie along the bottom by their size, names one after the other. */
-const bottomOf = (x: LinesOptions['x']) => {
+const bottomOf = (x: LinesOptions['x'], placeOf: PlaceOf) => {
   const numbers = x.map(numberOf)
   const isByNumber = numbers.every(Number.isFinite) && new Set(numbers).size > 1
   return isByNumber
-    ? { places: numbers, xAxis: numberAxis(numbers) }
+    ? { places: numbers, xAxis: numberAxis(numbers, placeOf) }
     : { places: x.map((_, index) => index), xAxis: nameAxis(x.map(String)) }
 }
 
@@ -122,53 +129,47 @@ const scaleOf = (ticks: number[], { unit = '', format }: LinesOptions) => {
   }
 }
 
-const lineSeries = (
-  [name, , tone]: Line,
-  data: number[][],
-  endText: string
-) => {
-  const { color, width, weight, z } = tone === 'strong' ? STRONG : QUIET
-  return {
-    type: 'line' as const,
-    name,
-    data,
-    color,
-    z,
-    lineStyle: { width },
-    showSymbol: data.length === 1,
-    endLabel: {
-      show: true,
-      formatter: () => endText,
-      fontSize: LABEL_SIZE,
-      fontWeight: weight,
-    },
-  }
-}
+/** Before the first look, everything seems to have its place. */
+const farApart: PlaceOf = ([x, y]) => [x * 1e6, -y * 1e6]
 
 export const linesOption = (
   options: LinesOptions,
-  width: number
+  width: number,
+  placeOf = farApart
 ): ChartOption => {
   const { series, unit, format } = options
-  const { places, xAxis } = bottomOf(options.x)
+  const { places, xAxis } = bottomOf(options.x, placeOf)
   const lines = series.map((line) => pointsOf(line, places))
   const values = lines.flat().map(([, value]) => value)
   const formatValue = format ?? numberFormatter(values, unit)
-  const ends = lines.map((points, index) => [
-    series[index][0],
-    formatValue(points[points.length - 1][1]),
-  ])
-  const texts = endTexts(ends, width)
+  const yAxis = scaleOf(ticksFor(values, formatValue), options)
+  const ends = series.map(([name, , tone], index) => {
+    const point = lines[index][lines[index].length - 1]
+    return {
+      name,
+      text: `${name}  ${formatValue(point[1])}`,
+      y: placeOf(point)[1],
+      isAtEdge: point[0] === Math.max(...places),
+      isStrong: tone === 'strong',
+    }
+  })
+  const { looks, legend } = nameLines(ends, width)
   return {
     tooltip: {
       trigger: 'axis',
       order: 'valueDesc',
       valueFormatter: (value) => formatValue(Number(value)),
     },
+    legend,
     xAxis,
-    yAxis: scaleOf(ticksFor(values, formatValue), options),
-    series: series.map((line, index) =>
-      lineSeries(line, lines[index], texts[index])
-    ),
+    yAxis,
+    series: looks.map((look, index) => ({
+      ...look,
+      type: 'line' as const,
+      name: ends[index].name,
+      data: lines[index],
+      symbolSize: 6,
+      showSymbol: places.length <= FEW_DOTS || lines[index].length === 1,
+    })),
   }
 }

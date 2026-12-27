@@ -35,6 +35,7 @@ const makeSlides = async (build: BuildSlides) => {
   if (pptx.slides.length === 0) {
     throw new Error('The source must add at least one slide.')
   }
+  pptx.title = document.title
   const file = new Blob([await pptx.write()])
   handOver(await file.arrayBuffer(), showSlides)
 }

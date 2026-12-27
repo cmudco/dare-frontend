@@ -4,15 +4,20 @@ import { themeColors, type Colors } from './colors'
 import { init, listOf, type ChartOption, type EChartsType } from './echarts'
 import { dareOption } from './option'
 import { paint } from './paint'
-import { findRoom } from './room'
+import { findRoom, fullHeight, type PlaceOf } from './room'
 import { chartTheme } from './theme'
 
-/** An option may differ between a phone and a wide page. */
-type OptionFor = (width: number) => ChartOption
+/** An option may depend on the width, and on what a first look measures. */
+type OptionFor = (
+  width: number,
+  measure: (option: ChartOption) => PlaceOf
+) => ChartOption
 
 interface Drawing {
   canvas: HTMLElement
   chart: EChartsType
+  /** What the source asks for. */
+  height: number
   optionFor: OptionFor
   /** What the picture was drawn from. */
   drawn?: { optionFor: OptionFor; colors: Colors }
@@ -34,22 +39,27 @@ const keepSelection = (option: ChartOption, chart: EChartsType) => {
 
 /** Draws if the option, the theme or the width is another than before. */
 const update = (drawing: Drawing) => {
-  const { canvas, chart, optionFor, drawn } = drawing
-  const size = { width: canvas.clientWidth, height: canvas.clientHeight }
-  colors ??= themeColors()
+  const { canvas, chart, height, optionFor, drawn } = drawing
+  const size = { width: canvas.clientWidth, height }
+  const current = (colors ??= themeColors())
   const isNew = optionFor !== drawn?.optionFor
-  const hasTheme = colors === drawn?.colors
+  const hasTheme = current === drawn?.colors
   const isCurrent = !isNew && hasTheme && size.width === chart.getWidth()
   // Hidden, it has no width; the observer tells when it shows again.
   if (isCurrent || !size.width) return
-  drawing.drawn = { optionFor, colors }
+  drawing.drawn = { optionFor, colors: current }
 
-  const theme = chartTheme(colors)
-  const painted = paint(optionFor(size.width), colors)
-  const option = isNew ? painted : keepSelection(painted, chart)
-  const optionWith = dareOption(option, size)
-  const room = findRoom(optionWith, theme, size)
+  const theme = chartTheme(current)
+  const lookAt = (option: ChartOption) => {
+    const painted = paint(option, current)
+    const kept = isNew ? painted : keepSelection(painted, chart)
+    const optionWith = dareOption(kept, size)
+    return { optionWith, ...findRoom(optionWith, theme, size) }
+  }
+  const option = optionFor(size.width, (first) => lookAt(first).placeOf)
+  const { optionWith, room } = lookAt(option)
   const isCalm = matchMedia('(prefers-reduced-motion: reduce)').matches
+  canvas.style.height = `${fullHeight(height, room)}px`
   chart.resize()
   if (!hasTheme) {
     // ECharts takes a theme only once it has an option.
@@ -67,7 +77,7 @@ const startDrawing = (place: HTMLElement): Drawing => {
   canvas.style.contain = 'inline-size'
   place.replaceChildren(canvas)
   const chart = init(canvas, null, { renderer: 'svg' })
-  const drawing = { canvas, chart, optionFor: () => ({}) }
+  const drawing = { canvas, chart, height: 0, optionFor: () => ({}) }
   const release = () => {
     observer.disconnect()
     chart.dispose()
@@ -94,6 +104,7 @@ export const draw = (
 ): Pick<EChartsType, 'on' | 'off'> => {
   const drawing = drawings.get(place) ?? startDrawing(place)
   const { canvas, chart } = drawing
+  drawing.height = height
   drawing.optionFor = optionFor
   chart.off()
   canvas.style.height = `${height}px`
