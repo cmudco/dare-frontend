@@ -14,13 +14,12 @@ import {
   ToolCallStatus,
   ToolCallOrigin,
   ToolLoopState,
-  MessageContentType,
-} from '@/utils/constants/dareTools'
+} from '@/utils/constants/toolCalls'
 import type {
   DareToolResult,
   McpToolResult,
   ProviderToolResult,
-} from '@/redux/types/dareToolResults'
+} from '@/redux/types/toolResults'
 import type {
   ImageSizeType,
   ImageQualityType,
@@ -189,8 +188,6 @@ export interface Message {
   toolCalls?: ToolCall[]
   toolLoopState?: ToolLoopState
   toolLoopNotice?: string
-  contentType?: MessageContentType
-  contentMetadata?: Record<string, unknown>
   /**
    * Per-stage RAG pipeline trace, when retrieval ran with tracing enabled.
    * A single trace when one source was searched; an envelope with one trace
@@ -493,10 +490,6 @@ export interface Deliberation {
 /** Check if a message was sent by the user (not the AI). */
 export const isSenderMessage = (msg: Message): boolean =>
   msg.senderType === SenderType.PLAYER
-
-// ToolCallStatus is now imported from @/utils/constants/dareTools
-// Re-export for backwards compatibility
-export { ToolCallStatus }
 
 // ─────────────────────────────────────────────────────────────
 // Tool Call Interface

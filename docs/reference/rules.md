@@ -80,7 +80,8 @@ Only add a file or abstraction when it owns a distinct responsibility. A small f
 - Prefer composition over large boolean-prop matrices.
 - Every asynchronous view has explicit loading, empty, error, and success states.
 - Interactive controls need an accessible name, keyboard behavior, focus handling, and disabled state.
-- Code written by a model runs only in `LockedFrame`.
+- Code written by a model runs only in `LockedFrame`. One exception stands: `html`, `jsx` and `tsx`
+  blocks in a reply still run in their old viewer in `components/Artifacts/legacy/`.
 
 ## 6. Effects are synchronization, not orchestration
 

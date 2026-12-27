@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/dareTools'
+import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/toolCalls'
 import { getStatusIcon } from './toolStatusIcon'
 import type { ToolCall } from '@/redux/types/conversation'
 import {
@@ -22,6 +22,7 @@ interface ToolActivityRowProps {
   roundLabel?: string
 }
 
+/** Whole files, in calls of older chats. */
 const ECHOED_ARTIFACT_CONFIG_KEYS = new Set([
   'chartConfig',
   'docConfig',

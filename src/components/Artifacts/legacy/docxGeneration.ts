@@ -11,11 +11,7 @@ import {
   TextRun,
   WidthType,
 } from 'docx'
-import type {
-  DocxBlock,
-  DocxDocumentConfig,
-  DocxHeadingBlock,
-} from '@/redux/types/dareToolResults'
+import type { DocxBlock, DocxDocumentConfig, DocxHeadingBlock } from './types'
 
 type DocxAlignment = 'left' | 'center' | 'right'
 

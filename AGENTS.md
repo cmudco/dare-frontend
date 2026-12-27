@@ -12,7 +12,9 @@ Read and follow `docs/reference/rules.md` before changing code. Procedures live 
 npm run dev                               # :5173; needs the backend on :8000
 npm run app:build                         # tsc -b + vite build: the real type check
 npm run lint                              # eslint . --max-warnings 0
-node --test scripts/*.mjs                 # ensemble reducer, session and login URL tests
+node --test scripts/test-*.mjs            # reducers and pure functions
+npm run check:frame                       # src/frame in a real browser; needs a Chromium, see
+                                          # docs/explanation/artifacts.md
 ```
 
 ## Traps

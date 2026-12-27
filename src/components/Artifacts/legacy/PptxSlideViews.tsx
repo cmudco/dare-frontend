@@ -1,5 +1,5 @@
 import React from 'react'
-import type { PptxSlideConfig, PptxTheme } from '@/redux/types/dareToolResults'
+import type { PptxSlideConfig, PptxTheme } from './types'
 
 interface SlideViewProps {
   slide: PptxSlideConfig

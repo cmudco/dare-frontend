@@ -43,6 +43,7 @@ If the same error returns after these steps, choose **Report it** below Ask DARE
 | The chat says it is offline                      | Wait for it to reconnect. Your unsent message stays in the box, and a running reply continues.                                 |
 | A reply nearly fills the context window          | Start a new conversation or pick a model with a larger window. The ring next to the send button shows the usage.               |
 | The answer misses a document detail              | Check whether it is **Searched** or **Read in full (full context)**, the retrieved passages and the original document.         |
+| A visual, page or file did not work              | Choose **Try again** on it. More in [Visuals, pages, slides and documents](/help/user-guide/visuals-and-files).                |
 | A quotation or number is wrong                   | Verify it in the original document. Do not accept a fabricated citation as confirmation.                                       |
 | A saved prompt appears to have no effect         | Check the selected prompt and version in **Select Prompt**.                                                                    |
 | An agent changes the model or files unexpectedly | Review the template's settings and the selections it applied.                                                                  |

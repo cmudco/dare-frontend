@@ -4,6 +4,7 @@
   "pages": [
     "architecture",
     "frontend-architecture",
+    "frontend-artifacts",
     "data-flows",
     "document-processing",
     "document-ingestion",

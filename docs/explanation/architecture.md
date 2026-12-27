@@ -41,6 +41,7 @@ flowchart TB
 | `src/routes/`         | `AppRoutes.tsx`, `ProtectedRoute.tsx` and `RouteListener.tsx`                                                    |
 | `src/pages/`          | Top-level pages                                                                                                  |
 | `src/components/`     | UI by feature (`Conversation/`, `WorkflowBuilder/`, `FileManager/`, `Artifacts/`, …) and `ui/` shadcn primitives |
+| `src/frame/`          | What draws visuals, pages, slides and documents inside the locked frame; see [artifacts.md](artifacts.md)        |
 | `src/redux/`          | The store, one `<feature>Slice.ts` per domain, `asyncThunks/`, `middleware/`, `types/` and `workflowBuilder/`    |
 | `src/api/`            | HTTP calls, one file per domain                                                                                  |
 | `src/schemas/`        | Zod schemas for inbound `/workflow` and `/assistant` socket events                                               |
@@ -141,6 +142,8 @@ has the full contract: payload shapes, directions and error codes.
 - `npm run build` runs `tsc -b && vite build`, then builds `docs-site/` (a static Next.js export)
   and copies it into `dist/docs` and `dist/_next`. In development, a small Vite plugin serves
   `docs-site/out` at `/docs`.
+- `scripts/frame-parts.mjs` builds `src/frame/` into `public/frame/<hash>/` before `dev` and before
+  every build.
 - Vite fingerprints asset names, so production can cache them as immutable (see
   [docs/how-to/deploy.md](../how-to/deploy.md)).
 - **Sentry** reports browser errors, traces and session replays (text and inputs masked, media
@@ -151,6 +154,7 @@ has the full contract: payload shapes, directions and error codes.
 
 ## Further reading
 
+- [docs/explanation/artifacts.md](artifacts.md): how the browser draws what a model makes
 - [docs/reference/configuration.md](../reference/configuration.md): Vite environment variables
 - [docs/reference/rules.md](../reference/rules.md): coding rules and project conventions
 - [.github/CONTRIBUTING.md](../../.github/CONTRIBUTING.md): the PR process

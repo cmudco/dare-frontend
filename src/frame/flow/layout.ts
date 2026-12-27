@@ -45,6 +45,8 @@ const optionsFor = (
     ? `[top=${TOP},left=${AROUND},bottom=${AROUND},right=${AROUND}]`
     : '[top=1,left=1,bottom=1,right=1]',
   'elk.spacing.nodeNode': `${BESIDE}`,
+  // Room for the label of the next arrow at the same side.
+  'elk.spacing.portPort': '30',
   'elk.layered.spacing.nodeNodeBetweenLayers': hasBands ? '24' : '20',
   'elk.layered.considerModelOrder.strategy': 'NODES_AND_EDGES',
   'elk.layered.cycleBreaking.strategy': 'DEPTH_FIRST',
@@ -58,8 +60,16 @@ const optionsFor = (
   }),
 })
 
-const inPart = (part: number) => ({
-  layoutOptions: { 'elk.partitioning.partition': `${part}` },
+const inPart = (part: number, options = {}) => ({
+  layoutOptions: { 'elk.partitioning.partition': `${part}`, ...options },
+})
+/**
+ * The first arrow at a side meets its middle, so boxes in a row stand level.
+ * elkjs counts from 1, and top is the left of a flow that goes down.
+ */
+const firstInMiddle = (side: number) => ({
+  'elk.portAlignment.default': 'BEGIN',
+  'elk.spacing.individual': `elk.spacing.portsSurrounding:[top=${side / 2 + 1},bottom=12]`,
 })
 const onTheLine = { layoutOptions: { 'elk.edgeLabels.inline': 'true' } }
 
@@ -72,7 +82,18 @@ const layered = async (
   attempt: Attempt
 ) => {
   const sizes = boxesAt(attempt.boxWidth)
-  const tallest = Math.max(...sizes.map(({ height }) => height))
+  const isFlat = attempt.direction === 'RIGHT'
+  /** How many arrows meet a box at its fuller side. */
+  const arrowsAt = (box: number) =>
+    Math.max(
+      edges.filter(({ from, to }) => Math.min(from, to) === box).length,
+      edges.filter(({ from, to }) => Math.max(from, to) === box).length
+    )
+  // Up to three arrows fit from the middle of a side on, 12px apart.
+  const tallest = Math.max(
+    ...sizes.map(({ height }) => height),
+    ...sizes.map((_, box) => 24 * Math.min(3, arrowsAt(box)))
+  )
   // As many as fit when they are narrow but still easy to read.
   const mostBeside = Math.floor(room / 130) || 1
   const graph: ElkNode = {
@@ -82,8 +103,11 @@ const layered = async (
       ...sizes.map(({ width, height }, box) => ({
         id: `${box}`,
         width,
-        height: attempt.direction === 'RIGHT' ? tallest : height,
-        ...inPart(2 * groupOf[box]),
+        height: isFlat ? tallest : height,
+        ...inPart(
+          2 * groupOf[box],
+          arrowsAt(box) > 3 ? {} : firstInMiddle(isFlat ? tallest : width)
+        ),
       })),
       // Between two groups, a box that nobody sees keeps their bands apart.
       ...groups.slice(1).map((_, index) => ({
@@ -97,6 +121,10 @@ const layered = async (
       id: `link ${index}`,
       sources: [`${from}`],
       targets: [`${to}`],
+      // If one has to bend, it is the way back.
+      layoutOptions: {
+        'elk.layered.priority.straightness': to > from ? '1' : '0',
+      },
       // Without its text, elkjs leaves a label out.
       labels: label ? [{ text: label, ...labels[index], ...onTheLine }] : [],
     })),

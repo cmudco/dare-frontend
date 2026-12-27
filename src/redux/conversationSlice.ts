@@ -45,14 +45,17 @@ import {
   PickerModel,
   ImageGenerationSettings,
   AudioTranscriptionSettings,
-  ToolCallStatus,
   WalletMeta,
   MemoryWriteData,
   EnsembleBriefs,
   EnsembleDepth,
   EnsembleRole,
 } from './types/conversation'
-import { ToolCallOrigin, ToolLoopState } from '@/utils/constants/dareTools'
+import {
+  ToolCallOrigin,
+  ToolCallStatus,
+  ToolLoopState,
+} from '@/utils/constants/toolCalls'
 import { ConversationTab, SenderType } from '@/utils/constants/conversation'
 import {
   addTokenTotals,

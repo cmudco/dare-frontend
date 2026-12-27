@@ -2,7 +2,7 @@ import React from 'react'
 
 import { FileText, Presentation, Search } from 'lucide-react'
 
-import { CODE_SANDBOX_TOOL, ToolCallOrigin } from '@/utils/constants/dareTools'
+import { CODE_SANDBOX_TOOL, ToolCallOrigin } from '@/utils/constants/toolCalls'
 import type { ToolCall } from '@/redux/types/conversation'
 
 import { CodeSandboxRunView } from './CodeSandboxRunView'

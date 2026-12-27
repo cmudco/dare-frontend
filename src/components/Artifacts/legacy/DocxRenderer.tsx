@@ -3,8 +3,8 @@ import type {
   DocxBlock,
   DocxDocumentConfig,
   DocxHeadingBlock,
-} from '@/redux/types/dareToolResults'
-import type { ViewerProps } from './types'
+  ViewerProps,
+} from './types'
 
 type DocxAlignment = 'left' | 'center' | 'right'
 

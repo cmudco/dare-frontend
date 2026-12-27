@@ -1,0 +1,77 @@
+---
+title: Visuals, pages, slides and documents
+summary: Have DARE draw in its reply, build a page to explore, or make a PowerPoint or Word file.
+icon: Shapes
+group: start
+order: 3.5
+---
+
+# Visuals, pages, slides and documents
+
+DARE can show an answer as well as write it. It makes four kinds of things:
+
+| What         | Where it appears                      | Good for                                                                                 |
+| ------------ | ------------------------------------- | ---------------------------------------------------------------------------------------- |
+| **Visual**   | In the reply, between the sentences   | One point at a glance: which national park had the most visitors, how a bill becomes law |
+| **Page**     | Beside the chat                       | Something to use: a rent-or-buy calculator, a practice quiz, a map of a whole process    |
+| **Slides**   | Beside the chat, as a PowerPoint file | A lecture, a class presentation                                                          |
+| **Document** | Beside the chat, as a Word file       | A handout, a report, a form to fill in                                                   |
+
+### Make something
+
+1. Open a conversation and choose **Make** in the message box.
+2. Pick **Visual**, **Page**, **Slides** or **Document**. The button shows your choice.
+3. Say what you want and who it is for, then send. For example: “A one-page handout on how to report a pothole through 311 in Pittsburgh, for new residents.”
+
+Your choice counts for that one message. After sending, the menu goes back to **Let DARE decide**.
+
+With **Let DARE decide**, just ask. DARE adds a visual when seeing helps more than reading, such as for steps, comparisons and changes over time, and leaves it out for a quick fact or a piece of writing. For the architecture of a system or a whole workflow it makes a page. It makes other pages, slides and documents when you ask for them.
+
+A visual adds some seconds to the reply. A page, slides or a document can take up to about a minute. If **Make** doesn't open, the selected model can't make things; pick another one.
+
+**Check the result.** What DARE draws is as reliable as what it writes. Compare numbers and names with your source before you hand anything out.
+
+### Open and use it
+
+A visual appears in the reply. Everything else opens beside the chat and leaves a card in the reply; choose the card to open it again. On a phone it covers the chat until you choose **Close**.
+
+Drag the edge between the two to change the width, or choose **Full screen**. You can use a page right away: move its sliders, choose its buttons, select a box in a diagram. A page starts from the beginning each time you open it, so it doesn't keep what you entered.
+
+A page works without the internet. It can't play a video or show pictures from a website, and links to other sites don't open.
+
+### Change it
+
+Ask in the chat, as you would ask a person: “Start with a rent of $1,500” or “Make slide 3 shorter and add a slide on costs.” DARE saves the result as a new version.
+
+To turn a visual into something you can explore, point at it and choose **Make it a page**. On a phone the button is always there.
+
+You can also change a page yourself: choose **Edit** to see its code, change it, and choose **Save**. Save before you go to another part of DARE, such as Sources; unsaved changes are lost there. For slides and documents, download the file and edit it in PowerPoint or Word.
+
+### Go back to an earlier version
+
+Every change is kept. Under the title you see which version is open, such as **Page, version 2**. Choose it to open another version, or something else from the same chat under **Also in this chat**.
+
+### Save it
+
+- **Download** saves slides as PowerPoint (.pptx) and a document as Word (.docx).
+- **Image** saves what you see as a picture (.png), for a paper or a post. For a visual, point at it to see the button; on a phone it is always there.
+
+A page has no download. To give it to a class, share the chat: people can open what was made in it, but not change it.
+
+### Turn it on or off
+
+Open the gear icon in the chat and switch **Visuals and files**. It is on for new chats; older ones keep what they had. When it is off, DARE makes something only when you pick it in the **Make** menu. Projects, agents and workflow steps have the same switch, and an instructor decides about it for an assessment.
+
+In **Manual** mode, making something is the one action of a reply. In a **Panel** or **Council**, only the chairman model can do it.
+
+### When something doesn't work
+
+- **This visual did not work.** Choose **Try again**. DARE asks the model to correct it, which is a new message and uses credit.
+- **This is taking too long to load.** Choose **Try again**. Nothing is sent to the model.
+- **It isn't what you meant.** Say what is wrong with it, or pick the kind in the **Make** menu and ask again.
+
+### What was made before
+
+Charts, diagrams, Word and PowerPoint files, PDFs and code from your older chats are still there. Their card opens them beside the chat, with their versions and downloads. Nothing was converted, so they keep their old look.
+
+Next: [Add document context](/help/user-guide/sources-and-documents), so that what DARE makes rests on your own sources.

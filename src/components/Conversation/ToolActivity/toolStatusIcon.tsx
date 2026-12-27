@@ -5,7 +5,7 @@ import {
   Loader2,
   XCircle,
 } from 'lucide-react'
-import { ToolCallStatus } from '@/utils/constants/dareTools'
+import { ToolCallStatus } from '@/utils/constants/toolCalls'
 
 /** Status icon for a tool call, shared by the row and the timeline rail. */
 export const getStatusIcon = (status: ToolCallStatus) => {

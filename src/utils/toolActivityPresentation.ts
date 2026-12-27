@@ -1,4 +1,4 @@
-import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/dareTools'
+import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/toolCalls'
 import { ToolRequest } from '@/utils/constants/interactionMode'
 
 export interface ToolPresentation {

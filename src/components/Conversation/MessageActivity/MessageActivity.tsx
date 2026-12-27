@@ -11,7 +11,7 @@ import {
   Loader2,
   XCircle,
 } from 'lucide-react'
-import { ToolCallStatus, ToolLoopState } from '@/utils/constants/dareTools'
+import { ToolCallStatus, ToolLoopState } from '@/utils/constants/toolCalls'
 import {
   retrievalTraces,
   type Message,

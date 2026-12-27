@@ -87,6 +87,22 @@ const ODD_FLOWS = {
     },
     []
   ),
+  'a box that all others lead to': {
+    nodes: boxesNamed(...STEPS.slice(0, 7)),
+    links: STEPS.slice(1, 7).map((step) => [step, STEPS[0]]),
+  },
+  'three ways that join again, and a way back': {
+    nodes: boxesNamed('Draft', 'Review', 'Build', 'Test', 'Deploy'),
+    links: [
+      ['Draft', 'Review'],
+      ['Draft', 'Build'],
+      ['Draft', 'Test'],
+      ['Review', 'Deploy'],
+      ['Build', 'Deploy'],
+      ['Test', 'Deploy'],
+      ['Deploy', 'Draft', undefined, 'dashed'],
+    ],
+  },
   'a circle': {
     nodes: boxesNamed('Draft', 'Review', 'Publish'),
     links: [
@@ -116,6 +132,34 @@ test('a flow of any shape is drawn true and without flaws', async () => {
       assert.deepEqual(await frame.evaluate(flowFlaws), [], state)
       await page.close()
     })
+  }
+})
+
+test('boxes of a chain stand on one line, whatever leads back', async () => {
+  const chain = {
+    nodes: boxesNamed('Open request', 'Checks', 'Review', 'Deploy'),
+    links: [
+      ['Open request', 'Checks'],
+      ['Checks', 'Review', 'pass'],
+      ['Review', 'Deploy', 'approved'],
+      ['Checks', 'Open request', 'fail', 'dashed'],
+      ['Review', 'Checks', 'again', 'dashed'],
+      ['Review', 'Open request', 'changes', 'dashed'],
+    ],
+  }
+  const source = `flow(${JSON.stringify(chain)})`
+  for (const [width, side] of [
+    [900, 'top'],
+    [380, 'left'],
+  ]) {
+    const { page, frame } = await openFrame({ source, width })
+    const places = await frame.$$eval(
+      '.box',
+      (boxes, edge) => boxes.map(({ style }) => style[edge]),
+      side
+    )
+    assert.equal(new Set(places).size, 1, `${width}px: ${places}`)
+    await page.close()
   }
 })
 

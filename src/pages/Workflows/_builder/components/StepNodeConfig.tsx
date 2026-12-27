@@ -559,7 +559,7 @@ export default function StepNodeConfig({
               Visuals and files
             </Label>
             <p className='mt-0.5 text-xs text-muted-foreground'>
-              Allow the LLM to create charts, diagrams, documents and slides
+              Allow the LLM to make visuals, pages, slides and documents
             </p>
           </div>
           <Switch

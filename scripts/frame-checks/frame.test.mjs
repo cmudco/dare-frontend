@@ -286,6 +286,29 @@ test('bars share one track, beside the labels or below them', async () => {
   }
 })
 
+test('words and value stand above a slider as wide as its place', async () => {
+  const labels = [
+    'Home price: <b>$275,000</b><br><input type="range" style="width: 100%">',
+    'People at 8:00 <input type="range"> <b>50,000</b>',
+  ]
+  const source = labels.map((label) => `<div><label>${label}</label></div>`)
+  for (const width of [640, 380]) {
+    const { frame } = await openFrame({
+      kind: 'page',
+      source: `<div class="cols">${source.join('')}</div>`,
+      width,
+    })
+    const [places, values, sliders] = await Promise.all(
+      ['.cols > div', 'b', 'input'].map((part) => frame.evaluate(boxesOf, part))
+    )
+    sliders.forEach((slider, index) => {
+      assert.equal(slider.width, places[index].width)
+      assert.ok(values[index].bottom <= slider.top)
+      assert.ok(values[index].top - places[index].top < 5, 'on the first line')
+    })
+  }
+})
+
 test('a wide table scrolls in its own place, a small one fills it', async () => {
   const tableOf = (length) => {
     const cells = Array.from({ length }, (_, year) => `<td>$${year}1,000</td>`)

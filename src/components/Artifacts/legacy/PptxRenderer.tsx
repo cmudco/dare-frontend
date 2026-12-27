@@ -1,10 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
-import type {
-  PptxPresentationConfig,
-  PptxTheme,
-} from '@/redux/types/dareToolResults'
 import { MiniSlide, SlidePreview } from './PptxSlideViews'
-import type { ViewerProps } from './types'
+import type { PptxPresentationConfig, PptxTheme, ViewerProps } from './types'
 
 const DEFAULT_THEME: Required<PptxTheme> = {
   primaryColor: '#2563EB',

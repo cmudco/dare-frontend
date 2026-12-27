@@ -21,7 +21,7 @@ const sentencesFor = (box: number, nodes: FlowNode[], graph: Graph) => {
 }
 
 const createBox = (
-  { id, title, note = '', tone, detail }: FlowNode,
+  { id, title, note, tone, detail }: FlowNode,
   sentences: string
 ): HTMLElement => {
   const told = element('i', { textContent: sentences })
@@ -29,7 +29,7 @@ const createBox = (
     detail ? 'button' : 'div',
     { className: `box ${tone ?? ''}` },
     element('b', { textContent: title }),
-    element('span', { textContent: note }, told)
+    note ? element('span', { textContent: note }, told) : told
   )
   box.dataset.id = id
   return box

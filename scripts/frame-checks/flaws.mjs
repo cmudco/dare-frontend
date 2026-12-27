@@ -17,7 +17,7 @@ export const recorded = (kind, source) =>
     ? `<script>${RECORDER}</script>${source}`
     : `${RECORDER}\n${source}`
 
-/** Runs in the browser and names texts that are cut off or on each other. */
+/** Runs in the browser and names texts cut off, on each other or on a slider. */
 export const textFlaws = () => {
   const isShown = (parent) =>
     !parent.closest('script, style') &&
@@ -75,6 +75,9 @@ export const textFlaws = () => {
   while (walker.nextNode()) lines.push(...linesOf(walker.currentNode))
   const seen = lines.filter(isReadable)
   const straight = seen.filter((line) => !line.isTilted)
+  const sliders = [...document.querySelectorAll('input[type="range"]')].map(
+    (slider) => slider.getBoundingClientRect()
+  )
   return [
     ...seen.filter(isCutOff).map(({ words }) => `cut off: ${words}`),
     ...straight.flatMap((one, index) =>
@@ -83,6 +86,9 @@ export const textFlaws = () => {
         .filter((other) => collide(one, other))
         .map((other) => `${one.words} is on ${other.words}`)
     ),
+    ...straight
+      .filter((line) => sliders.some((slider) => collide(line, slider)))
+      .map(({ words }) => `${words} is on a slider`),
   ]
 }
 
@@ -184,6 +190,12 @@ export const flowFlaws = () => {
     'arrows off their boxes': lines
       .filter((line) => !isTrue(line))
       .map(([start]) => start),
+    'arrowheads on arrowheads': pairs(
+      lines.map((line) => {
+        const { text, left, top } = line[line.length - 1]
+        return { text, left, right: left + 10, top, bottom: top + 10 }
+      })
+    ),
     'lines behind boxes': boxes.filter(linesBehind),
     // elkjs puts the label of a link to its own box beside the line.
     'labels on other lines': labels.filter((label) => {

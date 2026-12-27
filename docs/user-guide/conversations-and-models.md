@@ -50,17 +50,17 @@ Open the gear icon in the conversation toolbar to view **Configuration**.
 
 A token is a piece of text, not a fixed number of words. Prompts, included history, document text and generated responses can all contribute to token usage. Model context limits still apply when you select more history or documents. The History Limit setting does not delete older messages from the saved conversation.
 
-Tool settings such as Web Search appear only when supported and enabled. Asking a model to search in a message does not enable a disabled tool.
+Tool settings such as Web Search appear only when supported and enabled. Asking a model to search in a message does not enable a disabled tool. For **Visuals and files**, see [Visuals, pages, slides and documents](/help/user-guide/visuals-and-files).
 
 ### Choose how much the AI does on its own
 
 The mode icon, left of the model in the conversation toolbar, shows the chat's current mode: a hand for **Manual**, a shield for **Augmented** and two arrows for **Automated**. Point at it to read the name, or open it to switch:
 
-| Mode          | What the AI does                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Manual**    | Does one action per reply, then stops so you can decide what is next. It asks before it uses Web Search, Web Fetch or the Code sandbox. A web search, a code run, or one use of a connected service each count as an action. Preparing for it, such as looking up which tool to use, usually does not. One web search may look up several things. |
-| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                                                                                                               |
-| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                                                                                                                    |
+| Mode          | What the AI does                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manual**    | Does one action per reply, then stops so you can decide what is next. It asks before it uses Web Search, Web Fetch or the Code sandbox. A web search, a code run, a visual or file it makes, or one use of a connected service each count as an action. Preparing for it, such as looking up which tool to use, usually does not. One web search may look up several things. |
+| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                                                                                                                                          |
+| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                                                                                                                                               |
 
 **Why use Manual?** You see what each step found before the next one runs, so you can check it, add what the AI is missing or change direction. Skip a web search and you also see what the model knows on its own. For a routine task you trust, Augmented or Automated gets there in one go.
 
@@ -110,4 +110,4 @@ This adds selected conversation history to the context. It does not merge the co
 
 Open the conversation and choose **Export**. The control downloads the conversation as a PDF. Open the downloaded file and check it before sharing it.
 
-Next: [Add document context](/help/user-guide/sources-and-documents) or [select reusable instructions](/help/user-guide/reusable-prompts).
+Next: [Make a visual, a page or a file](/help/user-guide/visuals-and-files), [add document context](/help/user-guide/sources-and-documents) or [select reusable instructions](/help/user-guide/reusable-prompts).

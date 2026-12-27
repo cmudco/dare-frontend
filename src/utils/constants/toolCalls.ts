@@ -19,29 +19,6 @@ export enum ToolLoopState {
   INTERRUPTED = 'interrupted',
 }
 
-/**
- * Message content types for specialized rendering
- */
-export enum MessageContentType {
-  TEXT = 'text',
-  MERMAID_DIAGRAM = 'mermaid_diagram',
-  CHART = 'chart',
-  IMAGE = 'image',
-  AUDIO = 'audio',
-}
-
-/**
- * Chart types supported by create_chart tool
- */
-export enum ChartType {
-  BAR = 'bar',
-  LINE = 'line',
-  PIE = 'pie',
-  DOUGHNUT = 'doughnut',
-  AREA = 'area',
-  SCATTER = 'scatter',
-}
-
 /** Provider-native tool name for a run in the OpenAI or Claude code sandbox. */
 export const CODE_SANDBOX_TOOL = 'code_sandbox'
 

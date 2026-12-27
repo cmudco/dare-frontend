@@ -46,6 +46,17 @@
     font-size: 13px;
   }
 
+  /* Words and value go above a slider, which gets the whole width. */
+  label:where(:has(> input[type='range'])) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+  }
+
+  .row > label:where(:has(> input[type='range'])) {
+    flex: 1 1 200px;
+  }
+
   button,
   select,
   textarea,
@@ -105,6 +116,11 @@
     overflow: hidden;
     appearance: none;
     background: none;
+  }
+
+  :where(label) > input[type='range'] {
+    order: 1;
+    width: 100%;
   }
 
   input[type='range']::-webkit-slider-runnable-track {
@@ -239,5 +255,9 @@
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
     gap: 16px 28px;
+  }
+
+  .cols + .cols {
+    margin-top: 16px;
   }
 }
