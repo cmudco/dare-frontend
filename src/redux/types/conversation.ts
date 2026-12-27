@@ -794,14 +794,13 @@ export interface ConversationState {
   autoSaveEnabled: boolean
   attachedImages: AttachedImage[]
   chatAttachments: ChatAttachment[]
-  /** The skill for the next message; null lets DARE decide. */
+  /** The skill for the next message; null leaves it to the chat's switch. */
   pickedSkill: string | null
   webSearchEnabled: boolean
   webFetchEnabled: boolean
   codeSandboxEnabled: boolean
   imageGenerationEnabled: boolean
   audioTranscriptionEnabled: boolean
-  artifactsEnabled: boolean
   isGeneratingImage: boolean
   imageGenerationPrompt: string | null
   imageGenerationSettings: ImageGenerationSettings

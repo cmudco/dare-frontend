@@ -124,7 +124,7 @@ const MAKE_STEP: ConversationTourStep = {
   target: '[data-tour="make-menu"]',
   title: 'Make',
   description:
-    'Pick what the next message makes: a visual in the reply, a page beside the chat, slides or a Word document. Pick nothing and DARE decides.',
+    'Replies are just text until you choose here. Let DARE decide, or pick a visual, a page, slides or a Word document for the next message.',
   icon: Shapes,
   placement: 'top',
 }

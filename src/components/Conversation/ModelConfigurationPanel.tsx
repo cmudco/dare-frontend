@@ -8,6 +8,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useSetManualTool } from '@/hooks/useSetManualTool'
 import {
   getActiveModels,
+  saveModelSettings,
   updateConversation,
 } from '@/redux/asyncThunks/conversation'
 import {
@@ -48,16 +49,13 @@ const ModelConfigurationPanel: React.FC = () => {
   const providerTools = useSelector(selectProviderTools)
   const interactionMode = useSelector(selectInteractionMode)
   const setManualTool = useSetManualTool()
-  const defaultArtifacts = useSelector(
-    (state: RootState) => state.conversation.artifactsEnabled
-  )
   const settings: ModelSettings = {
     temperature: activeConversation?.temperature ?? MODEL_CONFIG.temperature,
     effort: activeConversation?.effort ?? null,
     maxTokens: activeConversation?.maxTokens ?? MODEL_CONFIG.maxTokens,
     historyLimit: activeConversation?.historyLimit ?? MODEL_CONFIG.historyLimit,
     ...providerTools,
-    artifactsEnabled: activeConversation?.artifactsEnabled ?? defaultArtifacts,
+    artifactsEnabled: activeConversation?.artifactsEnabled ?? false,
   }
   const imageGenerationEnabled = useSelector(
     (state: RootState) =>
@@ -102,15 +100,7 @@ const ModelConfigurationPanel: React.FC = () => {
       setManualTool(tool, !!patch[PROVIDER_TOOL_SETTINGS[tool]])
       return
     }
-    dispatch(updateModelSettings(patch))
-    if (activeConversation) {
-      dispatch(
-        updateConversation({
-          conversationId: activeConversation.conversationId,
-          updates: patch,
-        })
-      )
-    }
+    dispatch(saveModelSettings(patch))
   }
 
   React.useEffect(() => {
@@ -202,7 +192,7 @@ const ModelConfigurationPanel: React.FC = () => {
       webSearchEnabled: false,
       webFetchEnabled: false,
       codeSandboxEnabled: false,
-      artifactsEnabled: true,
+      artifactsEnabled: false,
     }
     dispatch(updateModelSettings(defaults))
     dispatch(updateImageGenerationEnabled(false))

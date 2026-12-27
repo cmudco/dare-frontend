@@ -7,6 +7,7 @@ import {
   ConversationSortOrder,
   Message,
   MessageReaction,
+  ModelSettings,
 } from '../types/conversation'
 import {
   getModelsAPI,
@@ -34,6 +35,7 @@ import {
 import { fetchArtifacts } from './artifact'
 import { getFolders } from './file'
 import { AppDispatch, RootState } from '../store'
+import { updateModelSettings } from '../conversationSlice'
 import { selectLibraries } from '../librarySlice'
 import { Agent } from '../types/agent'
 import { MyFile } from '../types/files'
@@ -210,6 +212,17 @@ export const updateConversation = createAsyncThunk<
     }
   }
 )
+
+/** Changes settings of the open chat, on the screen at once. */
+export const saveModelSettings =
+  (updates: Partial<ModelSettings>) =>
+  (dispatch: AppDispatch, getState: () => RootState) => {
+    const { activeConversation } = getState().conversation
+    dispatch(updateModelSettings(updates))
+    if (!activeConversation) return
+    const { conversationId } = activeConversation
+    dispatch(updateConversation({ conversationId, updates }))
+  }
 
 export interface AppliedAgent {
   conversation: Conversation

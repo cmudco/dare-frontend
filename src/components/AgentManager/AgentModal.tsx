@@ -84,7 +84,7 @@ const setupFrom = (agent: Agent | null, modelRef: string | null): AgentSetup =>
         enableWebSearch: false,
         webFetchEnabled: false,
         codeSandboxEnabled: false,
-        artifactsEnabled: true,
+        artifactsEnabled: false,
         memoryEnabled: false,
         contentFiles: [],
         embeddingFiles: [],

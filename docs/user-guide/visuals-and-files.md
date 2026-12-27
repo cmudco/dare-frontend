@@ -23,11 +23,11 @@ DARE can show an answer as well as write it. It makes four kinds of things:
 2. Pick **Visual**, **Page**, **Slides** or **Document**. The button shows your choice.
 3. Say what you want and who it is for, then send. For example: “A one-page handout on how to report a pothole through 311 in Pittsburgh, for new residents.”
 
-Your choice counts for that one message. After sending, the menu goes back to **Let DARE decide**.
+A new chat starts with **Just text**: replies are only written, and your messages carry no instructions for making things. The kind you pick counts for that one message. After sending, the menu shows **Let DARE decide**, so that you can ask for changes.
 
-With **Let DARE decide**, just ask. DARE adds a visual when seeing helps more than reading, such as for steps, comparisons and changes over time, and leaves it out for a quick fact or a piece of writing. For the architecture of a system or a whole workflow it makes a page. It makes other pages, slides and documents when you ask for them.
+You can also choose **Let DARE decide** yourself, and then just ask. It stays on in this chat until you go back to **Just text**. DARE adds a visual when seeing helps more than reading, such as for steps, comparisons and changes over time, and leaves it out for a quick fact or a piece of writing. For the architecture of a system or a whole workflow it makes a page. It makes other pages, slides and documents when you ask for them.
 
-A visual adds some seconds to the reply. A page, slides or a document can take up to a minute and a half. If **Make** doesn't open, the selected model can't make things; pick another one.
+**Let DARE decide** sends the model instructions with every message, so each reply costs a little more. A visual adds some seconds to the reply. A page, slides or a document can take up to a minute and a half. If **Make** doesn't open, the selected model can't make things; pick another one.
 
 **Check the result.** What DARE draws is as reliable as what it writes. Compare numbers and names with your source before you hand anything out.
 
@@ -60,7 +60,7 @@ A page has no download. To give it to a class, share the chat: people can open w
 
 ### Turn it on or off
 
-Open the gear icon in the chat and switch **Visuals and files**. It is on for new chats; older ones keep what they had. When it is off, DARE makes something only when you pick it in the **Make** menu. Projects, agents and workflow steps have the same switch, and an instructor decides about it for an assessment.
+Choose **Let DARE decide** or **Just text** in the **Make** menu, or open the gear icon in the chat and switch **Visuals and files**: both do the same. It is off for new chats; older ones keep what they had. Projects, agents and workflow steps have the same switch, and an instructor decides about it for an assessment.
 
 In **Manual** mode, what one reply makes together counts as its one action. In a **Panel** or **Council**, only the chairman model can do it.
 

@@ -12,6 +12,7 @@ const bundle = await build({
       export { default as artifact, artifactSaved, closeArtifact, openArtifact, selectCardsIn, selectMadeBefore, selectMadeByStep, selectOpenArtifact, selectVersions, selectVisualsIn, setEditing, setHasChanges } from './src/redux/artifactSlice';
       export { default as conversation, clearEnsemble, setEnsembleChairman, setEnsembleDepth, toggleEnsembleResponder, updateActiveConversation, updateConversationHistory, updateSelectedModel } from './src/redux/conversationSlice';
       export { discardChanges, fetchArtifacts, openSnippetArtifact, reportArtifact, saveArtifactContent } from './src/redux/asyncThunks/artifact';
+      export { saveModelSettings, sendMessage } from './src/redux/asyncThunks/conversation';
       export { unsavedChangesMiddleware } from './src/redux/middleware/unsavedChangesMiddleware';
       export { receiveArtifact, receiveRun } from './src/redux/asyncThunks/receivedArtifacts';
       export { regenerateSocketResponse } from './src/redux/asyncThunks/socketMessages';
@@ -62,12 +63,14 @@ const {
   regenerateSocketResponse,
   reportArtifact,
   saveArtifactContent,
+  saveModelSettings,
   selectCardsIn,
   selectMadeBefore,
   selectMadeByStep,
   selectOpenArtifact,
   selectVersions,
   selectVisualsIn,
+  sendMessage,
   setEditing,
   setEnsembleChairman,
   setEnsembleDepth,
@@ -426,4 +429,30 @@ test('a skill is sent only to a model that can use tools', async () => {
   assert.equal(await sentWith('3'), 'visual')
   assert.equal(await sentWith('1', '2'), 'visual')
   assert.equal(await sentWith('2', '1'), undefined)
+})
+
+test('a chat is just text until its switch or a picked skill turns it on', async () => {
+  const saved = []
+  globalThis.respond = async ({ data }) => {
+    saved.push(data)
+    return { conversationId: 'CHAT', ...data }
+  }
+  const sentWith = async (skill) => {
+    await store.dispatch(sendMessage({ message: 'Park visits', skill }))
+    const { payload } = sent.findLast(
+      ({ type }) => type === 'socket/sendMessage'
+    )
+    return payload.artifacts_enabled
+  }
+
+  assert.equal(await sentWith(null), false)
+  assert.equal(await sentWith('page'), false)
+  assert.equal(await sentWith('page'), true)
+  assert.equal(await sentWith(null), true)
+  store.dispatch(saveModelSettings({ artifactsEnabled: false }))
+  assert.equal(await sentWith(null), false)
+  assert.deepEqual(saved, [
+    { artifactsEnabled: true },
+    { artifactsEnabled: false },
+  ])
 })

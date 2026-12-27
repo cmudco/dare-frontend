@@ -56,7 +56,6 @@ export const initialState: ConversationState = {
   codeSandboxEnabled: false,
   imageGenerationEnabled: false,
   audioTranscriptionEnabled: false,
-  artifactsEnabled: true,
   isGeneratingImage: false,
   imageGenerationPrompt: null,
   imageGenerationSettings: DEFAULT_IMAGE_SETTINGS,

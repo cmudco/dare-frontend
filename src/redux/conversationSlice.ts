@@ -136,7 +136,6 @@ function setActiveConversation(
     state.imageGenerationEnabled = conversation.imageGenerationEnabled ?? false
     state.audioTranscriptionEnabled =
       conversation.audioTranscriptionEnabled ?? false
-    state.artifactsEnabled = conversation.artifactsEnabled ?? false
     state.memoryEnabled = conversation.memoryEnabled ?? false
 
     const desired = conversation.selectedModelRef ?? null
@@ -376,9 +375,6 @@ const conversationSlice = createSlice({
       if (patch.codeSandboxEnabled !== undefined) {
         state.codeSandboxEnabled = patch.codeSandboxEnabled
       }
-      if (patch.artifactsEnabled !== undefined) {
-        state.artifactsEnabled = patch.artifactsEnabled
-      }
       if (state.activeConversation)
         Object.assign(state.activeConversation, patch)
     },
@@ -521,7 +517,6 @@ const conversationSlice = createSlice({
       state.webSearchEnabled = false
       state.webFetchEnabled = false
       state.codeSandboxEnabled = false
-      state.artifactsEnabled = true
 
       // Reset to text models — no auto-select (conversationModel is undefined → null)
       syncPickerEntriesWithMode(state)
@@ -620,7 +615,7 @@ const conversationSlice = createSlice({
     clearAttachedImages(state) {
       state.attachedImages = []
     },
-    /** Picks what the next message makes; null lets DARE decide. */
+    /** Picks what the next message makes; null leaves it to the chat's switch. */
     pickSkill(state, action: PayloadAction<string | null>) {
       state.pickedSkill = action.payload
     },

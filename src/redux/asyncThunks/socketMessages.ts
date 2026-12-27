@@ -8,6 +8,7 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import type { AppDispatch, RootState } from '../store'
 import { selectModelCanMake, selectProviderTools } from '../conversationSlice'
+import { saveModelSettings } from './conversation'
 import type {
   AttachedImage,
   Conversation,
@@ -85,7 +86,7 @@ const buildTurnOptions = (
     audio_transcription_settings: {
       language: conversation.audioTranscriptionSettings.language,
     },
-    artifacts_enabled: conversation.artifactsEnabled,
+    artifacts_enabled: activeConversation.artifactsEnabled ?? false,
     mcp_server_ids: activeConversation.selectedMcpServerIds || [],
     skill: (selectModelCanMake(state) && skill) || undefined,
   }
@@ -116,9 +117,10 @@ export const sendSocketMessage = createAsyncThunk<
       return rejectWithValue('No active conversation')
     }
 
+    const options = buildTurnOptions(state, activeConversation, message.skill)
     dispatch(
       socketSendMessage(activeConversation.conversationId, {
-        ...buildTurnOptions(state, activeConversation, message.skill),
+        ...options,
         message: message.message,
         sender_type: SenderType.PLAYER,
         images: (message.images ?? attachedImages).map(
@@ -126,6 +128,9 @@ export const sendSocketMessage = createAsyncThunk<
         ),
       })
     )
+    // So that the user can ask for changes to what this message makes.
+    if (options.skill && !options.artifacts_enabled)
+      dispatch(saveModelSettings({ artifactsEnabled: true }))
   }
 )
 

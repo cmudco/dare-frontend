@@ -170,7 +170,7 @@ export const TOOLTIP_CONTENT = {
       title: 'Visuals and files',
       description:
         'Lets the AI draw in its replies and make pages, slides and Word documents when that helps.',
-      tip: 'Off, it only makes something when you pick it in the Make menu.',
+      tip: 'The same as “Let DARE decide” in the Make menu. Off, replies are only written.',
     },
     resetDefaults: {
       title: 'Reset to Defaults',

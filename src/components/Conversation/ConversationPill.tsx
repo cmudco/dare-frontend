@@ -509,7 +509,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             {enableArtifacts && (
               <MakeMenu
                 onPicked={() => textareaRef.current?.focus()}
-                disabled={!activeConversation || isEditing}
+                disabled={disabled || !activeConversation || isEditing}
               />
             )}
             {enableMcp && (
