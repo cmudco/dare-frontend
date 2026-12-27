@@ -44,7 +44,7 @@ Students can use the models your group offers. A change you save while the asses
 
 ### Read what students did
 
-**Assessment record**, under the settings, lists each student with their chats and messages. **Read chats** opens one student's chats in a panel at the side. Edited and regenerated messages keep their first version, and deleted messages are marked and still shown. **Export CSV** downloads every message of the assessment. The **Export CSV** button in a student's panel downloads only that student's chats. Each file is named after the assessment, the student (or _all-students_) and the assessment's date, and each row names the student who wrote it.
+**Assessment record**, under the settings, lists each student with their chats and messages. **Read chats** opens one student's chats in a panel at the side. Under a reply that made something, **Made** names it, such as _Page: Price ceilings study guide_. Edited and regenerated messages keep their first version, and deleted messages are marked and still shown. **Export CSV** downloads every message of the assessment. The **Export CSV** button in a student's panel downloads only that student's chats. Each file is named after the assessment, the student (or _all-students_) and the assessment's date, and each row names the student who wrote it.
 
 Only chats made inside the assessment appear. A student's other chats are never shown.
 
