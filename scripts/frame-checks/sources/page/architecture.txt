@@ -1,0 +1,231 @@
+<h1>Course Registration Architecture</h1>
+<p id="finding">Most registration traffic reads cached catalog seats and writes atomically to one database, while waitlists and unpaid drops settle overnight.</p>
+
+<div class="row">
+  <div class="seg" role="tablist" aria-label="Architecture view">
+    <button type="button" role="tab" aria-pressed="true" data-view="full">Full architecture</button>
+    <button type="button" role="tab" aria-pressed="false" data-view="live">Live enrollment</button>
+    <button type="button" role="tab" aria-pressed="false" data-view="nightly">Waitlist &amp; nightly</button>
+    <button type="button" role="tab" aria-pressed="false" data-view="failures">Failure hotspots</button>
+  </div>
+</div>
+
+<div id="diagram"></div>
+
+<div class="stats" id="summary"></div>
+
+<p class="note"><small>Email receipts, waitlist offer notifications, registrar admin overrides, and latency monitoring run out-of-band from database events and service logs. Select any box above to see what it does and how it fails.</small></p>
+
+<script>
+const GROUPS = [
+  { id: 'client', title: '1. Entry & Auth' },
+  { id: 'services', title: '2. Registration Services' },
+  { id: 'data', title: '3. Storage & Cache' },
+  { id: 'async', title: '4. Nightly & External' }
+];
+
+const BASE_NODES = [
+  {
+    id: 'webapp',
+    title: 'Web App',
+    note: 'Search, cart, schedule UI',
+    failNote: 'Retry storms at open',
+    group: 'client',
+    detail: 'Serves course search, shopping cart, and schedule building in the browser. Fails under registration-open bursts if static assets are uncached or clients poll seat counts too aggressively.'
+  },
+  {
+    id: 'login',
+    title: 'Login Service',
+    note: 'SSO tokens, time windows',
+    failNote: 'SSO outage, window skew',
+    group: 'client',
+    detail: 'Authenticates university SSO credentials and enforces each student registration time ticket. Fails when identity provider latency or clock skew locks out eligible students at the top of the hour.'
+  },
+  {
+    id: 'catalog',
+    title: 'Course Catalog',
+    note: 'Sections, prereqs, seat counts',
+    failNote: 'Phantom open seats shown',
+    group: 'services',
+    detail: 'Serves section schedules, prerequisite rules, and current seat availability. Fails when stale availability lets students queue closed sections only to be rejected at enrollment.'
+  },
+  {
+    id: 'enroll',
+    title: 'Enrollment Engine',
+    note: 'Atomic add, drop, rules',
+    failNote: 'Seat race lock contention',
+    group: 'services',
+    detail: 'Validates prerequisites, credit caps, and time conflicts before claiming an open seat. Fails under row-lock contention when hundreds of students race for the last seat in a required course.'
+  },
+  {
+    id: 'waitlist',
+    title: 'Waitlist Manager',
+    note: 'FIFO queue, timed holds',
+    failNote: 'Offer expiry lag risk',
+    group: 'services',
+    detail: 'Maintains ordered waitlists per section and issues timed seat holds when seats open. Fails if queue ordering drifts or expired offers linger past add/drop deadlines.'
+  },
+  {
+    id: 'payments',
+    title: 'Payments Service',
+    note: 'Tuition holds, refunds, ledger',
+    failNote: 'Webhook timeout mismatch',
+    group: 'services',
+    detail: 'Posts tuition charges when seats are claimed, captures payments, and triggers refunds on drops. Fails when a card charge succeeds externally but the confirmation webhook times out.'
+  },
+  {
+    id: 'cache',
+    title: 'Read Cache',
+    note: 'Hot seat counts, search',
+    failNote: 'Stale seat invalidation lag',
+    group: 'data',
+    detail: 'Absorbs high-volume catalog browsing and seat-count reads away from the primary database. Fails when cache invalidation lags behind enrollments and shows seats that are already taken.'
+  },
+  {
+    id: 'db',
+    title: 'Primary Database',
+    note: 'ACID rosters, queues, ledger',
+    failNote: 'Row lock pileups',
+    group: 'data',
+    detail: 'Stores authoritative rosters, waitlist positions, section caps, and tuition balances in ACID transactions. Fails when unindexed lookups or long transactions stall seat-locking writes.'
+  },
+  {
+    id: 'nightly',
+    title: 'Nightly Jobs',
+    note: 'Expire holds, drop unpaid',
+    failNote: 'Mid-sweep crash without retry',
+    group: 'async',
+    detail: 'Runs scheduled sweeps to expire unclaimed waitlist holds, drop unpaid registrations, and sync catalog updates. Fails if a batch crashes mid-run without idempotent checkpoints, leaving partial drops.'
+  },
+  {
+    id: 'gateway',
+    title: 'Payment Gateway',
+    note: 'Card clearing, bursar sync',
+    failNote: 'Duplicate charge without keys',
+    group: 'async',
+    detail: 'Authorizes card transactions and settles daily tuition batches with the campus bursar. Fails during processor maintenance or network retries if idempotency keys are missing.'
+  }
+];
+
+const BASE_LINKS = [
+  ['webapp', 'login', 'Verify window'],
+  ['webapp', 'catalog', 'Search courses'],
+  ['webapp', 'enroll', 'Add / drop'],
+  ['webapp', 'payments', 'Pay tuition'],
+  ['catalog', 'cache', 'Read seats'],
+  ['cache', 'db', 'Cache miss', 'dashed'],
+  ['enroll', 'db', 'Lock & commit'],
+  ['enroll', 'waitlist', 'If full', 'dashed'],
+  ['waitlist', 'db', 'Queue state'],
+  ['payments', 'gateway', 'Charge / refund'],
+  ['payments', 'db', 'Write ledger'],
+  ['nightly', 'db', 'Sweep & sync'],
+  ['nightly', 'waitlist', 'Promote next', 'dashed']
+];
+
+const VIEWS = {
+  full: {
+    finding: 'Most registration traffic reads cached catalog seats and writes atomically to one database, while waitlists and unpaid drops settle overnight.',
+    strong: ['webapp', 'enroll', 'db'],
+    quiet: [],
+    dashedNodes: [],
+    activeLinks: null
+  },
+  live: {
+    finding: 'During live registration, every add/drop flows synchronously from the web app through the enrollment engine into a single locked database transaction.',
+    strong: ['webapp', 'login', 'catalog', 'enroll', 'db', 'payments'],
+    quiet: ['waitlist', 'nightly'],
+    dashedNodes: [],
+    activeLinks: new Set(['webapp->login', 'webapp->catalog', 'webapp->enroll', 'webapp->payments', 'catalog->cache', 'enroll->db', 'payments->gateway', 'payments->db'])
+  },
+  nightly: {
+    finding: 'Overnight batch jobs reclaim unpaid or expired seats, advance the FIFO waitlist, and reconcile ledger balances with the bursar.',
+    strong: ['nightly', 'waitlist', 'db', 'payments'],
+    quiet: ['webapp', 'login', 'catalog', 'enroll'],
+    dashedNodes: [],
+    activeLinks: new Set(['nightly->db', 'nightly->waitlist', 'waitlist->db', 'payments->db', 'payments->gateway', 'cache->db'])
+  },
+  failures: {
+    finding: 'Peak-hour risk concentrates at four pressure points: registration-window auth spikes, stale cache reads, seat-lock contention, and payment callbacks.',
+    strong: ['login', 'cache', 'enroll', 'db', 'payments'],
+    quiet: ['webapp', 'catalog', 'waitlist', 'nightly', 'gateway'],
+    dashedNodes: [],
+    activeLinks: new Set(['webapp->login', 'catalog->cache', 'cache->db', 'enroll->db', 'payments->gateway', 'payments->db'])
+  }
+};
+
+let currentView = 'full';
+
+function renderView(viewKey) {
+  currentView = viewKey;
+  const spec = VIEWS[viewKey];
+  document.getElementById('finding').textContent = spec.finding;
+
+  document.querySelectorAll('.seg button').forEach(btn => {
+    btn.setAttribute('aria-pressed', btn.dataset.view === viewKey ? 'true' : 'false');
+  });
+
+  const nodes = BASE_NODES.map(n => {
+    let tone = 'quiet';
+    if (spec.strong.includes(n.id)) tone = 'strong';
+    else if (spec.dashedNodes.includes(n.id)) tone = 'dashed';
+    else if (viewKey === 'full') tone = 'normal';
+
+    return {
+      id: n.id,
+      title: n.title,
+      note: viewKey === 'failures' ? n.failNote : n.note,
+      group: n.group,
+      tone: tone === 'normal' ? undefined : tone,
+      detail: n.detail
+    };
+  });
+
+  const links = BASE_LINKS.map(([from, to, label, style]) => {
+    if (!spec.activeLinks) return style ? [from, to, label, style] : [from, to, label];
+    const key = from + '->' + to;
+    if (spec.activeLinks.has(key)) {
+      return [from, to, label];
+    }
+    return [from, to, label, 'dashed'];
+  });
+
+  flow('#diagram', {
+    groups: GROUPS,
+    nodes,
+    links
+  });
+
+  const focusCount = viewKey === 'full' ? nodes.length : spec.strong.length;
+  const activeLinkCount = spec.activeLinks ? spec.activeLinks.size : links.length;
+  const asyncCount = links.filter(l => l[0] === 'nightly' || l[1] === 'waitlist' || l[3] === 'dashed').length;
+
+  const summaryEl = document.getElementById('summary');
+  summaryEl.innerHTML = [
+    { val: nodes.length, label: 'System components' },
+    { val: focusCount, label: viewKey === 'failures' ? 'Primary failure points' : 'Focused components' },
+    { val: activeLinkCount, label: 'Active path links' },
+    { val: asyncCount, label: 'Conditional / batch paths' }
+  ].map(s => `<div class="stat"><b>${s.val}</b><span>${s.label}</span></div>`).join('');
+}
+
+const buttons = Array.from(document.querySelectorAll('.seg button'));
+buttons.forEach((btn, idx) => {
+  btn.addEventListener('click', () => renderView(btn.dataset.view));
+  btn.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      const next = buttons[(idx + 1) % buttons.length];
+      next.focus();
+      renderView(next.dataset.view);
+    } else if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const prev = buttons[(idx - 1 + buttons.length) % buttons.length];
+      prev.focus();
+      renderView(prev.dataset.view);
+    }
+  });
+});
+
+renderView('full');
+</script>

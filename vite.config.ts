@@ -5,6 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'path'
+import { frameParts } from './scripts/frame-parts.mjs'
 
 const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',
@@ -67,7 +68,7 @@ export default defineConfig({
   build: {
     sourcemap: false,
   },
-  plugins: [docsDevServer(), react(), tailwindcss()],
+  plugins: [frameParts(), docsDevServer(), react(), tailwindcss()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),

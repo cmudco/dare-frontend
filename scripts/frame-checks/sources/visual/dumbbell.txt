@@ -1,0 +1,130 @@
+const raw = [
+  { park: 'Great Smoky Mountains', v19: 12.55, v24: 12.19 },
+  { park: 'Grand Canyon', v19: 5.97, v24: 4.92 },
+  { park: 'Rocky Mountain', v19: 4.67, v24: 4.15 },
+  { park: 'Zion', v19: 4.49, v24: 4.95 },
+  { park: 'Yellowstone', v19: 4.02, v24: 4.74 }
+];
+
+const rows = raw
+  .map(d => ({
+    ...d,
+    diff: d.v24 - d.v19,
+    pct: ((d.v24 - d.v19) / d.v19) * 100,
+    grew: d.v24 > d.v19
+  }))
+  .sort((a, b) => b.v24 - a.v24);
+
+const ringPath = 'path://M0,-5A5,5,0,1,1,0,5A5,5,0,1,1,0,-5ZM0,-2.8A2.8,2.8,0,1,0,0,2.8A2.8,2.8,0,1,0,0,-2.8Z';
+
+chart({
+  title: 'Only Yellowstone and Zion drew more visitors in 2024 than in 2019',
+  note: 'Recreation visits in millions, 2019 (hollow) to 2024 (solid). Source: National Park Service.',
+  height: 320,
+  option: {
+    legend: { show: false },
+    tooltip: {
+      trigger: 'axis',
+      axisPointer: { type: 'none' },
+      formatter: function (params) {
+        const item = Array.isArray(params) ? params[0] : params;
+        const d = rows[item.dataIndex];
+        const verb = d.grew ? 'grew' : 'fell';
+        const absDiff = Math.abs(d.diff).toFixed(2);
+        const sign = d.grew ? '+' : '';
+        return (
+          d.park + ' ' + verb + ' by ' + absDiff + ' million visits (' +
+          sign + d.pct.toFixed(1) + '%), from ' + d.v19.toFixed(2) +
+          ' million in 2019 to ' + d.v24.toFixed(2) + ' million in 2024.'
+        );
+      }
+    },
+    xAxis: {
+      type: 'value',
+      min: 1.2,
+      max: 15.3,
+      show: false,
+      splitLine: { show: false }
+    },
+    yAxis: {
+      type: 'category',
+      inverse: true,
+      data: rows.map(d => d.park),
+      axisLine: { show: false },
+      axisTick: { show: false },
+      splitLine: { show: false }
+    },
+    series: [
+      {
+        type: 'custom',
+        silent: true,
+        z: 1,
+        encode: { x: [0, 1], y: 2 },
+        renderItem: function (params, api) {
+          const p19 = api.coord([api.value(0), api.value(2)]);
+          const p24 = api.coord([api.value(1), api.value(2)]);
+          const dir = p24[0] >= p19[0] ? 1 : -1;
+          const dist = Math.abs(p24[0] - p19[0]);
+          const x1 = dist > 11 ? p19[0] + dir * 5 : p19[0];
+          const x2 = dist > 11 ? p24[0] - dir * 5.5 : p24[0];
+          return {
+            type: 'line',
+            shape: { x1: x1, y1: p19[1], x2: x2, y2: p24[1] },
+            style: {
+              stroke: api.visual('color'),
+              lineWidth: 2.5
+            }
+          };
+        },
+        data: rows.map((d, i) => ({
+          value: [d.v19, d.v24, i],
+          itemStyle: { color: d.grew ? 'strong' : 'muted' }
+        }))
+      },
+      {
+        type: 'scatter',
+        symbol: ringPath,
+        symbolSize: 10,
+        z: 2,
+        data: rows.map((d, i) => ({
+          value: [d.v19, d.park],
+          itemStyle: {
+            color: d.grew ? 'strong' : 'muted'
+          },
+          label: {
+            show: true,
+            position: d.v19 <= d.v24 ? 'left' : 'right',
+            distance: 8,
+            color: 'muted',
+            formatter: (i <= 1 ? '2019: ' : '') + d.v19.toFixed(2)
+          }
+        }))
+      },
+      {
+        type: 'scatter',
+        symbol: 'circle',
+        symbolSize: 12,
+        z: 3,
+        data: rows.map((d, i) => {
+          const sign = d.grew ? '+' : '';
+          const pctStr = ' (' + sign + d.pct.toFixed(0) + '%)';
+          const prefix = i <= 1 ? '2024: ' : '';
+          return {
+            value: [d.v24, d.park],
+            itemStyle: {
+              color: d.grew ? 'strong' : 'muted'
+            },
+            label: {
+              show: true,
+              position: d.v24 >= d.v19 ? 'right' : 'left',
+              distance: 8,
+              color: d.grew ? 'strong' : 'text',
+              fontWeight: d.grew ? 'bold' : 'normal',
+              formatter: prefix + d.v24.toFixed(2) + pctStr
+            }
+          };
+        })
+      }
+    ]
+  }
+});

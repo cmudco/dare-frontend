@@ -1,0 +1,142 @@
+/* A place as wide as its content would have no width for a drawing. */
+:where(:has(> .flow)) {
+  flex-grow: 1;
+  place-self: stretch;
+}
+
+.flow {
+  width: 100%;
+  contain: inline-size;
+}
+
+:where([data-kind='page'] .flow) {
+  padding: 12px 0;
+}
+
+/* Its boxes can be measured while an older drawing is still on screen. */
+.flow.pending {
+  height: 0;
+  padding: 0;
+  overflow: hidden;
+  visibility: hidden;
+}
+
+.flow .stage {
+  position: relative;
+  margin: 0 auto;
+  transform-origin: 0 0;
+}
+
+.flow .stage > * {
+  position: absolute;
+}
+
+.flow .band {
+  padding: 4px 8px;
+  border-radius: 12px;
+  background: var(--muted);
+}
+
+/* A line may pass behind the title. */
+.flow .band span {
+  position: relative;
+  z-index: 1;
+  padding: 0 6px;
+  background: var(--muted);
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.flow svg {
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: var(--muted-foreground);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+}
+
+.flow .arrow.dashed {
+  stroke-dasharray: 4 4;
+}
+
+.flow .dim {
+  opacity: 0.2;
+}
+
+.flow .box {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--card);
+  color: var(--muted-foreground);
+  font-size: 12.5px;
+  line-height: 1.35;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.flow .box b {
+  color: var(--foreground);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* What the arrows show, for readers who cannot see them. */
+.flow .box i {
+  font-size: 0;
+}
+
+.flow .box.quiet {
+  background: color-mix(in srgb, var(--card) 40%, var(--muted));
+}
+
+.flow .box.dashed {
+  border: 1px dashed var(--muted-foreground);
+}
+
+.flow .box.strong {
+  --tint: color-mix(in srgb, var(--chart-1) 7%, var(--card));
+  border: 1.5px solid transparent;
+  background:
+    linear-gradient(var(--tint) 0 0) padding-box,
+    var(--strong-fill) border-box;
+}
+
+.flow button.box {
+  cursor: pointer;
+}
+
+.flow .box[aria-pressed='true'] {
+  outline: 2px solid var(--chart-1);
+}
+
+.flow .label {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--background);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  line-height: 1.3;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.flow .detail {
+  margin: 16px 0 0;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--muted);
+}
+
+/* Lets the text take the size it needs, as drawing.ts asks. */
+.flow .measured > :is(.box, .label) {
+  width: max-content !important;
+  min-width: min-content;
+  max-width: var(--most-width);
+  height: auto !important;
+}

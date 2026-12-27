@@ -1,0 +1,13 @@
+bars({
+  title: "Claude's sandbox cost 12x more than a browser skill",
+  note: "Cost of the same 5-slide deck, in US dollars",
+  unit: "",
+  format: v => "$" + v.toFixed(3),
+  rows: [
+    ["Sonnet 5.5, Claude sandbox", 1.00, "strong"],
+    ["Sonnet 5.5, skill in browser", 0.084],
+    ["GPT-6.1 Terra, OpenAI sandbox", 0.066],
+    ["Sonnet 5.5, today's tool", 0.033],
+    ["GPT-6.1 Terra, skill in browser", 0.021, "strong"]
+  ]
+});

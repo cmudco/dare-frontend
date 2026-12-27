@@ -1,0 +1,51 @@
+chart({
+  title: 'Most calls are answered on the first call',
+  note: 'Calls · Source: figures provided by the user',
+  height: 520,
+  option: {
+    tooltip: {
+      trigger: 'item',
+      formatter: p => p.dataType === 'edge'
+        ? `${p.value.toLocaleString()} calls move from ${p.data.source} to ${p.data.target}.`
+        : `${p.name} accounts for ${p.value.toLocaleString()} calls.`
+    },
+    series: [{
+      type: 'sankey',
+      left: '3%',
+      right: '19%',
+      top: 20,
+      bottom: 20,
+      nodeAlign: 'justify',
+      nodeGap: 22,
+      draggable: false,
+      itemStyle: { color: 'muted' },
+      lineStyle: { color: 'muted', opacity: 0.3, curveness: 0.5 },
+      label: { color: 'text', formatter: p => `${p.name}\n${p.value.toLocaleString()} calls` },
+      data: [
+        { name: 'City 311' },
+        { name: 'Answered first call', itemStyle: { color: 'strong' } },
+        { name: 'Tickets' },
+        { name: 'Public Works' },
+        { name: 'Sanitation' },
+        { name: 'Parking' },
+        { name: 'Closed' },
+        { name: 'Passed to state' },
+        { name: 'Still open' }
+      ],
+      links: [
+        { source: 'City 311', target: 'Answered first call', value: 620, lineStyle: { color: 'strong', opacity: 0.55 } },
+        { source: 'City 311', target: 'Tickets', value: 380 },
+        { source: 'Tickets', target: 'Public Works', value: 210 },
+        { source: 'Tickets', target: 'Sanitation', value: 95 },
+        { source: 'Tickets', target: 'Parking', value: 75 },
+        { source: 'Public Works', target: 'Closed', value: 180 },
+        { source: 'Public Works', target: 'Passed to state', value: 30 },
+        { source: 'Sanitation', target: 'Closed', value: 90 },
+        { source: 'Sanitation', target: 'Still open', value: 5 },
+        { source: 'Parking', target: 'Closed', value: 60 },
+        { source: 'Parking', target: 'Still open', value: 15 }
+      ]
+    }]
+  }
+});
+// Most calls are answered immediately. Most tickets are closed by city departments, while the remainder are open or passed to the state.

@@ -63,6 +63,10 @@ Open `http://localhost:5173` and sign in. The page hot-reloads when you save a f
 | `node scripts/test-suggestion-state.mjs` | The Ask DARE suggestions reducer test (`node:test`)                                   |
 | `node scripts/test-auth-session.mjs`     | Session tests: renewal, retry, sign-out and account switches (`node:test`)            |
 | `node scripts/test-login-url.mjs`        | Where email confirmation and password reset links return people (`node:test`)         |
+| `node scripts/test-artifact-state.mjs`   | The artifacts reducer and its selectors (`node:test`)                                 |
+| `node scripts/test-split-reply.mjs`      | Where visuals stand in a reply (`node:test`)                                          |
+| `node --test scripts/test-frame-*.mjs`   | The parts that draw in the locked frame (`node:test`)                                 |
+| `npm run check:frame`                    | The locked frame in a real browser; `npx playwright-core install chromium` once       |
 
 Do not run `npm run format`: it rewrites every file in the repo. Format the files you changed with
 `npx prettier --write <files>`.
