@@ -32,6 +32,12 @@ Where cached-input pricing is configured and reported, that part of the input ca
 
 For a locally hosted model, a configured token rate is an accounting rate. It does not automatically measure electricity, GPU time or the full operating cost. A zero recorded amount does not establish that hosting the model costs nothing.
 
+### See how a reply's input adds up
+
+Some replies take several steps: the AI reads instructions, makes a page or searches your sources, then writes the answer. Every step sends the whole conversation again, files included, so the input total of such a reply is larger than your chat.
+
+Choose the info icon under a reply and look for **Input Tokens, Step by Step**. Each line is one step, with its tokens. The strong part of the bar was read anew; the pale part came from the cache, at a lower price.
+
 ### Pay less for repeated input: caching
 
 Every question sends the chat again: your prompt, the files read in full, earlier messages, then the new question. When a prompt starts exactly like the one before it, the provider reuses that part from its **cache** and charges less for it, usually a tenth of the price or less. DARE uses this automatically. A small database icon next to a reply's cost means part of its input was cached; point at the cost to see how much.
@@ -40,6 +46,7 @@ What keeps the cache working:
 
 - **Ask your questions close together.** Providers drop the cache after a few minutes without use.
 - **Choose your files first, then ask.** Adding, removing or switching a file that is read in full charges the whole prompt at full price once. The next question is cached again.
+- **Turn features on before a long document.** Switching web search or **Let DARE decide** on or off changes the start of the prompt, so the next question is charged at full price once.
 - **Stay on one model.** Each model has its own cache.
 - **Keep the prompt and earlier messages as they are.** Once a chat is longer than its **History Limit**, the oldest message drops out each time and less can be reused.
 
