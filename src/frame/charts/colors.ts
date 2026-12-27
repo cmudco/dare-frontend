@@ -1,4 +1,5 @@
 import { paintedColor } from '../core/color'
+import { NAMED_COLORS } from '../core/namedColors'
 
 /** The words that a source uses for colors, in the current theme. */
 export const themeColors = () => {
@@ -21,6 +22,10 @@ export const themeColors = () => {
     c3: read(token('chart-3')),
     c4: read(token('chart-4')),
     c5: read(token('chart-5')),
+    red: read(NAMED_COLORS.red),
+    blue: read(NAMED_COLORS.blue),
+    green: read(NAMED_COLORS.green),
+    yellow: read(NAMED_COLORS.yellow),
   }
 }
 

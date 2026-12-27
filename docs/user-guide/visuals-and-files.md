@@ -17,6 +17,8 @@ DARE can show an answer as well as write it. It makes four kinds of things:
 | **Slides**   | Beside the chat, as a PowerPoint file | A lecture, a class presentation                                                          |
 | **Document** | Beside the chat, as a Word file       | A handout, a report, a form to fill in                                                   |
 
+A visual takes the form that fits the answer: cards for places or games to choose from, a timeline, boxes with arrows, bars, lines, a ring, dots for two qualities such as risk and return, a heatmap, a radar, a treemap, or a sankey for where money or energy goes. To get a certain one, name it: “Show our monthly budget as a ring.”
+
 ### Make something
 
 1. Open a conversation and choose **Make** in the message box.

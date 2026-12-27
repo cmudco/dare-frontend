@@ -13,6 +13,8 @@ export const chartTheme = (colors: Colors) => {
   const line = { lineStyle: { color: colors.faint } }
   const label = { color: colors.text, fontSize: 12, lineHeight: 16 }
   const quiet = { ...label, color: colors.muted }
+  // Without a color, ECharts finds one that can be read on what lies below.
+  const onColor = { fontSize: 12, lineHeight: 16 }
   const outline = { borderColor: colors.background, borderWidth: 1 }
   const axis = {
     axisLine: { show: false, onZero: false },
@@ -21,9 +23,12 @@ export const chartTheme = (colors: Colors) => {
     splitLine: line,
     nameTextStyle: quiet,
   }
+  const { c1, c2, c3, c4, c5, muted, mutedBar } = colors
   return {
     ...MOTION,
-    color: [colors.c1, colors.c2, colors.c3, colors.c4, colors.c5],
+    darkMode: document.documentElement.dataset.mode === 'dark',
+    // With five, the sixth part of a ring has the color of the first beside it.
+    color: [c1, c2, c3, c4, c5, muted, mutedBar],
     gradientColor: [colors.faint, colors.strong],
     textStyle: { fontFamily: FONT_FAMILY, color: colors.text },
     categoryAxis: {
@@ -81,13 +86,18 @@ export const chartTheme = (colors: Colors) => {
       label,
       endLabel: { ...label, padding: [2, 0], overflow: 'break' },
     },
-    bar: { itemStyle: { borderRadius: 3 }, barMaxWidth: 36, label },
-    scatter: { symbolSize: 10, itemStyle: { ...outline, opacity: 1 }, label },
+    bar: { itemStyle: { borderRadius: 3 }, barMaxWidth: 36, label: onColor },
+    scatter: {
+      symbolSize: 10,
+      itemStyle: { ...outline, opacity: 1 },
+      label: { ...label, position: 'top' },
+    },
     pie: {
       ...MOTION,
       itemStyle: { ...outline, borderWidth: 2 },
       label: { ...label, overflow: 'break' },
-      labelLine: { length: 8, length2: 8 },
+      percentPrecision: 1,
+      labelLine: { length: 16, length2: 8 },
     },
     sankey: {
       ...MOTION,

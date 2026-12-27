@@ -43,6 +43,24 @@ const legendColor = (series: unknown) => {
   return first && others.every(Boolean) ? { color: [first] } : {}
 }
 
+const NODE_COLORS = ['c1', 'c2', 'c3', 'c4', 'c5', 'muted']
+
+/** ECharts would mix the colors of a sankey's nodes by their size. */
+const nodeColors = (series: unknown) => {
+  const isColored = read(series, 'levels') ?? read(series, 'color')
+  if (read(series, 'type') !== 'sankey' || isColored) return {}
+  const nodes = listOf(read(series, 'data') ?? read(series, 'nodes'))
+  const data = nodes.map((node, index) => ({
+    ...Object(node),
+    itemStyle: {
+      color: NODE_COLORS[index % NODE_COLORS.length],
+      ...Object(read(series, 'itemStyle')),
+      ...Object(read(node, 'itemStyle')),
+    },
+  }))
+  return { data }
+}
+
 /** Replaces the color words of an option, also in what its functions return. */
 export const paint = (option: ChartOption, { mutedBar, ...colors }: Colors) => {
   const words: Words = new Map(Object.entries(colors))
@@ -51,7 +69,7 @@ export const paint = (option: ChartOption, { mutedBar, ...colors }: Colors) => {
   const isBar = listOf(series).map(({ type }) => type === 'bar')
   const paletteWords = isBar.every(Boolean) ? barWords : words
   const painted = listOf(series).map((each, index) => {
-    const colored = { ...legendColor(each), ...each }
+    const colored = { ...legendColor(each), ...each, ...nodeColors(each) }
     return paintUnder('', colored, isBar[index] ? barWords : words, words)
   })
   // The shape stays the same, which the compiler cannot see.

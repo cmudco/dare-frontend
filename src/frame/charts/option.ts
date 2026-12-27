@@ -3,7 +3,7 @@ import type { Margins, Size } from './geometry'
 import { hasNames, horizontalAxis, verticalAxis } from './axes'
 import { listOf, type ChartOption, type ItemOf } from './echarts'
 import { fullHeight, LAYER, type Room } from './room'
-import { LEAST_RADIUS, placeSeries } from './series'
+import { LEAST_RADIUS, pieCenters, placeSeries } from './series'
 import { wrapWords } from './text'
 
 type XAxis = ItemOf<ChartOption['xAxis']>
@@ -71,6 +71,8 @@ const colorScale = (visualMap: VisualMap, top: number): VisualMap => {
     ...visualMap,
     ...(!hasSteps(visualMap) && { ...SCALE, text }),
     zlevel: LAYER.scale,
+    // Its handles would lie on the names of the ends.
+    calculable: false,
     orient: 'horizontal',
     padding: 0,
     top,
@@ -137,7 +139,13 @@ export const dareOption = (option: ChartOption, { width, height }: Size) => {
     const size = { width, height: fullHeight(height, room) }
     const { endLabels, scale } = room
     const margins = marginsIn(room, size)
-    const frame = { ...size, margins, endLabels, isAlone: series.length === 1 }
+    const frame = {
+      ...size,
+      margins,
+      endLabels,
+      isAlone: series.length === 1,
+      pieCenters: pieCenters(series, width),
+    }
     const grid = gridsIn(listOf(option.grid ?? {}), margins)
     return {
       ...option,

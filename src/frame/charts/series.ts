@@ -1,3 +1,4 @@
+import { number } from 'echarts/core'
 import type { Margins, Size } from './geometry'
 import { listOf, type ChartOption, type ItemOf } from './echarts'
 import { GAP } from './room'
@@ -12,6 +13,8 @@ export interface Frame extends Size {
   endLabels: number
   /** Whether the series has the picture for itself. */
   isAlone: boolean
+  /** Where the pies stand, in pixels from the left. */
+  pieCenters: number[]
 }
 
 type Placer<Type> = (series: SeriesOf<Type>, frame: Frame) => Series
@@ -64,25 +67,47 @@ const placeBar: Placer<'bar'> = (series) => ({
 const PIE_NAMES = 84
 export const LEAST_RADIUS = 32
 
+const centerOf = ({ center }: SeriesOf<'pie'>, width: number) =>
+  number.parsePercent(listOf(center)[0] ?? '50%', width)
+
+export const pieCenters = (series: Series[], width: number) =>
+  series.flatMap((each) => (each.type === 'pie' ? centerOf(each, width) : []))
+
+/** How far a pie may reach to its sides: to the edge or halfway to the next. */
+const roomAside = (x: number, { width, pieCenters }: Frame) =>
+  Math.min(
+    x,
+    width - x,
+    ...pieCenters
+      .map((other) => Math.abs(other - x) / 2)
+      // Rings inside each other share their center.
+      .filter((distance) => distance > LEAST_RADIUS)
+  )
+
 const placePie: Placer<'pie'> = (series, frame) => {
   const { label, radius = '60%' } = series
   const { width, height, margins, isAlone } = frame
-  const half = Math.min(width, height - margins.top - margins.bottom) / 2
-  const isInside = /^in/.test(`${label?.position}`)
+  const aside = roomAside(isAlone ? width / 2 : centerOf(series, width), frame)
+  const isHalfRing =
+    isAlone && series.startAngle === 180 && series.endAngle === 360
+  const depth = height - margins.top - margins.bottom
+  // Half a ring stands on the ground, so it may be twice as large.
+  const half = Math.min(aside, isHalfRing ? depth : depth / 2)
+  const hasNamesInside = /^in/.test(`${label?.position}`)
   const isBeside =
-    !isInside && label?.position !== 'center' && label?.show !== false
-  const room = isBeside ? width / 2 - PIE_NAMES : half
-  const share = Math.min(1, Math.max(room, LEAST_RADIUS) / half)
+    !hasNamesInside && label?.position !== 'center' && label?.show !== false
+  const room = isBeside ? aside - PIE_NAMES : half
+  const reach = Math.min(half, Math.max(room, LEAST_RADIUS))
   const shrink = (length: string | number) =>
     typeof length === 'number'
-      ? length * share
-      : `${parseFloat(length) * share}%`
+      ? length * (reach / half)
+      : (parseFloat(length) / 100) * reach
   return {
     ...series,
     ...margins,
-    ...(isInside && { label: { color: 'white', ...label } }),
+    ...(hasNamesInside && { label: { color: undefined, ...label } }),
     // The source may have left room for a legend, which stands on top here.
-    ...(isAlone && { center: ['50%', '50%'] }),
+    ...(isAlone && { center: ['50%', isHalfRing ? '100%' : '50%'] }),
     radius: Array.isArray(radius) ? radius.map(shrink) : shrink(radius),
   }
 }
@@ -113,7 +138,11 @@ const PLACERS: { [Type in SeriesType]: Placer<Type> } = {
   bar: placeBar,
   pie: placePie,
   sankey: placeSankey,
-  treemap: (series, { margins }) => ({ ...series, ...margins }),
+  treemap: (series, { margins }) => ({
+    ...series,
+    ...margins,
+    label: { color: undefined, ...series.label },
+  }),
   scatter: placeOther,
   heatmap: placeOther,
   radar: placeOther,

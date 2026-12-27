@@ -1,3 +1,4 @@
+import type { NamedColor } from '../core/namedColors'
 import type { ChartOption } from './echarts'
 import { GAP } from './room'
 import { endLabelWidth } from './series'
@@ -12,6 +13,8 @@ export interface LineEnd {
   /** Whether it goes on to the last place; else others may cross its name. */
   isAtEdge: boolean
   isStrong: boolean
+  /** A color of its own. */
+  color?: NamedColor
 }
 
 const [SIZE, HEIGHT] = [13, 16]
@@ -61,7 +64,7 @@ const besideLines = (ends: LineEnd[], sorted: LineEnd[], width: number) => {
     moves.every((move) => Math.abs(move) <= NEAR)
   if (!hasPlaces) return
   return ends.map((end, index) => ({
-    ...lookOf(end.isStrong, end.isStrong ? 'strong' : 'muted'),
+    ...lookOf(end.isStrong, end.color ?? (end.isStrong ? 'strong' : 'muted')),
     endLabel: {
       ...styleOf(end),
       show: true,
@@ -84,6 +87,7 @@ const inColors = (ends: LineEnd[]) => {
   const colorsFor = (isStrong: boolean) =>
     isStrong ? COLORS.slice(0, 1) : COLORS.slice(hasStrong ? 1 : 0)
   return ends.map((end) => {
+    if (end.color) return lookOf(end.isStrong, end.color)
     const colors = colorsFor(end.isStrong)
     const alike = ends.filter(({ isStrong }) => isStrong === end.isStrong)
     const place = alike.indexOf(end)

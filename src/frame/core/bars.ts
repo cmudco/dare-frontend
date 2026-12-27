@@ -1,8 +1,9 @@
 import { element } from './element'
+import { NAMED_COLORS, namedColor, type Tone } from './namedColors'
 import { numberFormatter } from './numbers'
 import { drawingFunction, type SectionText } from './section'
 
-type BarRow = [label: string, value: number, tone?: 'strong']
+type BarRow = [label: string, value: number, tone?: Tone]
 
 interface BarsOptions extends SectionText {
   /** What sits on the number, such as '%'. */
@@ -40,6 +41,11 @@ const barElement = (
   const fill = element('i')
   fill.style.marginLeft = `${start}%`
   fill.style.width = `${width}%`
+  const color = namedColor(tone)
+  if (color) {
+    fill.style.background = NAMED_COLORS[color]
+    fill.style.opacity = '1'
+  }
   return element(
     'div',
     { className: tone === 'strong' ? 'bar strong' : 'bar' },

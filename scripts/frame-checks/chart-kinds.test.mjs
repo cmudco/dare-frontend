@@ -148,6 +148,16 @@ const KINDS = {
       { name: 'Property tax', value: 48 }, { name: 'State grants', value: 22 },
     ] }],
   }`,
+  'half a ring': `{ series: [{
+    type: 'pie', radius: ['50%', '80%'], startAngle: 180, endAngle: 360, data: [
+      { name: 'Republicans', value: 53 }, { name: 'Democrats', value: 47 },
+    ],
+  }] }`,
+  'two half rings': `{ series: ['25%', '75%'].map((x) => ({
+    type: 'pie', radius: ['50%', '80%'], center: [x, '70%'],
+    startAngle: 180, endAngle: 360,
+    data: [{ name: 'Republicans', value: 222 }, { name: 'Democrats', value: 213 }],
+  })) }`,
   'a radar with long names': `{
     radar: { indicator: [
       { name: 'Affordability of housing for families' },
@@ -194,6 +204,8 @@ const NAMES = {
   'a legend and a scale with steps': ['Parks in the East', 'Fewer'],
   'no axes': ['Zion', 'Acadia'],
   'a doughnut with a legend beside it': ['Property tax', 'State grants'],
+  'half a ring': ['Republicans', 'Democrats'],
+  'two half rings': ['Republicans', 'Democrats'],
   'a radar with long names': ['Quality of public schools'],
   'two legends and a color scale': ['Cities', 'Counties', '0', '10'],
 }

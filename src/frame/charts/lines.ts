@@ -1,3 +1,4 @@
+import { namedColor, type Tone } from '../core/namedColors'
 import { numberFormatter } from '../core/numbers'
 import type { SectionText } from '../core/section'
 import type { ChartOption, ItemOf } from './echarts'
@@ -8,7 +9,7 @@ import { textWidth } from './text'
 type Axis = ItemOf<ChartOption['xAxis']>
 type Format = (value: number) => string
 /** What is no number is a gap; the line goes on to the next value. */
-type Line = [name: string, values: (number | null)[], tone?: 'strong']
+type Line = [name: string, values: (number | null)[], tone?: Tone]
 
 export interface LinesOptions extends SectionText {
   /** What sits on the number, such as '%'. */
@@ -151,6 +152,7 @@ export const linesOption = (
       y: placeOf(point)[1],
       isAtEdge: point[0] === Math.max(...places),
       isStrong: tone === 'strong',
+      color: namedColor(tone),
     }
   })
   const { looks, legend } = nameLines(ends, width)
