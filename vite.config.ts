@@ -5,7 +5,7 @@ import tailwindcss from '@tailwindcss/vite'
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import path from 'path'
-import { frameParts } from './scripts/frame-parts.mjs'
+import { frameParts } from './vite.frame.ts'
 
 const contentTypes: Record<string, string> = {
   '.css': 'text/css; charset=utf-8',

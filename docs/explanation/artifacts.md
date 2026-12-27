@@ -75,13 +75,7 @@ Each folder with an `index.ts` becomes one script in `public/frame/<hash>/`. The
 
 ### How it is checked
 
-```bash
-node --test scripts/test-frame-*.mjs   # layout, options and colors, without a browser
-npm run check:frame                    # draws in a real browser and looks for flaws
-```
-
-`check:frame` needs a Chromium once: `npx playwright-core install chromium-headless-shell`. To use
-one you have, set `FRAME_CHECKS_BROWSER` to its executable. It draws every source in
-`scripts/frame-checks/sources/`, in light and dark and at two widths, and fails when text is cut off
-or covered, or when an arrow, a box or a label is not where it belongs. When a model writes
-something that is drawn badly, add its source there.
+`npm run check:frame` draws every form in a real browser and tries what the lock forbids: cookies,
+storage, the page around it, the network and WebRTC. It needs a Chromium once:
+`npx playwright-core install chromium-headless-shell`. To use one you have, set
+`FRAME_CHECKS_BROWSER` to its executable. A new form gets one line in `vite.frame.check.mjs`.

@@ -144,7 +144,7 @@ has the full contract: payload shapes, directions and error codes.
 - `npm run build` runs `tsc -b && vite build`, then builds `docs-site/` (a static Next.js export)
   and copies it into `dist/docs` and `dist/_next`. In development, a small Vite plugin serves
   `docs-site/out` at `/docs`.
-- `scripts/frame-parts.mjs` builds `src/frame/` into `public/frame/<hash>/` before `dev` and before
+- `vite.frame.ts` builds `src/frame/` into `public/frame/<hash>/` before `dev` and before
   every build.
 - Vite fingerprints asset names, so production can cache them as immutable (see
   [docs/how-to/deploy.md](/docs/how-to/deploy-frontend)).

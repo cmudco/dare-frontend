@@ -40,7 +40,7 @@ CLAUDE.local.md
 *.vscode
 *.vite
 
-# Built by scripts/frame-parts.mjs
+# Built by vite.frame.ts
 public/frame
 
 # Environment files

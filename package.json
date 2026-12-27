@@ -13,7 +13,7 @@
     "docs:copy": "node docs-site/scripts/copy-static-build.mjs",
     "build:with-docs": "npm run build",
     "lint": "eslint . --max-warnings 0",
-    "check:frame": "node scripts/build-frame.mjs && node --test --test-concurrency=1 \"scripts/frame-checks/*.test.mjs\"",
+    "check:frame": "node --test vite.frame.check.mjs",
     "preview": "vite preview",
     "format": "prettier --write .",
     "prepare": "husky"
