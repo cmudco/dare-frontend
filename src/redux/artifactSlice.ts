@@ -7,37 +7,44 @@ import {
 } from '@reduxjs/toolkit'
 import { ArtifactKind } from '@/utils/constants/artifact'
 import {
-  ARTIFACT_SIDECAR_MAX_WIDTH,
-  ARTIFACT_SIDECAR_MIN_WIDTH,
-} from '@/utils/constants/layout'
-import {
   fetchArtifactContent,
   fetchArtifacts,
-  openSnippetArtifact,
   saveArtifactContent,
 } from './asyncThunks/artifact'
 import { userLogout } from './asyncThunks/user'
-import { updateActiveConversation } from './conversationSlice'
+import { selectOpenChatId, updateActiveConversation } from './conversationSlice'
 import { SOCKET_REPORT_ARTIFACT } from './middleware/socketMiddleware'
 import type { RootState } from './store'
 import type {
   Artifact,
   ArtifactReport,
-  ArtifactSidecarTab,
   ArtifactState,
+  SavedArtifact,
 } from './types/artifact'
 import type { Message } from './types/conversation'
 
 /** A model or a tool saved a version, in a chat or in a workflow run. */
-export const artifactSaved = createAction<Artifact>('socket/artifact_saved')
+export const artifactSaved = createAction(
+  'socket/artifact_saved',
+  (artifact: SavedArtifact, mayOpen = true) => ({
+    payload: artifact,
+    meta: { mayOpen },
+  })
+)
+
+/** What the steps of a workflow run have made. */
+export const stepArtifactsReceived = createAction<Artifact[]>(
+  'artifact/stepArtifactsReceived'
+)
 
 const initialState: ArtifactState = {
   artifacts: {},
+  failedChatId: null,
   unreportedIds: [],
   openArtifactId: null,
-  sidecarWidth: 640,
-  sidecarFullscreen: false,
-  sidecarTab: 'preview',
+  isEditing: false,
+  hasChanges: false,
+  heldAction: null,
 }
 
 /** A version never changes, so content that is known stays known. */
@@ -49,18 +56,16 @@ const remember = (state: ArtifactState, artifact: Artifact) => {
   }
 }
 
-const close = (state: ArtifactState) => {
-  state.openArtifactId = null
-  state.sidecarFullscreen = false
+const show = (state: ArtifactState, artifactId: number | null) => {
+  state.openArtifactId = artifactId
+  state.isEditing = false
+  state.hasChanges = false
+  state.heldAction = null
 }
 
 const open = (state: ArtifactState, artifact: Artifact) => {
-  const { artifacts, openArtifactId } = state
-  const shown = openArtifactId === null ? null : artifacts[openArtifactId]
   remember(state, artifact)
-  // Another version keeps the view; another thing starts on its first one.
-  if (shown?.groupId !== artifact.groupId) state.sidecarTab = 'preview'
-  state.openArtifactId = artifact.id
+  show(state, artifact.id)
 }
 
 /** A visual made in a reply is shown there. */
@@ -81,31 +86,51 @@ const artifactSlice = createSlice({
   name: 'artifact',
   initialState,
   reducers: {
-    openArtifact(state, action: PayloadAction<Artifact>) {
-      open(state, action.payload)
+    openArtifact: {
+      prepare: (artifact: Artifact, isEditing = false) => ({
+        payload: { artifact, isEditing },
+      }),
+      reducer(
+        state,
+        action: PayloadAction<{ artifact: Artifact; isEditing: boolean }>
+      ) {
+        open(state, action.payload.artifact)
+        state.isEditing = action.payload.isEditing
+      },
     },
-    closeArtifact: close,
-    setSidecarWidth(state, action: PayloadAction<number>) {
-      state.sidecarWidth = Math.min(
-        Math.max(action.payload, ARTIFACT_SIDECAR_MIN_WIDTH),
-        ARTIFACT_SIDECAR_MAX_WIDTH
-      )
+    closeArtifact(state) {
+      show(state, null)
     },
-    toggleSidecarFullscreen(state) {
-      state.sidecarFullscreen = !state.sidecarFullscreen
+    setEditing(state, action: PayloadAction<boolean>) {
+      state.isEditing = action.payload
     },
-    setSidecarTab(state, action: PayloadAction<ArtifactSidecarTab>) {
-      state.sidecarTab = action.payload
+    setHasChanges(state, action: PayloadAction<boolean>) {
+      state.hasChanges = action.payload
+    },
+    /** Keeps what would lose the changes, or lets go of it. */
+    holdAction(state, action: PayloadAction<UnknownAction | null>) {
+      state.heldAction = action.payload
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(artifactSaved, (state, { payload }) => {
+      .addCase(artifactSaved, (state, { payload, meta }) => {
         // The same event can come twice.
         if (payload.id in state.artifacts) return
         remember(state, payload)
         if (payload.conversationId) state.unreportedIds.push(payload.id)
-        if (!isInReply(payload)) open(state, payload)
+        // Someone who is changing a source keeps it before them.
+        const opens = meta.mayOpen && !isInReply(payload) && !state.isEditing
+        if (opens) show(state, payload.id)
+      })
+      .addCase(stepArtifactsReceived, (state, { payload }) => {
+        payload.forEach((artifact) => remember(state, artifact))
+      })
+      .addCase(fetchArtifacts.pending, (state) => {
+        state.failedChatId = null
+      })
+      .addCase(fetchArtifacts.rejected, (state, { meta }) => {
+        state.failedChatId = meta.arg
       })
       .addCase(fetchArtifacts.fulfilled, (state, { payload }) => {
         payload.forEach((artifact) => remember(state, artifact))
@@ -113,16 +138,27 @@ const artifactSlice = createSlice({
       .addCase(fetchArtifactContent.fulfilled, (state, { payload }) => {
         remember(state, payload)
       })
-      .addCase(saveArtifactContent.fulfilled, (state, { payload }) => {
-        open(state, payload)
+      .addCase(saveArtifactContent.fulfilled, (state, { payload, meta }) => {
+        const isStillOpen = state.openArtifactId === meta.arg.artifactId
+        if (isStillOpen) open(state, payload)
+        else remember(state, payload)
       })
-      .addCase(openSnippetArtifact.fulfilled, (state, { payload, meta }) => {
-        open(state, payload)
-        state.sidecarTab = meta.arg.tab
-      })
-      .addCase(updateActiveConversation, (state) => {
-        close(state)
-        state.unreportedIds = []
+      .addCase(updateActiveConversation, (state, { payload }) => {
+        const { artifacts, openArtifactId } = state
+        const shown = openArtifactId === null ? null : artifacts[openArtifactId]
+        // The same chat can be set again, with other settings.
+        if (!payload || shown?.conversationId !== payload.conversationId)
+          show(state, null)
+        // What a chat made is loaded again with it. Workflows have no chat.
+        Object.values(artifacts)
+          .filter(({ conversationId }) => conversationId)
+          .filter(
+            (artifact) => artifact.conversationId !== payload?.conversationId
+          )
+          .forEach(({ id }) => delete artifacts[id])
+        state.unreportedIds = state.unreportedIds.filter(
+          (id) => id in artifacts
+        )
       })
       .addCase(userLogout.pending, () => initialState)
       .addMatcher(isReport, (state, { payload }) => {
@@ -147,9 +183,9 @@ const artifactSlice = createSlice({
 export const {
   openArtifact,
   closeArtifact,
-  setSidecarWidth,
-  toggleSidecarFullscreen,
-  setSidecarTab,
+  setEditing,
+  setHasChanges,
+  holdAction,
 } = artifactSlice.actions
 
 /** All versions, oldest first: number keys keep their order in an object. */
@@ -157,9 +193,6 @@ const selectAll = createSelector(
   [(state: RootState) => state.artifact.artifacts],
   (artifacts) => Object.values(artifacts)
 )
-
-const selectOpenChatId = (state: RootState) =>
-  state.conversation.activeConversation?.conversationId ?? null
 
 /** What each thing has become, in the order in which the things were made. */
 const newestVersions = (artifacts: Artifact[]) => [
@@ -196,13 +229,30 @@ export const selectVersions = createSelector(
 /** The newest version of everything made in the open chat, newest first. */
 export const selectMadeInChat = createSelector(
   [selectAll, selectOpenChatId],
-  (artifacts, conversationId) =>
+  (artifacts, chatId) =>
     newestVersions(
-      artifacts.filter((artifact) => artifact.conversationId === conversationId)
+      artifacts.filter(
+        ({ conversationId }) => chatId && conversationId === chatId
+      )
     ).reverse()
 )
 
-/** What lies open beside the chat. A late event of another chat opens nothing. */
+/** What a step of a workflow made, each thing in its newest version. */
+export const selectMadeByStep = createSelector(
+  [selectAll, (_: RootState, artifactIds: number[]) => artifactIds],
+  (artifacts, artifactIds) => {
+    const groups = new Set(
+      artifacts
+        .filter(({ id }) => artifactIds.includes(id))
+        .map(({ groupId }) => groupId)
+    )
+    return newestVersions(
+      artifacts.filter(({ groupId }) => groups.has(groupId))
+    )
+  }
+)
+
+/** What lies open. An answer that comes after its chat was left opens nothing. */
 export const selectOpenArtifact = (state: RootState) => {
   const { artifacts, openArtifactId } = state.artifact
   const artifact = openArtifactId === null ? null : artifacts[openArtifactId]

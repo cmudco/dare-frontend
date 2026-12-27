@@ -97,8 +97,8 @@ export const MCPServerSelector = ({
           title='MCP Servers'
         >
           <Plug className='h-4 w-4' />
-          <span>{displayLabel}</span>
-          <ChevronDown className='h-3 w-3 opacity-60' />
+          <span className='@md/box:@max-2xl/box:sr-only'>{displayLabel}</span>
+          <ChevronDown className='h-3 w-3 opacity-60 @md/box:@max-2xl/box:hidden' />
         </Button>
       </PopoverTrigger>
       <PopoverContent

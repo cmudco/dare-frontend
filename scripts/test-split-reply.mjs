@@ -56,6 +56,18 @@ test('visuals keep their order, and one without a position comes last', () => {
   const text = 'A.\n\nB.'
   assert.deepEqual(
     shown(text, visual(1, null), visual(2, 6), visual(3, 2), visual(4, 2)),
-    ['A.\n\n', 3, 4, 'B.', 1, 2]
+    ['A.\n\n', 3, 4, 'B.', 2, 1]
   )
+})
+
+test('only a real footnote keeps the whole reply together', () => {
+  const code = 'Letters:\n\n```js\n/[^a-z]/\n```\n\nEnd.'
+  const place = visual(1, after(code, 'Letters:'))
+  assert.deepEqual(shown(code, place), [
+    'Letters:\n\n',
+    1,
+    '```js\n/[^a-z]/\n```\n\nEnd.',
+  ])
+  const footnote = 'It grew.[^1]\n\nEnd.\n\n[^1]: By a third.'
+  assert.deepEqual(shown(footnote, visual(1, 12)), [footnote, 1])
 })

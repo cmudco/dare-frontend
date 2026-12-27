@@ -3,6 +3,7 @@ import type { ExecutionState } from '../types/workflowBuilder'
 import { OutputDisplayMode } from '../types/workflowBuilder'
 import type { WorkflowRun, NodeStatesMap } from '../types/workflow'
 import { WorkflowRunStepStatus } from '@/utils/constants/workflows'
+import { artifactSaved } from '../artifactSlice'
 import { loadWorkflowIntoBuilder } from '../asyncThunks/workflowBuilder'
 import { getActivePartialRun, getWorkflowRuns } from '../asyncThunks/workflow'
 import { debugLog } from '@/utils/debugLogger'
@@ -322,7 +323,7 @@ const executionSlice = createSlice({
           WorkflowRunStepStatus.Running
         state.currentRun.nodeStates[nodeId].response = ''
         state.currentRun.nodeStates[nodeId].toolCalls = []
-        state.currentRun.nodeStates[nodeId].artifacts = []
+        state.currentRun.nodeStates[nodeId].artifactIds = []
         state.currentRun.nodeStates[nodeId].contextTrace = null
         if (startedAt) {
           state.currentRun.nodeStates[nodeId].startedAt = startedAt
@@ -355,7 +356,7 @@ const executionSlice = createSlice({
         if (metadata?.toolCalls?.length || !nodeState.toolCalls?.length) {
           nodeState.toolCalls = metadata?.toolCalls ?? []
         }
-        nodeState.artifacts = metadata?.artifacts ?? []
+        nodeState.artifactIds = metadata?.artifactIds ?? []
         nodeState.retrievalTrace = metadata?.retrievalTrace ?? null
         nodeState.contextTrace =
           (metadata?.contextTrace as typeof nodeState.contextTrace) ??
@@ -372,6 +373,16 @@ const executionSlice = createSlice({
         ) {
           state.executedStepNodeIds.push(nodeId)
         }
+      })
+      // Listed as soon as it is made, so that a step that fails later has it too.
+      .addCase(artifactSaved, (state, action) => {
+        const { id, nodeId, workflowRunId } = action.payload
+        if (!nodeId || _isBatchRunId(state, workflowRunId)) return
+        if (!state.currentRun?.nodeStates) return
+
+        ensureNodeState(state.currentRun.nodeStates, nodeId)
+        const step = state.currentRun.nodeStates[nodeId]
+        step.artifactIds = [...new Set(step.artifactIds).add(id)]
       })
       .addCase(executionComplete, (state, action) => {
         const { status, endedAt, workflowRunId } = action.payload

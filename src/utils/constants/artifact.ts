@@ -20,3 +20,28 @@ export enum ArtifactKind {
   /** Only research mode makes these. */
   EXCALIDRAW = 'excalidraw',
 }
+
+/** Code blocks of a reply that are something to look at. */
+export const FENCE_KINDS: Record<string, ArtifactKind> = {
+  jsx: ArtifactKind.REACT,
+  tsx: ArtifactKind.REACT,
+  html: ArtifactKind.HTML,
+  svg: ArtifactKind.SVG,
+}
+
+export interface FileFormat {
+  extension: string
+  mimeType: string
+}
+
+const OFFICE_TYPES = 'application/vnd.openxmlformats-officedocument'
+
+export const WORD_FILE: FileFormat = {
+  extension: 'docx',
+  mimeType: `${OFFICE_TYPES}.wordprocessingml.document`,
+}
+
+export const POWERPOINT_FILE: FileFormat = {
+  extension: 'pptx',
+  mimeType: `${OFFICE_TYPES}.presentationml.presentation`,
+}

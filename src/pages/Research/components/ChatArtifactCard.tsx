@@ -6,20 +6,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import ArtifactRenderer from '@/components/Artifacts/ArtifactRenderer'
+import { KINDS } from '@/components/Artifacts/kinds'
+import LegacyView from '@/components/Artifacts/legacy/LegacyView'
 import type { ArtifactSource } from '@/redux/types/artifact'
-import { ArtifactKind } from '@/utils/constants/artifact'
-
-type ChatArtifactKind =
-  | ArtifactKind.SVG
-  | ArtifactKind.HTML
-  | ArtifactKind.EXCALIDRAW
-
-const LABELS: Record<ChatArtifactKind, string> = {
-  [ArtifactKind.SVG]: 'SVG figure',
-  [ArtifactKind.HTML]: 'HTML page',
-  [ArtifactKind.EXCALIDRAW]: 'Excalidraw scene',
-}
+import type { ArtifactKind } from '@/utils/constants/artifact'
 
 // A renderable payload the agent emitted in chat (raw SVG/HTML/Excalidraw)
 // shows as a compact card instead of a wall of markup; click renders it.
@@ -27,11 +17,11 @@ const ChatArtifactCard = ({
   kind,
   content,
 }: {
-  kind: ChatArtifactKind
+  kind: ArtifactKind
   content: string
 }) => {
   const [open, setOpen] = useState(false)
-  const label = LABELS[kind]
+  const { label } = KINDS[kind]
   const artifact: ArtifactSource = {
     kind,
     title: label,
@@ -61,7 +51,7 @@ const ChatArtifactCard = ({
             <DialogTitle className='truncate text-sm'>{label}</DialogTitle>
           </DialogHeader>
           <div className='min-h-0 flex-1 overflow-auto'>
-            <ArtifactRenderer artifact={artifact} />
+            <LegacyView artifact={artifact} />
           </div>
         </DialogContent>
       </Dialog>

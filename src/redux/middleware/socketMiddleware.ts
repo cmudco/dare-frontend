@@ -33,6 +33,7 @@ import {
   fetchNotifications,
   receiveNotification,
 } from '@/redux/asyncThunks/notification'
+import { receiveArtifact } from '@/redux/asyncThunks/receivedArtifacts'
 import type { RootState } from '@/redux/store'
 import type { ArtifactReport } from '@/redux/types/artifact'
 import { NotificationSchema } from '@/schemas/notification'
@@ -42,7 +43,11 @@ import {
   closeCodeOf,
   recordSocketLifecycle,
 } from '@/utils/socketObservability'
-import { isFinalAiMessage, type SocketMessage } from '@/utils/socketMessage'
+import {
+  isFinalAiMessage,
+  isSavedArtifact,
+  type SocketMessage,
+} from '@/utils/socketMessage'
 import { reconnectOnWake } from '@/utils/socketWake'
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -259,7 +264,8 @@ export function createSocketMiddleware(): Middleware {
 
   return (store) => (next) => (action: unknown) => {
     const typedAction = action as SocketActionWithPayload
-    const dispatch = store.dispatch
+    const dispatch: ThunkDispatch<RootState, unknown, UnknownAction> =
+      store.dispatch
 
     switch (typedAction.type) {
       // ─────────────────────────────────────────────────────────────────────
@@ -301,9 +307,7 @@ export function createSocketMiddleware(): Middleware {
           )
           dispatch({ type: 'websocket/connected' })
           // From here on news is pushed; this is what came before.
-          void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
-            fetchNotifications({ includeRead: true })
-          )
+          void dispatch(fetchNotifications({ includeRead: true }))
 
           const activeId = (store.getState() as RootState).conversation
             .activeConversation?.conversationId
@@ -317,18 +321,13 @@ export function createSocketMiddleware(): Middleware {
             if (convId !== activeId) return subscribe()
             // A reply may have finished while offline, and that final event
             // is gone. Reload first; subscribing then re-marks running ones.
-            void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
-              fetchConversationMessages(convId)
-            ).finally(subscribe)
+            void dispatch(fetchConversationMessages(convId)).finally(subscribe)
           })
         })
 
         socket.on('notification', (data) => {
           const parsed = NotificationSchema.safeParse(data)
-          if (parsed.success)
-            (dispatch as ThunkDispatch<RootState, unknown, UnknownAction>)(
-              receiveNotification(parsed.data)
-            )
+          if (parsed.success) dispatch(receiveNotification(parsed.data))
         })
 
         socket.on('disconnect', (reason, details) => {
@@ -387,12 +386,11 @@ export function createSocketMiddleware(): Middleware {
 
         // Incoming messages → dispatch as actions
         socket.on('message', (data) => {
-          dispatch({ type: `socket/${data.type}`, payload: data })
+          if (isSavedArtifact(data)) dispatch(receiveArtifact(data))
+          else dispatch({ type: `socket/${data.type}`, payload: data })
           // Refresh the header balance so it tracks spend without a reload.
           if (isFinalAiMessage(data)) {
-            void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
-              getWallets()
-            )
+            void dispatch(getWallets())
           }
         })
 

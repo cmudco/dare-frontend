@@ -10,6 +10,7 @@ import {
   type FrameMessage,
   type FrameRequest,
 } from './frameProtocol'
+import { useSilence } from './useSilence'
 import { useThemeTokens } from './useThemeTokens'
 
 const PARTS_FOLDER = `${window.location.origin}/frame/${import.meta.env.FRAME_VERSION}`
@@ -53,13 +54,14 @@ const takePicture = (iframe: HTMLIFrameElement) =>
 export const useFrame = (kind: FrameKind, artifact: LoadedArtifact) => {
   const dispatch = useAppDispatch()
   const ref = useRef<HTMLIFrameElement>(null)
-  const loads = useRef(0)
   const theme = useThemeTokens(kind === 'visual' ? 'card' : 'background')
   // A later theme goes in as a message, so that nothing starts anew.
   const [firstTheme] = useState(theme)
   const [height, setHeight] = useState<number | null>(null)
   const [report, setReport] = useState<{ error: string | null } | null>(null)
+  const [file, setFile] = useState<ArrayBuffer | null>(null)
   const hasReported = report !== null
+  const { isSilent, wait } = useSilence(ref, !hasReported)
 
   const srcDoc = useMemo(
     () =>
@@ -77,8 +79,10 @@ export const useFrame = (kind: FrameKind, artifact: LoadedArtifact) => {
     if (!iframe) return
     return listenTo(iframe, (message) => {
       if (message.type === 'dare:size') setHeight(message.height)
-      // A source can post messages of its own, so only the first report counts.
+      // A source can post messages of its own, so only the first ones count.
       if (message.type === 'dare:report') setReport((first) => first ?? message)
+      if (message.type === 'dare:file')
+        setFile((first) => first ?? message.bytes)
     })
   }, [])
 
@@ -95,12 +99,15 @@ export const useFrame = (kind: FrameKind, artifact: LoadedArtifact) => {
     ref,
     srcDoc,
     height,
-    hasReported,
+    isDrawn: report?.error === null,
     error: report?.error ?? null,
-    /** A second load means that the frame has left its document. */
-    onLoad: () => {
-      loads.current += 1
-      if (loads.current > 1) setReport({ error: 'It left its frame.' })
+    /** The Word or PowerPoint file that the source made. */
+    file,
+    isSilent,
+    drawAgain: () => {
+      if (!ref.current) return
+      ref.current.srcdoc = srcDoc
+      wait()
     },
     takePicture: async () => ref.current && takePicture(ref.current),
   }

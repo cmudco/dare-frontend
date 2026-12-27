@@ -2,7 +2,7 @@ import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import {
   Workflow,
-  WorkflowRun,
+  WorkflowRunPayload,
   CreateWorkflowDTO,
   UpdateWorkflowDTO,
   GetActivePartialRunResponse,
@@ -53,8 +53,8 @@ export const deleteWorkflowAPI = async (id: number): Promise<void> => {
 
 export const getWorkflowRunByIdAPI = async (
   runId: number
-): Promise<WorkflowRun> => {
-  return await baseRequest<WorkflowRun>({
+): Promise<WorkflowRunPayload> => {
+  return await baseRequest<WorkflowRunPayload>({
     url: `api/workflow-runs/${runId}/`,
     method: METHOD.GET,
   })
@@ -62,8 +62,8 @@ export const getWorkflowRunByIdAPI = async (
 
 export const getWorkflowRunsAPI = async (
   workflowId: number
-): Promise<{ results: WorkflowRun[] }> => {
-  return await baseRequest<{ results: WorkflowRun[] }>({
+): Promise<{ results: WorkflowRunPayload[] }> => {
+  return await baseRequest<{ results: WorkflowRunPayload[] }>({
     url: `api/workflow-runs/?workflow=${workflowId}`,
     method: METHOD.GET,
   })

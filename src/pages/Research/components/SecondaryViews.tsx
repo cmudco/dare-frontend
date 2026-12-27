@@ -23,7 +23,7 @@ import { useAppDispatch } from '@/redux/hooks'
 import { getResearchProject } from '@/redux/asyncThunks/research'
 import { generateArtifactAPI } from '@/api/research'
 import { formatRelativeDate } from '@/utils/dateUtils'
-import { ArtifactRenderer } from '@/components/Artifacts/ArtifactRenderer'
+import LegacyView from '@/components/Artifacts/legacy/LegacyView'
 import type { ArtifactSource } from '@/redux/types/artifact'
 import { ArtifactKind } from '@/utils/constants/artifact'
 import { AgentRunRole, isRunInFlight } from '@/utils/constants/research'
@@ -121,7 +121,7 @@ const ArtifactModal = ({
             </p>
           </DialogHeader>
           <div className='min-h-0 flex-1 overflow-auto'>
-            <ArtifactRenderer artifact={toArtifact(artifact)} />
+            <LegacyView artifact={toArtifact(artifact)} />
           </div>
         </>
       )}
@@ -346,7 +346,7 @@ export const ArtifactsView = ({
                 </span>
               </div>
               <div className='h-[440px]'>
-                <ArtifactRenderer artifact={toArtifact(a)} />
+                <LegacyView artifact={toArtifact(a)} />
               </div>
             </div>
           ))}

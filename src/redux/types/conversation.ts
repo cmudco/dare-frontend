@@ -362,6 +362,8 @@ export interface ContextTraceStage {
     | 'history'
     | 'media'
     | 'tools'
+    | 'skills'
+    | 'skill'
   ms: number
   /** Generic item count (referenced conversations, memories, media, tools). */
   count?: number
@@ -587,6 +589,8 @@ export interface LLMModel {
   isReasoning: boolean
   supportsTemperature: boolean
   supportsEffort: boolean
+  /** Without tools a model can make nothing. An older server does not say. */
+  supportsTools?: boolean
   supportsAdaptiveThinking: boolean
   defaultEffort: EffortLevel
   maxEffort: EffortLevel
@@ -615,6 +619,8 @@ export interface PickerModel {
   isReasoning: boolean
   supportsTemperature: boolean
   supportsEffort: boolean
+  /** Without tools a model can make nothing. An older server does not say. */
+  supportsTools?: boolean
   supportsAdaptiveThinking: boolean
   defaultEffort: EffortLevel
   maxEffort: EffortLevel

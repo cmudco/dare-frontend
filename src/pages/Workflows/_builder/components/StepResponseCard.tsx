@@ -10,7 +10,6 @@
 
 import { memo, useState } from 'react'
 import { Markdown } from '@/components/Markdown/Markdown'
-import { useDispatch } from 'react-redux'
 import {
   Loader2,
   CheckCircle,
@@ -22,7 +21,6 @@ import {
   Wrench,
   XCircle,
   ListTree,
-  Palette,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -36,10 +34,11 @@ import type {
   WorkflowStepToolCall,
   WorkflowStepWebSearchSource,
 } from '@/redux/types/workflow'
-import type { AppDispatch } from '@/redux/store'
-import type { Artifact } from '@/redux/types/artifact'
-import { openArtifact } from '@/redux/artifactSlice'
-import { KINDS } from '@/components/Artifacts/kinds'
+import { openArtifact, selectMadeByStep } from '@/redux/artifactSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import ArtifactCard from '@/components/Artifacts/ArtifactCard'
+
+const NOTHING_MADE: number[] = []
 
 export interface StepResponseCardProps {
   nodeId: string
@@ -51,7 +50,7 @@ export interface StepResponseCardProps {
   snippets?: WorkflowStepSnippet[]
   webSearchSources?: WorkflowStepWebSearchSource[]
   toolCalls?: WorkflowStepToolCall[]
-  artifacts?: Artifact[]
+  artifactIds?: number[]
   contextTrace?: NodeState['contextTrace']
 }
 
@@ -74,10 +73,13 @@ export const StepResponseCard = memo(function StepResponseCard({
   snippets,
   webSearchSources,
   toolCalls,
-  artifacts,
+  artifactIds = NOTHING_MADE,
   contextTrace,
 }: StepResponseCardProps) {
-  const dispatch = useDispatch<AppDispatch>()
+  const dispatch = useAppDispatch()
+  const artifacts = useAppSelector((state) =>
+    selectMadeByStep(state, artifactIds)
+  )
   const [snippetsOpen, setSnippetsOpen] = useState(false)
   const [webSourcesOpen, setWebSourcesOpen] = useState(false)
   const [traceOpen, setTraceOpen] = useState(false)
@@ -85,7 +87,6 @@ export const StepResponseCard = memo(function StepResponseCard({
   const hasSnippets = snippets && snippets.length > 0
   const hasWebSources = webSearchSources && webSearchSources.length > 0
   const hasToolCalls = toolCalls && toolCalls.length > 0
-  const hasArtifacts = artifacts && artifacts.length > 0
   const traceStages = contextTrace?.stages ?? []
 
   return (
@@ -155,28 +156,15 @@ export const StepResponseCard = memo(function StepResponseCard({
         </div>
       )}
 
-      {/* Artifacts created by this step — click opens the sidecar */}
-      {hasArtifacts && (
-        <div className='mt-2 flex flex-wrap gap-1.5'>
-          {artifacts!.map((artifact) => (
-            <button
-              key={artifact.id}
-              type='button'
-              onClick={() => dispatch(openArtifact(artifact))}
-              className='flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs transition-colors hover:border-dare/40 hover:bg-accent'
-            >
-              <Palette className='h-3 w-3 shrink-0 text-dare' />
-              <span className='max-w-48 truncate font-medium text-foreground'>
-                {artifact.title}
-              </span>
-              <span className='text-muted-foreground'>
-                {KINDS[artifact.kind].label}
-                {artifact.version > 1 && ` · v${artifact.version}`}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {artifacts.map((artifact) => (
+        <ArtifactCard
+          key={artifact.groupId}
+          kind={artifact.kind}
+          title={artifact.title}
+          detail={`version ${artifact.version}`}
+          onOpen={() => dispatch(openArtifact(artifact))}
+        />
+      ))}
 
       {/* Response content with markdown */}
       {content && (

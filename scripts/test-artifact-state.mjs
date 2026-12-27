@@ -9,10 +9,13 @@ const bundle = await build({
   stdin: {
     contents: `
       export { configureStore } from '@reduxjs/toolkit';
-      export { default as artifact, artifactSaved, closeArtifact, openArtifact, selectCardsIn, selectOpenArtifact, selectVersions, selectVisualsIn } from './src/redux/artifactSlice';
-      export { default as conversation, updateActiveConversation, updateConversationHistory } from './src/redux/conversationSlice';
-      export { fetchArtifacts, reportArtifact } from './src/redux/asyncThunks/artifact';
+      export { default as artifact, artifactSaved, closeArtifact, openArtifact, selectCardsIn, selectMadeByStep, selectOpenArtifact, selectVersions, selectVisualsIn, setEditing, setHasChanges } from './src/redux/artifactSlice';
+      export { default as conversation, clearEnsemble, setEnsembleChairman, setEnsembleDepth, toggleEnsembleResponder, updateActiveConversation, updateConversationHistory, updateSelectedModel } from './src/redux/conversationSlice';
+      export { discardChanges, fetchArtifacts, openSnippetArtifact, reportArtifact, saveArtifactContent } from './src/redux/asyncThunks/artifact';
+      export { unsavedChangesMiddleware } from './src/redux/middleware/unsavedChangesMiddleware';
+      export { receiveArtifact, receiveRun } from './src/redux/asyncThunks/receivedArtifacts';
       export { regenerateSocketResponse } from './src/redux/asyncThunks/socketMessages';
+      export { default as workflowBuilder, stepError, workflowSubscribed } from './src/redux/workflowBuilder';
     `,
     resolveDir: fileURLToPath(new URL('..', import.meta.url)),
   },
@@ -20,6 +23,7 @@ const bundle = await build({
   platform: 'node',
   format: 'esm',
   write: false,
+  loader: { '.css': 'empty' },
   define: {
     'import.meta.env': JSON.stringify({ VITE_APP_ENVIRONMENT: 'local' }),
   },
@@ -44,18 +48,36 @@ globalThis.localStorage = { getItem: () => null }
 const {
   artifact,
   artifactSaved,
+  clearEnsemble,
+  closeArtifact,
   configureStore,
   conversation,
+  discardChanges,
   fetchArtifacts,
   openArtifact,
+  openSnippetArtifact,
+  receiveArtifact,
+  receiveRun,
   regenerateSocketResponse,
   reportArtifact,
+  saveArtifactContent,
   selectCardsIn,
+  selectMadeByStep,
   selectOpenArtifact,
   selectVersions,
   selectVisualsIn,
+  setEditing,
+  setEnsembleChairman,
+  setEnsembleDepth,
+  setHasChanges,
+  stepError,
+  toggleEnsembleResponder,
+  unsavedChangesMiddleware,
   updateActiveConversation,
   updateConversationHistory,
+  updateSelectedModel,
+  workflowBuilder,
+  workflowSubscribed,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
 )
@@ -74,6 +96,11 @@ const made = (id, changes = {}) => ({
   conversationId: 'CHAT',
   ...changes,
 })
+
+// Only now: libraries in the bundle take these for a whole browser.
+globalThis.HTMLTextAreaElement = class {}
+globalThis.document = { activeElement: null }
+globalThis.window = globalThis
 
 let store
 let sent
@@ -96,10 +123,13 @@ beforeEach(() => {
       conversation,
       socket: (state = { connected: true }) => state,
       user: (state = {}) => state,
-      featureFlags: (state = { flags: {} }) => state,
+      featureFlags: (state = { flags: { enableEnsemble: true } }) => state,
+      workflowBuilder,
     },
     middleware: (defaults) =>
-      defaults({ serializableCheck: false }).concat(keepSent),
+      defaults({ serializableCheck: false })
+        .concat(unsavedChangesMiddleware)
+        .concat(keepSent),
   })
   store.dispatch(updateActiveConversation({ conversationId: 'CHAT' }))
 })
@@ -134,13 +164,143 @@ test('each reply shows the last version it made itself', () => {
   assert.deepEqual(ids(selectVersions(store.getState(), 1)), [3, 2, 1])
 })
 
-test('what is open closes with its chat', () => {
+test('what is open closes with its chat, and a late event changes nothing', () => {
   store.dispatch(openArtifact(made(2, { kind: 'page' })))
   store.dispatch(updateActiveConversation({ conversationId: 'OTHER' }))
   assert.equal(opened(), null)
-  // Its last event can still be on the way.
-  store.dispatch(artifactSaved(made(3, { kind: 'page' })))
-  assert.equal(opened(), null)
+  const own = made(3, { kind: 'page', conversationId: 'OTHER' })
+  store.dispatch(receiveArtifact(own))
+  store.dispatch(receiveArtifact(made(4, { kind: 'page' })))
+  assert.equal(opened(), 3)
+})
+
+test('a version made meanwhile does not take the source being edited away', () => {
+  store.dispatch(openArtifact(made(2, { kind: 'page' })))
+  store.dispatch(setEditing(true))
+  store.dispatch(artifactSaved(made(3, { groupId: 2, kind: 'page' })))
+  assert.deepEqual([opened(), store.getState().artifact.isEditing], [2, true])
+})
+
+test('what would lose typed text waits for an answer', () => {
+  const held = () => store.getState().artifact.heldAction
+  const page = made(2, { kind: 'page' })
+  store.dispatch(openArtifact(page))
+  store.dispatch(setEditing(true))
+  store.dispatch(setEditing(false))
+  assert.equal(held(), null)
+
+  for (const [leaving, openAfter] of [
+    [openArtifact(made(3, { kind: 'page' })), 3],
+    [closeArtifact(), null],
+    [setEditing(false), 2],
+    [updateActiveConversation({ conversationId: 'OTHER' }), null],
+  ]) {
+    store.dispatch(openArtifact(page, true))
+    store.dispatch(setHasChanges(true))
+    store.dispatch(leaving)
+    assert.deepEqual([opened(), held()], [2, leaving])
+    store.dispatch(discardChanges())
+    assert.deepEqual([opened(), held()], [openAfter, null])
+    assert.equal(store.getState().artifact.isEditing, false)
+  }
+})
+
+test('an answer that comes late opens nothing', async () => {
+  const page = made(2, { kind: 'page' })
+  const save = async (meanwhile) => {
+    store.dispatch(openArtifact(page))
+    globalThis.respond = () => {
+      store.dispatch(meanwhile)
+      return made(5, { groupId: 2, kind: 'page', version: 2 })
+    }
+    await store.dispatch(saveArtifactContent({ artifactId: 2, content: '' }))
+    return opened()
+  }
+  assert.equal(await save(closeArtifact()), null)
+  assert.equal(await save(openArtifact(made(3, { kind: 'page' }))), 3)
+  assert.equal(await save(setEditing(true)), 5)
+
+  globalThis.respond = () => {
+    store.dispatch(updateActiveConversation({ conversationId: 'OTHER' }))
+    return made(6, { kind: 'code' })
+  }
+  const snippet = { conversationId: 'CHAT', request: {}, isEditing: true }
+  await store.dispatch(openSnippetArtifact(snippet))
+  assert.equal(store.getState().artifact.openArtifactId, null)
+})
+
+test('a page does not cover what is being typed on a narrow window', () => {
+  const matches = (value) => () => ({ matches: value })
+  const box = (value) => Object.assign(new HTMLTextAreaElement(), { value })
+  const opensWith = (id, isWide, activeElement) => {
+    Object.assign(globalThis, { matchMedia: matches(isWide) })
+    globalThis.document.activeElement = activeElement
+    store.dispatch(closeArtifact())
+    store.dispatch(receiveArtifact(made(id, { kind: 'page' })))
+    globalThis.document.activeElement = null
+    return opened() === id
+  }
+  assert.deepEqual(
+    [
+      opensWith(2, false, box('And the')),
+      opensWith(3, false, box('')),
+      opensWith(4, false, null),
+      opensWith(5, true, box('And the')),
+    ],
+    [false, true, true, true]
+  )
+  assert.deepEqual(cards(), [2, 3, 4, 5])
+})
+
+test('what a chat made goes with it, what a workflow made stays', () => {
+  store.dispatch(artifactSaved(made(1)))
+  store.dispatch(
+    artifactSaved(made(2, { conversationId: null, messageId: null }))
+  )
+  store.dispatch(openArtifact(made(3, { kind: 'page' })))
+  store.dispatch(updateActiveConversation({ conversationId: 'CHAT' }))
+  assert.deepEqual([visuals(), opened()], [[1], 3])
+  store.dispatch(updateActiveConversation({ conversationId: 'OTHER' }))
+  assert.deepEqual(Object.keys(store.getState().artifact.artifacts), ['2'])
+})
+
+test('a list that did not load can be loaded again', async () => {
+  const failed = () => store.getState().artifact.failedChatId
+  globalThis.respond = () => Promise.reject(new Error('500'))
+  await store.dispatch(fetchArtifacts('CHAT'))
+  assert.equal(failed(), 'CHAT')
+  globalThis.respond = () => [made(1)]
+  await store.dispatch(fetchArtifacts('CHAT'))
+  assert.deepEqual([failed(), visuals()], [null, [1]])
+})
+
+test('a step lists what it made in its newest version, also when it fails', () => {
+  const inRun = { conversationId: null, messageId: null }
+  const steps = () => store.getState().workflowBuilder.execution.currentRun
+  const madeBy = (nodeId) =>
+    ids(
+      selectMadeByStep(store.getState(), steps().nodeStates[nodeId].artifactIds)
+    )
+  store.dispatch(updateActiveConversation(null))
+  const run = {
+    id: 5,
+    status: 'running',
+    nodeStates: { a: { artifacts: [made(1, inRun)] }, b: {} },
+  }
+  store.dispatch(
+    workflowSubscribed({
+      workflowId: 1,
+      latestRun: store.dispatch(receiveRun(run)),
+    })
+  )
+  store.dispatch(
+    receiveArtifact({ ...made(2, inRun), nodeId: 'b', workflowRunId: 5 })
+  )
+  store.dispatch(stepError({ nodeId: 'b', error: 'No', workflowRunId: 5 }))
+  assert.deepEqual([madeBy('a'), madeBy('b')], [[1], [2]])
+
+  store.dispatch(openArtifact(made(3, { ...inRun, groupId: 1, version: 2 })))
+  assert.deepEqual(madeBy('a'), [3])
 })
 
 test('a list keeps the content that was fetched before', async () => {
@@ -190,4 +350,39 @@ test('regenerating sends the skill of the question', async () => {
     .filter(({ type }) => type === 'socket/regenerate')
     .map(({ payload }) => payload.skill)
   assert.deepEqual(skills, ['visual', undefined])
+})
+
+test('a skill is sent only to a model that can use tools', async () => {
+  const models = [
+    { id: '1', supportsTools: false },
+    { id: '2', supportsTools: true },
+    { id: '3' },
+  ]
+  store.dispatch({
+    type: 'conversation/getAvailableModels/fulfilled',
+    payload: { models, wallet: null },
+  })
+  store.dispatch(
+    updateConversationHistory([
+      { id: 5, senderType: 1, message: 'Draw it', skill: 'visual' },
+      { id: 6, senderType: 2, message: 'Here' },
+    ])
+  )
+  const sentWith = async (selectedModel, chairmanId) => {
+    sent = []
+    store.dispatch(clearEnsemble())
+    store.dispatch(updateSelectedModel(selectedModel))
+    if (chairmanId) {
+      store.dispatch(setEnsembleDepth('council'))
+      store.dispatch(toggleEnsembleResponder('3'))
+      store.dispatch(setEnsembleChairman(chairmanId))
+    }
+    await store.dispatch(regenerateSocketResponse({ messageId: 6 }))
+    return sent.find(({ type }) => type === 'socket/regenerate').payload.skill
+  }
+  assert.equal(await sentWith('1'), undefined)
+  assert.equal(await sentWith('2'), 'visual')
+  assert.equal(await sentWith('3'), 'visual')
+  assert.equal(await sentWith('1', '2'), 'visual')
+  assert.equal(await sentWith('2', '1'), undefined)
 })

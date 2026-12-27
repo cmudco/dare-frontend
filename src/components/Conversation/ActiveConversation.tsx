@@ -29,11 +29,14 @@ import EmptyConversation from './EmptyConversation'
 import SendRefusalAlert from './SendRefusalAlert'
 import FileDropOverlay from './FileDropOverlay'
 import MessageList from './MessageList'
-import { ArtifactSidecar } from '../Artifacts'
+import ArtifactPanel from '../Artifacts/ArtifactPanel'
+import ListNotice from '../Artifacts/ListNotice'
 import { useConversationFiles } from '@/hooks/useConversationFiles'
 import ProjectContextBar from '../Projects/ProjectContextBar'
 import AssessmentClosedNotice from '../Assessment/AssessmentClosedNotice'
+import { selectOpenArtifact } from '@/redux/artifactSlice'
 import { selectActiveChatClosedByAssessment } from '@/redux/assessmentSlice'
+import { cn } from '@/lib/utils'
 
 // ════════════════════════════════════════════════════════════════════════════
 // HELPERS
@@ -112,6 +115,8 @@ const ActiveConversation: React.FC = () => {
     (state: RootState) => state.conversation.autoSaveEnabled
   )
   const closedByAssessment = useSelector(selectActiveChatClosedByAssessment)
+  const isPanelOpen =
+    useSelector(selectOpenArtifact) !== null && enableArtifacts
 
   // Local state
   const [editMessageId, setEditMessageId] = useState<string | null>(null)
@@ -373,7 +378,10 @@ const ActiveConversation: React.FC = () => {
       <SendRefusalAlert />
       <div className='relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden'>
         <Card
-          className='relative flex min-h-0 min-w-0 flex-1 flex-col justify-end rounded-none border-none bg-background'
+          className={cn(
+            'relative flex min-h-0 min-w-0 flex-1 flex-col justify-end rounded-none border-none bg-background',
+            isPanelOpen && 'max-lg:invisible'
+          )}
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
           onDragOver={handleDragOver}
@@ -404,6 +412,11 @@ const ActiveConversation: React.FC = () => {
               />
             )}
             <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 sm:px-4'>
+              {activeConversation && enableArtifacts && (
+                <ListNotice
+                  conversationId={activeConversation.conversationId}
+                />
+              )}
               {/* Read-only banner for shared conversations */}
               {enableSharing &&
                 activeConversation &&
@@ -436,7 +449,7 @@ const ActiveConversation: React.FC = () => {
             </div>
           </div>
         </Card>
-        {enableArtifacts && <ArtifactSidecar />}
+        {enableArtifacts && <ArtifactPanel />}
       </div>
 
       <ForkConfirmDialog

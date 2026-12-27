@@ -1,3 +1,4 @@
+import type { ComponentType } from 'react'
 import {
   AppWindow,
   ChartColumn,
@@ -10,42 +11,133 @@ import {
   Presentation,
   type LucideIcon,
 } from 'lucide-react'
-import { ArtifactKind } from '@/utils/constants/artifact'
+import {
+  ArtifactKind,
+  POWERPOINT_FILE,
+  WORD_FILE,
+  type FileFormat,
+} from '@/utils/constants/artifact'
+import { extensionFor, isTypeScript } from '@/utils/languages'
 import type { FrameKind } from './frameProtocol'
+import { lazyPart } from './lazyPart'
+import {
+  CHART_DOWNLOADS,
+  DIAGRAM_DOWNLOADS,
+  PDF_DOWNLOADS,
+  POWERPOINT_DOWNLOADS,
+  WORD_DOWNLOADS,
+} from './legacy/downloads'
+import type { Download, ViewerProps } from './legacy/types'
 
 interface KindTraits {
   label: string
   icon: LucideIcon
-  /** Its source is code that runs in the locked frame. */
+  /** What its source is written in, as a file ending, if a person can edit it. */
+  source?: (language: string | null) => string
+  /** Its source runs in the locked frame. */
   frame?: FrameKind
+  /** The file that its frame sends. */
+  file?: FileFormat
+  /** Shows a kind that has no frame; loaded when one is opened. */
+  Viewer?: ComponentType<ViewerProps>
+  /** What a kind without a frame can be saved as, apart from its source. */
+  downloads?: Download[]
+  /** Finds the name that a code block of this kind gives itself. */
+  name?: RegExp
 }
 
 export const KINDS: Record<ArtifactKind, KindTraits> = {
   [ArtifactKind.VISUAL]: {
     label: 'Visual',
     icon: ChartColumn,
+    source: () => 'js',
     frame: 'visual',
   },
-  [ArtifactKind.PAGE]: { label: 'Page', icon: AppWindow, frame: 'page' },
+  [ArtifactKind.PAGE]: {
+    label: 'Page',
+    icon: AppWindow,
+    source: () => 'html',
+    frame: 'page',
+  },
   [ArtifactKind.SLIDES]: {
     label: 'Slides',
     icon: Presentation,
     frame: 'slides',
+    file: POWERPOINT_FILE,
   },
   [ArtifactKind.DOCUMENT]: {
     label: 'Document',
     icon: FileText,
     frame: 'document',
+    file: WORD_FILE,
   },
-  [ArtifactKind.MARKDOWN]: { label: 'Text', icon: FileText },
-  [ArtifactKind.CODE]: { label: 'Code', icon: Code },
-  [ArtifactKind.DIAGRAM]: { label: 'Diagram', icon: GitBranch },
-  [ArtifactKind.CHART]: { label: 'Chart', icon: ChartColumn },
-  [ArtifactKind.REACT]: { label: 'React component', icon: FileCode2 },
-  [ArtifactKind.DOCX]: { label: 'Word', icon: FileText },
-  [ArtifactKind.PPTX]: { label: 'PowerPoint', icon: Presentation },
-  [ArtifactKind.PDF]: { label: 'PDF', icon: FileType },
-  [ArtifactKind.HTML]: { label: 'HTML page', icon: AppWindow },
-  [ArtifactKind.SVG]: { label: 'SVG image', icon: Image },
-  [ArtifactKind.EXCALIDRAW]: { label: 'Excalidraw scene', icon: GitBranch },
+  [ArtifactKind.MARKDOWN]: {
+    label: 'Text',
+    icon: FileText,
+    source: () => 'md',
+    Viewer: lazyPart(() => import('./legacy/MarkdownRenderer')),
+  },
+  [ArtifactKind.CODE]: {
+    label: 'Code',
+    icon: Code,
+    source: extensionFor,
+    Viewer: lazyPart(() => import('./legacy/CodeRenderer')),
+  },
+  [ArtifactKind.DIAGRAM]: {
+    label: 'Diagram',
+    icon: GitBranch,
+    source: () => 'mmd',
+    Viewer: lazyPart(() => import('./legacy/MermaidRenderer')),
+    downloads: DIAGRAM_DOWNLOADS,
+  },
+  [ArtifactKind.CHART]: {
+    label: 'Chart',
+    icon: ChartColumn,
+    source: () => 'json',
+    Viewer: lazyPart(() => import('./legacy/ChartRenderer')),
+    downloads: CHART_DOWNLOADS,
+  },
+  [ArtifactKind.REACT]: {
+    label: 'React component',
+    icon: FileCode2,
+    source: (language) => (isTypeScript(language) ? 'tsx' : 'jsx'),
+    Viewer: lazyPart(() => import('./legacy/ReactRenderer')),
+    name: /export\s+default\s+function\s+([A-Za-z_]\w*)/,
+  },
+  [ArtifactKind.DOCX]: {
+    label: 'Word',
+    icon: FileText,
+    Viewer: lazyPart(() => import('./legacy/DocxRenderer')),
+    downloads: WORD_DOWNLOADS,
+  },
+  [ArtifactKind.PPTX]: {
+    label: 'PowerPoint',
+    icon: Presentation,
+    Viewer: lazyPart(() => import('./legacy/PptxRenderer')),
+    downloads: POWERPOINT_DOWNLOADS,
+  },
+  [ArtifactKind.PDF]: {
+    label: 'PDF',
+    icon: FileType,
+    Viewer: lazyPart(() => import('./legacy/PdfRenderer')),
+    downloads: PDF_DOWNLOADS,
+  },
+  [ArtifactKind.HTML]: {
+    label: 'HTML page',
+    icon: AppWindow,
+    source: () => 'html',
+    Viewer: lazyPart(() => import('./legacy/HtmlRenderer')),
+    name: /<title>\s*([^<]{1,80}?)\s*<\/title>/i,
+  },
+  [ArtifactKind.SVG]: {
+    label: 'SVG figure',
+    icon: Image,
+    source: () => 'svg',
+    Viewer: lazyPart(() => import('./legacy/SvgRenderer')),
+  },
+  [ArtifactKind.EXCALIDRAW]: {
+    label: 'Excalidraw scene',
+    icon: GitBranch,
+    Viewer: lazyPart(() => import('./legacy/ExcalidrawRenderer')),
+  },
 }

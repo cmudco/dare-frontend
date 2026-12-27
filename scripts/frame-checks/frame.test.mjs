@@ -310,3 +310,16 @@ test('a wide table scrolls in its own place, a small one fills it', async () => 
     380
   )
 })
+
+test('a link leads to its section, and never out of the page', async () => {
+  const { frame } = await openFrame({
+    kind: 'page',
+    source: `<a href="#costs">Costs</a> <a href="https://www.nps.gov"><b>Parks</b></a>
+      <p style="height: 3000px"></p><h2 id="costs">What it costs</h2>`,
+  })
+  await frame.click('text=Parks')
+  await frame.click('text=Costs')
+  await frame.waitForFunction(
+    () => costs.getBoundingClientRect().top < innerHeight
+  )
+})

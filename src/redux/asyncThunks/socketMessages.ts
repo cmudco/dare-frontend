@@ -7,7 +7,7 @@
 
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import type { AppDispatch, RootState } from '../store'
-import { selectProviderTools } from '../conversationSlice'
+import { selectModelCanMake, selectProviderTools } from '../conversationSlice'
 import type {
   AttachedImage,
   Conversation,
@@ -87,7 +87,7 @@ const buildTurnOptions = (
     },
     artifacts_enabled: conversation.artifactsEnabled,
     mcp_server_ids: activeConversation.selectedMcpServerIds || [],
-    skill: skill ?? undefined,
+    skill: (selectModelCanMake(state) && skill) || undefined,
   }
 }
 

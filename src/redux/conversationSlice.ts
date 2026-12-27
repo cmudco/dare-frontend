@@ -1743,7 +1743,36 @@ export const selectChatTokenTotals = createSelector(
 export const selectAttachmentsUploading = (state: RootState) =>
   state.conversation.chatAttachments.some((item) => item.fileId === null)
 
-/** The mode the open chat runs in: its own, else the user's default. */
+/** The open chat is someone else's, shared with this person. */
+export const selectIsVisitor = ({ conversation }: RootState) =>
+  conversation.activeConversation?.isOwner === false
+
+export const selectOpenChatId = ({ conversation }: RootState) =>
+  conversation.activeConversation?.conversationId ?? null
+
+/** Whether the reply with this id is still being written. */
+export const selectIsBeingWritten = (
+  { conversation }: RootState,
+  messageId: number | null
+) =>
+  conversation.activeConversationMessages.some(
+    ({ id, streaming }) => streaming && Number(id) === messageId
+  )
+
+/** Whether the model that answers, in a council the chairman, can use tools. */
+export const selectModelCanMake = ({
+  conversation,
+  featureFlags,
+}: RootState) => {
+  const { ensemble, modelCatalog, selectedModel } = conversation
+  const isCouncil =
+    featureFlags.flags.enableEnsemble && isEnsembleActive(ensemble)
+  const chairmanId = isCouncil ? ensemble.chairmanId : null
+  const answering = chairmanId ?? selectedModel
+  const model = modelCatalog.find(({ id }) => id === answering)
+  return model?.supportsTools !== false
+}
+
 /** The server refuses a send until this socket has joined the chat's room. */
 export const selectChatJoined = ({ conversation, socket }: RootState) =>
   socket.connected &&
@@ -1752,6 +1781,7 @@ export const selectChatJoined = ({ conversation, socket }: RootState) =>
     conversation.activeConversation.conversationId
   )
 
+/** The mode the open chat runs in: its own, else the user's default. */
 export const selectInteractionMode = (state: RootState) =>
   state.conversation.activeConversation?.interactionMode ??
   selectDefaultInteractionMode(state)

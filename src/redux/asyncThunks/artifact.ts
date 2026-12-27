@@ -6,16 +6,13 @@ import {
   getArtifactsAPI,
   updateArtifactContentAPI,
 } from '@/api/artifacts'
-import { ArtifactDownloadFormat } from '@/utils/constants/artifactDownloads'
 import { getErrorMessage } from '@/utils/errorHandler'
 import { readAsDataUrl } from '@/utils/files'
+import { holdAction, openArtifact, setHasChanges } from '../artifactSlice'
+import { selectOpenChatId } from '../conversationSlice'
 import { socketReportArtifact } from '../middleware/socketMiddleware'
 import type { AppDispatch, RootState } from '../store'
-import type {
-  Artifact,
-  ArtifactSidecarTab,
-  SnippetArtifactRequest,
-} from '../types/artifact'
+import type { Artifact, SnippetArtifactRequest } from '../types/artifact'
 
 interface Rejection {
   rejectValue: string
@@ -34,10 +31,7 @@ export const fetchArtifacts = createAsyncThunk<Artifact[], string, Rejection>(
 
 /** Of a workflow's artifacts only a PDF comes without its content. */
 const downloadPdf = async (artifact: Artifact): Promise<Artifact> => {
-  const { blob } = await downloadArtifactAPI(
-    artifact.id,
-    ArtifactDownloadFormat.PDF
-  )
+  const { blob } = await downloadArtifactAPI(artifact.id, 'pdf')
   return { ...artifact, content: await readAsDataUrl(blob) }
 }
 
@@ -73,25 +67,39 @@ export const saveArtifactContent = createAsyncThunk<
   }
 )
 
-/** Opens a code block of a reply beside the chat, on the given view. */
+/** Opens a code block of a reply beside the chat, to look at or to change. */
 export const openSnippetArtifact = createAsyncThunk<
-  Artifact,
+  void,
   {
     conversationId: string
     request: SnippetArtifactRequest
-    tab: ArtifactSidecarTab
+    isEditing: boolean
   },
-  Rejection
+  Rejection & { state: RootState }
 >(
   'artifact/openSnippetArtifact',
-  async ({ conversationId, request }, { rejectWithValue }) => {
+  async (
+    { conversationId, request, isEditing },
+    { dispatch, getState, rejectWithValue }
+  ) => {
     try {
-      return await createSnippetArtifactAPI(conversationId, request)
+      const artifact = await createSnippetArtifactAPI(conversationId, request)
+      if (selectOpenChatId(getState()) === conversationId)
+        dispatch(openArtifact(artifact, isEditing))
     } catch (error) {
       return rejectWithValue(getErrorMessage(error))
     }
   }
 )
+
+/** Goes on with what was held back, without the changes. */
+export const discardChanges =
+  () => (dispatch: AppDispatch, getState: () => RootState) => {
+    const { heldAction } = getState().artifact
+    dispatch(setHasChanges(false))
+    dispatch(holdAction(null))
+    if (heldAction) dispatch(heldAction)
+  }
 
 /** A version made just now tells the server once whether it ran. */
 export const reportArtifact =

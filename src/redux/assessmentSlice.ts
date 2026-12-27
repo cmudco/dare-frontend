@@ -165,6 +165,11 @@ export const selectActiveChatClosedByAssessment = (state: RootState) => {
   return (chat.assessment ?? null) !== (state.assessment.running?.id ?? null)
 }
 
+/** A shared chat and one closed by an assessment can only be read. */
+export const selectIsReadOnly = (state: RootState) =>
+  state.conversation.activeConversation?.isOwner === false ||
+  selectActiveChatClosedByAssessment(state)
+
 export const selectAssessmentSettings =
   (groupId: number) => (state: RootState) =>
     state.assessment.settingsByGroupId[groupId] ?? null

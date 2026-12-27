@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import {
   AppWindow,
   ChartColumn,
@@ -19,7 +19,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { cn } from '@/lib/utils'
 import { fetchSkills } from '@/redux/asyncThunks/skill'
-import { pickSkill } from '@/redux/conversationSlice'
+import { pickSkill, selectModelCanMake } from '@/redux/conversationSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { selectPickedSkill } from '@/redux/skillSlice'
 
@@ -32,6 +32,7 @@ const SKILL_ICONS: Record<string, LucideIcon> = {
 }
 
 const DARE_DECIDES = 'dare-decides'
+const WITHOUT_TOOLS = "This model can't make things"
 
 interface MakeMenuItemProps {
   value: string
@@ -63,9 +64,16 @@ interface MakeMenuProps {
 const MakeMenu = ({ onPicked, disabled }: MakeMenuProps) => {
   const dispatch = useAppDispatch()
   const { skills, status } = useAppSelector((state) => state.skill)
-  const picked = useAppSelector(selectPickedSkill)
+  const modelCanMake = useAppSelector(selectModelCanMake)
+  const pickedSkill = useAppSelector(selectPickedSkill)
+  const picked = modelCanMake ? pickedSkill : null
   const hasPicked = useRef(false)
   const Icon = picked ? (SKILL_ICONS[picked.icon] ?? Shapes) : Plus
+
+  // Before the first opening, so that the menu does not grow while it is open.
+  useEffect(() => {
+    dispatch(fetchSkills())
+  }, [dispatch])
 
   const pick = (name: string) => {
     hasPicked.current = true
@@ -80,25 +88,34 @@ const MakeMenu = ({ onPicked, disabled }: MakeMenuProps) => {
 
   return (
     <DropdownMenu onOpenChange={(isOpen) => isOpen && dispatch(fetchSkills())}>
-      <DropdownMenuTrigger asChild>
-        <Button
-          data-tour='make-menu'
-          variant='ghost'
-          size='sm'
-          disabled={disabled}
-          aria-label={picked ? `Make: ${picked.label}` : 'Make'}
-          className={cn(
-            'shrink-0 gap-1 rounded-lg px-2.5',
-            picked
-              ? 'bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary'
-              : 'text-muted-foreground'
-          )}
-        >
-          <Icon className='h-4 w-4 shrink-0' />
-          {picked?.label ?? 'Make'}
-          <ChevronDown className='h-3 w-3 shrink-0 opacity-60' />
-        </Button>
-      </DropdownMenuTrigger>
+      {/* A disabled button shows no tooltip of its own. */}
+      <span className='shrink-0' title={modelCanMake ? 'Make' : WITHOUT_TOOLS}>
+        <DropdownMenuTrigger asChild>
+          <Button
+            data-tour='make-menu'
+            variant='ghost'
+            size='sm'
+            disabled={disabled || !modelCanMake}
+            aria-label={
+              modelCanMake
+                ? `Make${picked ? `: ${picked.label}` : ''}`
+                : WITHOUT_TOOLS
+            }
+            className={cn(
+              'gap-1 rounded-lg px-2.5',
+              picked
+                ? 'bg-primary/15 text-primary hover:bg-primary/20 hover:text-primary'
+                : 'text-muted-foreground'
+            )}
+          >
+            <Icon className='h-4 w-4 shrink-0' />
+            <span className='@md/box:@max-[38rem]/box:hidden'>
+              {picked?.label ?? 'Make'}
+            </span>
+            <ChevronDown className='h-3 w-3 shrink-0 opacity-60 @md/box:@max-[38rem]/box:hidden' />
+          </Button>
+        </DropdownMenuTrigger>
+      </span>
       <DropdownMenuContent
         side='top'
         align='start'

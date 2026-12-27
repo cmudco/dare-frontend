@@ -2,6 +2,7 @@ import { bars } from './bars'
 import { element } from './element'
 import frameCss from './frame.css?inline'
 import { watchHeight } from './height'
+import { keepLinksInside } from './links'
 import { tell } from './messages'
 import pageCss from './page.css?inline'
 import { answerPictureRequests } from './picture'
@@ -23,3 +24,4 @@ watchRun()
 watchHeight()
 followTheme()
 answerPictureRequests()
+keepLinksInside()

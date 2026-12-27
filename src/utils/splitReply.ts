@@ -5,8 +5,27 @@ export type ReplyPart =
   | { type: 'text'; text: string }
   | { type: 'visual'; visual: Artifact }
 
+const FOOTNOTE = /\[\^[\w-]+\]:/
+
+/**
+ * The renderer keeps a reply with footnotes in one block, and takes `[^a-z]` in
+ * code for one. Without a real footnote, `(^` stands in for it, equally long.
+ */
+const blocksOf = (text: string) => {
+  if (FOOTNOTE.test(text) || !text.includes('[^'))
+    return parseMarkdownIntoBlocks(text)
+  let end = 0
+  return parseMarkdownIntoBlocks(text.replace(/\[\^/g, '(^')).map((block) => {
+    const start = end
+    end += block.length
+    return text.slice(start, end)
+  })
+}
+
 /** The server counts characters; `length` counts most emoji as two. */
 const countCharacters = (text: string) => [...text].length
+
+const placeOf = ({ position }: Artifact) => position ?? Number.MAX_SAFE_INTEGER
 
 /**
  * Puts each visual where it was made. It stands only between two blocks, where
@@ -15,27 +34,28 @@ const countCharacters = (text: string) => [...text].length
 export const splitReply = (text: string, visuals: Artifact[]): ReplyPart[] => {
   if (visuals.length === 0) return [{ type: 'text', text }]
 
-  const blocks = parseMarkdownIntoBlocks(text)
-  const starts = blocks.map((_, index) =>
-    countCharacters(blocks.slice(0, index).join(''))
+  const waiting = [...visuals].sort(
+    (one, other) => placeOf(one) - placeOf(other)
   )
-  const blocksBefore = ({ position }: Artifact) =>
-    starts.filter((start) => start < (position ?? Infinity)).length
-
-  let taken = 0
-  const textUpTo = (end: number): ReplyPart[] => {
-    const between = blocks.slice(taken, end).join('')
-    taken = end
-    return between.trim() ? [{ type: 'text', text: between }] : []
+  const parts: ReplyPart[] = []
+  let between = ''
+  let passed = 0
+  const addText = () => {
+    if (between.trim()) parts.push({ type: 'text', text: between })
+    between = ''
   }
+
+  for (const block of blocksOf(text)) {
+    while (waiting.length > 0 && placeOf(waiting[0]) <= passed) {
+      addText()
+      parts.push({ type: 'visual', visual: waiting.shift()! })
+    }
+    between += block
+    passed += countCharacters(block)
+  }
+  addText()
   return [
-    ...visuals
-      .map((visual) => ({ visual, end: blocksBefore(visual) }))
-      .sort((one, other) => one.end - other.end)
-      .flatMap(({ visual, end }): ReplyPart[] => [
-        ...textUpTo(end),
-        { type: 'visual', visual },
-      ]),
-    ...textUpTo(blocks.length),
+    ...parts,
+    ...waiting.map((visual): ReplyPart => ({ type: 'visual', visual })),
   ]
 }

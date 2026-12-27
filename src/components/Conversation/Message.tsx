@@ -40,8 +40,12 @@ import { regenerateSocketResponse } from '@/redux/asyncThunks/socketMessages'
 import FeedbackModal from './FeedbackModal'
 import MessageMetadata from './MessageMetadata'
 import { DeleteConfirmation } from '../DeleteConfirmation'
-import { ArtifactCard } from '../Artifacts'
-import { selectCardsIn, selectVisualsIn } from '@/redux/artifactSlice'
+import ArtifactCard from '../Artifacts/ArtifactCard'
+import {
+  openArtifact,
+  selectCardsIn,
+  selectVisualsIn,
+} from '@/redux/artifactSlice'
 import type { Artifact } from '@/redux/types/artifact'
 import MessageBody from './MessageBody'
 import { MessageActivity } from './MessageActivity/MessageActivity'
@@ -508,7 +512,13 @@ const Message: React.FC<MessageProps> = ({
 
               {enableArtifacts &&
                 cards.map((artifact) => (
-                  <ArtifactCard key={artifact.id} artifact={artifact} />
+                  <ArtifactCard
+                    key={artifact.groupId}
+                    kind={artifact.kind}
+                    title={artifact.title}
+                    detail={`version ${artifact.version}`}
+                    onOpen={() => dispatch(openArtifact(artifact))}
+                  />
                 ))}
             </div>
           </div>

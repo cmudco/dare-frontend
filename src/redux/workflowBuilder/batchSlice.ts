@@ -304,6 +304,7 @@ const batchSlice = createSlice({
         nodeState.status = WorkflowRunStepStatus.Completed
         nodeState.snippets = metadata?.snippets ?? []
         nodeState.webSearchSources = metadata?.webSearchSources ?? []
+        nodeState.artifactIds = metadata?.artifactIds ?? []
         state.batchRun.activeNodeIds[workflowRunId] = null
       })
       .addCase(executionComplete, (state, action) => {

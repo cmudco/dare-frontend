@@ -1,5 +1,4 @@
 import { createAction } from '@reduxjs/toolkit'
-import type { Artifact } from '../types/artifact'
 import type {
   WorkflowRun,
   RouteOption,
@@ -68,7 +67,8 @@ export const stepCompleted = createAction<{
     snippets: WorkflowStepSnippet[]
     webSearchSources: WorkflowStepWebSearchSource[]
     toolCalls?: WorkflowStepToolCall[]
-    artifacts?: Artifact[]
+    /** Received as artifacts, which are in the artifact slice. */
+    artifactIds: number[]
     retrievalTrace?: unknown
     contextTrace?: unknown
   }

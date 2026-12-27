@@ -132,7 +132,7 @@ export interface NodeState {
   snippets: WorkflowStepSnippet[] // RAG snippets retrieved for this step
   webSearchSources: WorkflowStepWebSearchSource[] // Web search citations for this step
   toolCalls?: WorkflowStepToolCall[] // Tool calls made by this step's LLM turn
-  artifacts?: Artifact[] // Everything this step's LLM turn made
+  artifactIds?: number[] // What this step's LLM turn made; see artifactSlice
   retrievalTrace?: unknown // RAG pipeline trace (advanced/agentic modes)
   contextTrace?: ContextTrace | null // Context-assembly trace (same shape as chat)
 }
@@ -157,6 +157,14 @@ export interface WorkflowRun {
   pendingValidation?: PendingValidation | null // Flat pending validation from backend
 }
 
+/** A run as the server sends it: each step comes with what it made. */
+export interface WorkflowRunPayload extends Omit<WorkflowRun, 'nodeStates'> {
+  nodeStates?: Record<
+    string,
+    Omit<NodeState, 'artifactIds'> & { artifacts?: Artifact[] }
+  >
+}
+
 export interface Workflow {
   id: number
   user: string
@@ -166,7 +174,7 @@ export interface Workflow {
   displayOrder?: number
   nodes: Node[]
   edges: Edge[]
-  latestRun?: WorkflowRun | null
+  latestRun?: WorkflowRunPayload | null
   lastRunId?: number | null
 
   // Dynamic properties from StartNodeData
@@ -218,7 +226,7 @@ export interface UpdateWorkflowDTO {
 }
 
 export interface GetActivePartialRunResponse {
-  partialRun: WorkflowRun | null
+  partialRun: WorkflowRunPayload | null
   executedStepNodeIds: string[]
 }
 

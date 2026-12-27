@@ -370,7 +370,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     <>
       <div
         className={clsx(
-          'flex w-full max-w-4xl flex-col justify-end rounded-2xl transition-all duration-300',
+          '@container/box flex w-full max-w-4xl flex-col justify-end rounded-2xl transition-all duration-300',
           imageGenerationEnabled ? 'gradient-border' : 'border-2 border-border',
           disabled && 'pointer-events-none opacity-60'
         )}
@@ -490,11 +490,11 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
 
         <div
           className={clsx(
-            'relative mb-1 flex w-full flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between',
+            'relative mb-1 flex w-full flex-col gap-2 px-4 @md/box:flex-row @md/box:items-center @md/box:justify-between',
             disabled && 'pointer-events-none opacity-50'
           )}
         >
-          <div className='@container flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
+          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 @md/box:flex-nowrap'>
             {enableRag && <SourcePicker />}
             {!assessmentLocked && (
               <>
@@ -537,7 +537,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
               />
             )}
           </div>
-          <div className='flex shrink-0 items-center justify-end gap-2 self-end sm:gap-3 sm:self-auto'>
+          <div className='flex shrink-0 items-center justify-end gap-2 self-end @md/box:gap-3 @md/box:self-auto'>
             <div className={clsx(!imageGenerationEnabled && 'hidden')}>
               <ImageGenerationPanel />
             </div>
