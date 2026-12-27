@@ -283,11 +283,6 @@ const ModelSettingsFields: React.FC<ModelSettingsFieldsProps> = ({
         {enableArtifacts && (
           <ToggleRow
             {...TOOLTIP_CONTENT.modelConfig.artifacts}
-            className={
-              settings.artifactsEnabled
-                ? 'bg-linear-to-r from-orange-500 via-violet-500 to-sky-400 bg-clip-text text-transparent'
-                : undefined
-            }
             checked={settings.artifactsEnabled}
             onCheckedChange={(checked) =>
               onChange({ artifactsEnabled: checked })

@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { Loader2 } from 'lucide-react'
-import type { Artifact } from '@/redux/types/artifact'
+import type { ArtifactSource } from '@/redux/types/artifact'
 
 interface PdfRendererProps {
-  artifact: Artifact
+  artifact: ArtifactSource
 }
 
 /**

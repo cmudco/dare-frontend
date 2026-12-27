@@ -1,6 +1,7 @@
 import React from 'react'
 import { Markdown } from '@/components/Markdown/Markdown'
-import type { Artifact } from '@/redux/types/artifact'
+import type { ArtifactSource } from '@/redux/types/artifact'
+import { ArtifactKind } from '@/utils/constants/artifact'
 import {
   ChartRenderer,
   DocxRenderer,
@@ -14,20 +15,15 @@ import { Prism as SyntaxHighlighter } from 'react-syntax-highlighter'
 import { oneDark } from 'react-syntax-highlighter/dist/esm/styles/prism'
 
 interface ArtifactRendererProps {
-  artifact: Artifact
+  artifact: ArtifactSource
 }
 
-/**
- * ArtifactRenderer - Type-based artifact rendering
- *
- * Routes artifacts to appropriate renderer based on artifactType.
- * Clean implementation inspired by Claude Artifacts / LibreChat pattern.
- */
+/** Shows an artifact in the way of its kind. */
 export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
   artifact,
 }) => {
-  switch (artifact.artifactType) {
-    case 'chart':
+  switch (artifact.kind) {
+    case ArtifactKind.CHART:
       try {
         const config = JSON.parse(artifact.content)
         return <ChartRenderer config={config} />
@@ -36,10 +32,10 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
         return <ErrorDisplay message='Failed to render chart' />
       }
 
-    case 'diagram':
+    case ArtifactKind.DIAGRAM:
       return <MermaidRenderer code={artifact.content} />
 
-    case 'html':
+    case ArtifactKind.HTML:
       return (
         <iframe
           title={artifact.title || 'HTML artifact'}
@@ -49,7 +45,7 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
         />
       )
 
-    case 'svg':
+    case ArtifactKind.SVG:
       // Wrap so the SVG scales to fit + centers, instead of rendering at its
       // intrinsic size in the corner.
       return (
@@ -61,10 +57,10 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
         />
       )
 
-    case 'excalidraw':
+    case ArtifactKind.EXCALIDRAW:
       return <ExcalidrawRenderer content={artifact.content} />
 
-    case 'docx':
+    case ArtifactKind.DOCX:
       try {
         const config = JSON.parse(artifact.content)
         return <DocxRenderer config={config} />
@@ -73,7 +69,7 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
         return <ErrorDisplay message='Failed to render document' />
       }
 
-    case 'pptx':
+    case ArtifactKind.PPTX:
       try {
         const config = JSON.parse(artifact.content)
         return <PptxRenderer config={config} />
@@ -82,17 +78,17 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
         return <ErrorDisplay message='Failed to render presentation' />
       }
 
-    case 'pdf':
+    case ArtifactKind.PDF:
       return <PdfRenderer artifact={artifact} />
 
-    case 'react':
+    case ArtifactKind.REACT:
       return <SandpackRenderer code={artifact.content} title={artifact.title} />
 
-    case 'code':
+    case ArtifactKind.CODE:
       return (
         <div className='h-full min-w-0 overflow-auto p-4'>
           <SyntaxHighlighter
-            language={(artifact.metadata?.language as string) || 'text'}
+            language={artifact.language ?? 'text'}
             style={oneDark}
             customStyle={{
               margin: 0,
@@ -107,44 +103,13 @@ export const ArtifactRenderer: React.FC<ArtifactRendererProps> = ({
         </div>
       )
 
-    case 'document':
+    case ArtifactKind.MARKDOWN:
       return (
         <div className='h-full min-w-0 overflow-auto p-4 sm:p-6'>
           <div className='prose prose-sm max-w-none break-words dark:prose-invert prose-table:block prose-table:overflow-x-auto'>
             <Markdown content={artifact.content} />
           </div>
         </div>
-      )
-
-    case 'image':
-      return (
-        <div className='flex h-full min-w-0 items-center justify-center overflow-auto p-4'>
-          <img
-            src={artifact.content}
-            alt={artifact.title}
-            className='max-h-full max-w-full rounded-lg object-contain'
-          />
-        </div>
-      )
-
-    case 'file':
-      return (
-        <div className='flex h-full items-center justify-center p-8'>
-          <div className='text-center'>
-            <div className='mb-4 text-6xl'>📄</div>
-            <h3 className='mb-2 text-lg font-medium'>{artifact.filename}</h3>
-            <p className='text-sm text-muted-foreground'>
-              {artifact.contentType}
-            </p>
-          </div>
-        </div>
-      )
-
-    default:
-      return (
-        <ErrorDisplay
-          message={`Unknown artifact type: ${artifact.artifactType}`}
-        />
       )
   }
 }

@@ -202,7 +202,7 @@ const ModelConfigurationPanel: React.FC = () => {
       webSearchEnabled: false,
       webFetchEnabled: false,
       codeSandboxEnabled: false,
-      artifactsEnabled: false,
+      artifactsEnabled: true,
     }
     dispatch(updateModelSettings(defaults))
     dispatch(updateImageGenerationEnabled(false))

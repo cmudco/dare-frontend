@@ -556,7 +556,7 @@ export default function StepNodeConfig({
           <div className='flex-1'>
             <Label className='flex cursor-pointer items-center gap-2 text-xs font-medium'>
               <Palette className='h-3 w-3' />
-              Enable Artifacts
+              Visuals and files
             </Label>
             <p className='mt-0.5 text-xs text-muted-foreground'>
               Allow the LLM to create charts, diagrams, documents and slides

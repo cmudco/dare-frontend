@@ -17,6 +17,7 @@ import {
   fetchSharedConversations,
 } from '../../redux/asyncThunks/conversation'
 import { AppDispatch, RootState } from '../../redux/store'
+import { selectOpenArtifact } from '../../redux/artifactSlice'
 import ConversationList from './ConversationList'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../ui/button'
@@ -42,8 +43,8 @@ const ConversationHistory = () => {
   const searchQuery = useSelector(
     (state: RootState) => state.conversation?.searchQuery || ''
   )
-  const sidecarOpen = useSelector(
-    (state: RootState) => state.artifact.sidecarOpen
+  const isArtifactOpen = useSelector(
+    (state: RootState) => selectOpenArtifact(state) !== null
   )
   const activeTab = useSelector(
     (state: RootState) => state.conversation.activeTab
@@ -141,8 +142,8 @@ const ConversationHistory = () => {
     }
   }
 
-  // Hide conversation history when artifact sidecar is open
-  if (sidecarOpen && enableArtifacts) {
+  // An open artifact needs the room.
+  if (isArtifactOpen && enableArtifacts) {
     return null
   }
 

@@ -31,6 +31,7 @@ import {
   getConversationMessagesAPI,
   attachChatFilesAPI,
 } from '../../api/conversation'
+import { fetchArtifacts } from './artifact'
 import { getFolders } from './file'
 import { AppDispatch, RootState } from '../store'
 import { selectLibraries } from '../librarySlice'
@@ -521,9 +522,12 @@ export const fetchConversationMessages = createAsyncThunk<
   'conversation/fetchConversationMessages',
   async (conversationId, thunkAPI) => {
     try {
-      // BE MessageSerializer now returns date, llmId, isSender, toolCalls
-      // alongside original fields — no client-side remapping needed.
-      return await getConversationMessagesAPI(conversationId)
+      // Together, so that no reply first shows without what was made in it.
+      const [messages] = await Promise.all([
+        getConversationMessagesAPI(conversationId),
+        thunkAPI.dispatch(fetchArtifacts(conversationId)),
+      ])
+      return messages
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }

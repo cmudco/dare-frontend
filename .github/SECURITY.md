@@ -84,7 +84,9 @@ When you deploy the DARE frontend:
 
 - Serve over HTTPS only, and redirect HTTP to HTTPS at the edge.
 - Set a strong Content Security Policy. At minimum, lock script and connect sources to your own
-  origin and the configured backend and Sentry endpoints.
+  origin and the configured backend and Sentry endpoints. Keep `'unsafe-inline'` in
+  `script-src`: the locked frame that runs what a model wrote inherits this policy, adds a much
+  stricter one of its own, and draws nothing without it.
 - Set `Strict-Transport-Security`, `X-Content-Type-Options: nosniff` and
   `Referrer-Policy: strict-origin-when-cross-origin`.
 - Set `Cache-Control: no-cache` on `index.html`, and rely on Vite's content-hashed asset names with

@@ -1,5 +1,4 @@
 import React, { useState } from 'react'
-import { useSelector } from 'react-redux'
 import {
   Check,
   Code,
@@ -10,8 +9,8 @@ import {
   Loader2,
   Presentation,
 } from 'lucide-react'
-import type { ArtifactType } from '@/redux/types/artifact'
-import type { RootState } from '@/redux/store'
+import type { Artifact } from '@/redux/types/artifact'
+import { ArtifactKind } from '@/utils/constants/artifact'
 import { ArtifactDownloadFormat } from '@/utils/constants/artifactDownloads'
 import { toast } from '@/utils/toast'
 import { Button } from '../ui/button'
@@ -33,74 +32,34 @@ import {
 } from './download/artifactDownloadOptions'
 import { copyArtifactContent } from './download/artifactClipboard'
 import { downloadArtifact } from './download/artifactDownloader'
-import { sanitizeDownloadTitle } from './download/fileDownload'
 
 interface ArtifactActionsProps {
-  artifactId: number
-  content: string
-  title: string
-  artifactType: ArtifactType
-  filename?: string
-  contentType?: string
+  artifact: Artifact
 }
 
-const SUPPORTED_ACTION_TYPES: ArtifactType[] = [
-  'docx',
-  'pptx',
-  'pdf',
-  'diagram',
-  'chart',
-  'image',
-  'react',
-  'code',
-  'document',
-  'html',
-  'svg',
-]
+const COPYABLE_KINDS = new Set([
+  ArtifactKind.DOCX,
+  ArtifactKind.DIAGRAM,
+  ArtifactKind.REACT,
+  ArtifactKind.CODE,
+  ArtifactKind.MARKDOWN,
+  ArtifactKind.HTML,
+  ArtifactKind.SVG,
+])
 
-const COPYABLE_ACTION_TYPES: ArtifactType[] = [
-  'docx',
-  'diagram',
-  'react',
-  'code',
-  'document',
-  'html',
-  'svg',
-]
-
-const ArtifactActions: React.FC<ArtifactActionsProps> = ({
-  artifactId,
-  content,
-  title,
-  artifactType,
-  filename,
-  contentType,
-}) => {
+const ArtifactActions: React.FC<ArtifactActionsProps> = ({ artifact }) => {
+  const { kind, content } = artifact
   const [copied, setCopied] = useState(false)
   const [loadingFormat, setLoadingFormat] =
     useState<ArtifactDownloadFormat | null>(null)
-  const conversationId = useSelector(
-    (state: RootState) => state.conversation.activeConversation?.conversationId
-  )
-
-  if (!SUPPORTED_ACTION_TYPES.includes(artifactType)) {
-    return null
-  }
-
-  const copyAvailable = COPYABLE_ACTION_TYPES.includes(artifactType)
-  const downloadOptions = getDownloadOptions(
-    artifactType,
-    contentType,
-    filename,
-    content
-  )
-  const sanitizedTitle = sanitizeDownloadTitle(title)
+  const downloadOptions = getDownloadOptions(kind)
+  if (downloadOptions.length === 0) return null
 
   const handleCopy = async () => {
     if (!content) return
 
     try {
-      await copyArtifactContent(artifactType, content)
+      await copyArtifactContent(kind, content)
       setCopied(true)
       setTimeout(() => setCopied(false), 2000)
     } catch (error) {
@@ -114,18 +73,9 @@ const ArtifactActions: React.FC<ArtifactActionsProps> = ({
 
     setLoadingFormat(format)
     try {
-      await downloadArtifact({
-        artifactId,
-        artifactType,
-        content,
-        contentType,
-        conversationId,
-        filename,
-        format,
-        sanitizedTitle,
-      })
+      await downloadArtifact({ ...artifact, content }, format)
     } catch (error) {
-      console.error(`Failed to download ${artifactType} as ${format}:`, error)
+      console.error(`Failed to download ${kind} as ${format}:`, error)
       toast.error(
         `Failed to generate ${getFormatLabel(format)}. Please try again.`
       )
@@ -137,7 +87,7 @@ const ArtifactActions: React.FC<ArtifactActionsProps> = ({
   return (
     <div className='flex items-center gap-2'>
       <TooltipProvider>
-        {copyAvailable && (
+        {COPYABLE_KINDS.has(kind) && (
           <Tooltip>
             <TooltipTrigger asChild>
               <Button
@@ -201,7 +151,6 @@ function getDownloadIcon(format: ArtifactDownloadFormat) {
   switch (format) {
     case ArtifactDownloadFormat.PPTX:
       return <Presentation className='h-4 w-4' />
-    case ArtifactDownloadFormat.IMAGE_ORIGINAL:
     case ArtifactDownloadFormat.PNG:
     case ArtifactDownloadFormat.JPEG:
       return <FileImage className='h-4 w-4' />

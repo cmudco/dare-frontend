@@ -1,12 +1,9 @@
-import type { ArtifactType } from '@/redux/types/artifact'
 import type { DocxDocumentConfig } from '@/redux/types/dareToolResults'
+import { ArtifactKind } from '@/utils/constants/artifact'
 import { generateDocxHtml, generateDocxPlainText } from './docxGeneration'
 
-export async function copyArtifactContent(
-  artifactType: ArtifactType,
-  content: string
-) {
-  if (artifactType !== 'docx') {
+export async function copyArtifactContent(kind: ArtifactKind, content: string) {
+  if (kind !== ArtifactKind.DOCX) {
     await navigator.clipboard.writeText(content)
     return
   }

@@ -24,7 +24,8 @@ import { getResearchProject } from '@/redux/asyncThunks/research'
 import { generateArtifactAPI } from '@/api/research'
 import { formatRelativeDate } from '@/utils/dateUtils'
 import { ArtifactRenderer } from '@/components/Artifacts/ArtifactRenderer'
-import type { Artifact, ArtifactType } from '@/redux/types/artifact'
+import type { ArtifactSource } from '@/redux/types/artifact'
+import { ArtifactKind } from '@/utils/constants/artifact'
 import { AgentRunRole, isRunInFlight } from '@/utils/constants/research'
 import type { AgentRun, ResearchArtifact, ResearchSource } from '../types'
 
@@ -79,15 +80,17 @@ export const SourcesView = ({ sources }: { sources: ResearchSource[] }) => (
   </div>
 )
 
-// Map a research artifact onto DARE's Artifact shape for the shared renderer.
-const toArtifact = (a: ResearchArtifact): Artifact => ({
-  id: a.id,
+/** Research names its kinds as DARE does, but a "document" is Markdown there. */
+const kindOf = ({ artifactType }: ResearchArtifact) =>
+  artifactType === 'document'
+    ? ArtifactKind.MARKDOWN
+    : (artifactType as ArtifactKind)
+
+const toArtifact = (a: ResearchArtifact): ArtifactSource => ({
+  kind: kindOf(a),
   title: a.title,
   content: a.content,
-  artifactType: a.artifactType as ArtifactType,
-  status: 'completed',
-  filename: '',
-  contentType: '',
+  language: null,
 })
 
 const typeIcon = (type: string) => {

@@ -12,7 +12,13 @@ import { cn } from '@/lib/utils'
 import type { AppDispatch } from '@/redux/store'
 import { selectResolvedMode } from '@/redux/themeSlice'
 import { saveArtifactContent } from '@/redux/asyncThunks/artifact'
-import type { Artifact, ArtifactSidecarTab } from '@/redux/types/artifact'
+import type {
+  Artifact,
+  ArtifactSidecarTab,
+  LoadedArtifact,
+} from '@/redux/types/artifact'
+import { extensionFor, isTypeScript } from '@/utils/artifactEditing'
+import { ArtifactKind } from '@/utils/constants/artifact'
 import { toast } from '@/utils/toast'
 import { Button } from '../ui/button'
 import { runnerFor } from '@/utils/codeRunner/protocol'
@@ -23,7 +29,7 @@ import { EXTRA_EDITOR_LANGUAGES } from './utils/codeEditorLanguages'
 type WorkspaceView = Exclude<ArtifactSidecarTab, 'all'>
 
 interface CodeArtifactWorkspaceProps {
-  artifact: Artifact
+  artifact: LoadedArtifact
   view: WorkspaceView
   readOnly: boolean
 }
@@ -33,20 +39,20 @@ interface WorkspaceSetup {
   path: string
 }
 
-const workspaceSetup = (artifact: Artifact): WorkspaceSetup => {
-  switch (artifact.artifactType) {
-    case 'react':
-      return artifact.filename.endsWith('.tsx')
+const workspaceSetup = ({ kind, language }: Artifact): WorkspaceSetup => {
+  switch (kind) {
+    case ArtifactKind.REACT:
+      return isTypeScript(language)
         ? { template: 'react-ts', path: '/App.tsx' }
         : { template: 'react', path: '/App.js' }
-    case 'html':
+    case ArtifactKind.HTML:
       return { template: 'static', path: '/index.html' }
-    case 'svg':
+    case ArtifactKind.SVG:
       return { template: 'static', path: '/image.svg' }
-    case 'diagram':
+    case ArtifactKind.DIAGRAM:
       return { template: 'static', path: '/diagram.mmd' }
     default:
-      return { template: 'static', path: `/${artifact.filename || 'main.txt'}` }
+      return { template: 'static', path: `/main.${extensionFor(language)}` }
   }
 }
 
@@ -64,14 +70,14 @@ const SANDPACK_FILL_CSS = `
   .artifact-workspace .sp-preview-actions { display: none !important; }
 `
 
-const LivePreview: React.FC<{ artifact: Artifact; code: string }> = ({
+const LivePreview: React.FC<{ artifact: LoadedArtifact; code: string }> = ({
   artifact,
   code,
 }) => {
-  if (artifact.artifactType === 'diagram') {
+  if (artifact.kind === ArtifactKind.DIAGRAM) {
     return <MermaidRenderer code={code} />
   }
-  if (artifact.artifactType === 'react') {
+  if (artifact.kind === ArtifactKind.REACT) {
     return (
       <SandpackPreview
         showNavigator={false}
@@ -85,8 +91,8 @@ const LivePreview: React.FC<{ artifact: Artifact; code: string }> = ({
   return (
     <iframe
       title={artifact.title || 'Artifact preview'}
-      srcDoc={artifact.artifactType === 'svg' ? svgDocument(code) : code}
-      sandbox={artifact.artifactType === 'html' ? 'allow-scripts' : ''}
+      srcDoc={artifact.kind === ArtifactKind.SVG ? svgDocument(code) : code}
+      sandbox={artifact.kind === ArtifactKind.HTML ? 'allow-scripts' : ''}
       className='h-full w-full border-0 bg-white'
     />
   )
@@ -100,11 +106,11 @@ const WorkspaceBody: React.FC<
   const [saving, setSaving] = useState(false)
   const code = sandpack.files[path]?.code ?? artifact.content
   const dirty = code !== artifact.content
-  const showPreview = view !== 'code' && artifact.artifactType !== 'code'
-  const showEditor = view !== 'preview' || artifact.artifactType === 'code'
+  const showPreview = view !== 'code' && artifact.kind !== ArtifactKind.CODE
+  const showEditor = view !== 'preview' || artifact.kind === ArtifactKind.CODE
   const runner =
-    artifact.artifactType === 'code'
-      ? runnerFor(artifact.filename.split('.').pop() ?? '')
+    artifact.kind === ArtifactKind.CODE
+      ? runnerFor(artifact.language ?? '')
       : null
 
   const handleSave = async () => {
@@ -160,10 +166,10 @@ const WorkspaceBody: React.FC<
             )}
           >
             {dirty
-              ? artifact.artifactType === 'code'
+              ? artifact.kind === ArtifactKind.CODE
                 ? 'Unsaved edits'
                 : 'Unsaved edits · preview is live'
-              : `Saved as v${artifact.version ?? 1}`}
+              : `Saved as v${artifact.version}`}
           </span>
           <Button
             type='button'
@@ -205,7 +211,7 @@ const CodeArtifactWorkspace: React.FC<CodeArtifactWorkspaceProps> = (props) => {
       theme={resolvedMode}
       files={{ [path]: props.artifact.content }}
       customSetup={
-        props.artifact.artifactType === 'react'
+        props.artifact.kind === ArtifactKind.REACT
           ? { dependencies: { 'lucide-react': '^0.300.0' } }
           : undefined
       }
@@ -213,7 +219,7 @@ const CodeArtifactWorkspace: React.FC<CodeArtifactWorkspaceProps> = (props) => {
         activeFile: path,
         visibleFiles: [path],
         externalResources:
-          props.artifact.artifactType === 'react'
+          props.artifact.kind === ArtifactKind.REACT
             ? ['https://cdn.tailwindcss.com']
             : [],
         autorun: true,

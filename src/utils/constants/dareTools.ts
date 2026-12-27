@@ -1,9 +1,4 @@
-/**
- * DARE Tools constants and enums
- *
- * Centralized enum definitions for DARE tool system.
- * Following RULES.md: Use TypeScript enums for finite option sets.
- */
+/** Constants of the tool calls a model makes. */
 
 /**
  * Tool call execution status
@@ -22,15 +17,6 @@ export enum ToolLoopState {
   ACTIVE = 'active',
   CAPPED = 'capped',
   INTERRUPTED = 'interrupted',
-}
-
-/**
- * DARE tool categories for UI grouping
- */
-export enum DareToolCategory {
-  VISUALIZATION = 'visualization',
-  DATA = 'data',
-  UTILITY = 'utility',
 }
 
 /**
@@ -56,16 +42,6 @@ export enum ChartType {
   SCATTER = 'scatter',
 }
 
-/**
- * Server slug identifiers for tool sources
- */
-export enum ServerSlug {
-  DARE = 'dare',
-  ANTHROPIC = 'anthropic',
-  GEMINI = 'gemini',
-  OPENAI = 'openai',
-}
-
 /** Provider-native tool name for a run in the OpenAI or Claude code sandbox. */
 export const CODE_SANDBOX_TOOL = 'code_sandbox'
 
@@ -76,14 +52,4 @@ export enum ToolCallOrigin {
   DARE = 'dare',
   MCP = 'mcp',
   PROVIDER = 'provider',
-}
-
-/**
- * DARE tool function names
- */
-export enum DareToolName {
-  CREATE_CHART = 'create_chart',
-  CREATE_DIAGRAM = 'create_diagram',
-  CREATE_DOCX = 'create_docx',
-  CREATE_PPTX = 'create_pptx',
 }

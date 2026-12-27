@@ -2,7 +2,6 @@ import React, { useMemo } from 'react'
 import { useSelector } from 'react-redux'
 import { BookOpen, Database, FileText, X } from 'lucide-react'
 
-import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
 import RagModeSelector from '@/components/Conversation/RagModeSelector'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +30,6 @@ type SourcesSetup = Pick<
   | 'maxContextSnippets'
   | 'documentSimilarityThreshold'
   | 'mcpServers'
-  | 'dareToolSlugs'
 >
 
 interface AgentSourcesFieldsProps {
@@ -104,13 +102,12 @@ const FilePicker: React.FC<FilePickerProps> = ({
   </div>
 )
 
-/** What the agent can read and call: files, libraries, retrieval, MCP and DARE tools. */
+/** What the agent can read and call: files, libraries, retrieval and MCP tools. */
 const AgentSourcesFields: React.FC<AgentSourcesFieldsProps> = ({
   setup,
   onChange,
 }) => {
   const enableMcp = useFeatureFlag('enableMcp')
-  const enableArtifacts = useFeatureFlag('enableArtifacts')
   const enableRag = useFeatureFlag('enableRag', true)
   const allFiles = useSelector((state: RootState) => state.files.files)
   const allLibraries = useSelector(selectLibraries)
@@ -234,22 +231,14 @@ const AgentSourcesFields: React.FC<AgentSourcesFieldsProps> = ({
         </div>
       )}
 
-      {(enableMcp || enableArtifacts) && (
+      {enableMcp && (
         <div className='space-y-2'>
           <Label>Tools</Label>
           <div className='flex flex-wrap items-center gap-2'>
-            {enableMcp && (
-              <MCPServerSelector
-                selectedIds={setup.mcpServers}
-                onChange={(mcpServers) => onChange({ mcpServers })}
-              />
-            )}
-            {enableArtifacts && (
-              <DareToolSelector
-                selectedSlugs={setup.dareToolSlugs}
-                onChange={(dareToolSlugs) => onChange({ dareToolSlugs })}
-              />
-            )}
+            <MCPServerSelector
+              selectedIds={setup.mcpServers}
+              onChange={(mcpServers) => onChange({ mcpServers })}
+            />
           </div>
         </div>
       )}

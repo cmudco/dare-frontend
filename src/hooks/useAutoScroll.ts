@@ -14,6 +14,7 @@ export function useAutoScroll(): UseAutoScrollReturn {
   const containerRef = useRef<HTMLDivElement>(null)
   const anchorRef = useRef<HTMLDivElement>(null)
   const userScrolledUpRef = useRef<boolean>(false)
+  const lastTopRef = useRef(0)
   const [showScrollButton, setShowScrollButton] = useState(false)
 
   // Check if container is at or very near the bottom
@@ -85,16 +86,18 @@ export function useAutoScroll(): UseAutoScrollReturn {
     [isAtBottom]
   )
 
+  // On its way down, a smooth scroll is short of the bottom too; only a move
+  // up means that the reader wants to stay there.
   const handleScroll = useCallback(() => {
-    const atBottom = isAtBottom()
-    userScrolledUpRef.current = !atBottom
-    setShowScrollButton(!atBottom)
+    const top = containerRef.current?.scrollTop ?? 0
+    if (isAtBottom()) userScrolledUpRef.current = false
+    else if (top < lastTopRef.current) userScrolledUpRef.current = true
+    lastTopRef.current = top
+    setShowScrollButton(userScrolledUpRef.current)
   }, [isAtBottom])
 
-  // An image (e.g. a chart) that finishes loading after the scroll grows the
-  // content without a scroll event, leaving the reader short of the bottom.
-  const handleMediaLoad = useCallback((event: Event) => {
-    if (!(event.target instanceof HTMLImageElement)) return
+  // What grows without a scroll event leaves the reader short of the bottom.
+  const stayAtBottom = useCallback(() => {
     if (userScrolledUpRef.current) return
     anchorRef.current?.scrollIntoView({ behavior: 'auto' })
   }, [])
@@ -103,6 +106,13 @@ export function useAutoScroll(): UseAutoScrollReturn {
   useEffect(() => {
     const container = containerRef.current
     if (!container) return
+
+    // A visual takes its height some time after its frame has loaded.
+    const frames = new ResizeObserver(stayAtBottom)
+    const handleMediaLoad = ({ target }: Event) => {
+      if (target instanceof HTMLImageElement) stayAtBottom()
+      if (target instanceof HTMLIFrameElement) frames.observe(target)
+    }
 
     container.addEventListener('wheel', handleWheel, { passive: true })
     container.addEventListener('scroll', handleScroll, { passive: true })
@@ -113,8 +123,9 @@ export function useAutoScroll(): UseAutoScrollReturn {
       container.removeEventListener('wheel', handleWheel)
       container.removeEventListener('scroll', handleScroll)
       container.removeEventListener('load', handleMediaLoad, true)
+      frames.disconnect()
     }
-  }, [handleScroll, handleWheel, handleMediaLoad])
+  }, [handleScroll, handleWheel, stayAtBottom])
 
   return {
     containerRef,

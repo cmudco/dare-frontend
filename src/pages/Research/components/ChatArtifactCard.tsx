@@ -7,34 +7,36 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog'
 import ArtifactRenderer from '@/components/Artifacts/ArtifactRenderer'
-import type { Artifact, ArtifactType } from '@/redux/types/artifact'
+import type { ArtifactSource } from '@/redux/types/artifact'
+import { ArtifactKind } from '@/utils/constants/artifact'
 
-const LABELS: Record<string, string> = {
-  svg: 'SVG figure',
-  html: 'HTML page',
-  excalidraw: 'Excalidraw scene',
-  diagram: 'Diagram',
+type ChatArtifactKind =
+  | ArtifactKind.SVG
+  | ArtifactKind.HTML
+  | ArtifactKind.EXCALIDRAW
+
+const LABELS: Record<ChatArtifactKind, string> = {
+  [ArtifactKind.SVG]: 'SVG figure',
+  [ArtifactKind.HTML]: 'HTML page',
+  [ArtifactKind.EXCALIDRAW]: 'Excalidraw scene',
 }
 
 // A renderable payload the agent emitted in chat (raw SVG/HTML/Excalidraw)
 // shows as a compact card instead of a wall of markup; click renders it.
 const ChatArtifactCard = ({
-  type,
+  kind,
   content,
 }: {
-  type: string
+  kind: ChatArtifactKind
   content: string
 }) => {
   const [open, setOpen] = useState(false)
-  const label = LABELS[type] ?? 'Artifact'
-  const artifact: Artifact = {
-    id: 0,
+  const label = LABELS[kind]
+  const artifact: ArtifactSource = {
+    kind,
     title: label,
     content,
-    artifactType: type as ArtifactType,
-    status: 'completed',
-    filename: '',
-    contentType: '',
+    language: null,
   }
 
   return (

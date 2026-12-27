@@ -123,6 +123,7 @@ function setActiveConversation(
       ? { ...conversation.ensemble, briefs: EMPTY_BRIEFS }
       : initialState.ensemble
     state.chatAttachments = []
+    state.pickedSkill = null
   }
   if (conversation) {
     // Update toggle states from conversation
@@ -424,11 +425,6 @@ const conversationSlice = createSlice({
         state.activeConversation.selectedMcpServerIds = action.payload
       }
     },
-    updateSelectedDareTools(state, action: PayloadAction<string[]>) {
-      if (state.activeConversation) {
-        state.activeConversation.selectedDareToolSlugs = action.payload
-      }
-    },
     /**
      * Apply all agent settings to the active conversation in a single action.
      * This consolidates multiple individual updates for better performance and cleaner code.
@@ -522,7 +518,7 @@ const conversationSlice = createSlice({
       state.webSearchEnabled = false
       state.webFetchEnabled = false
       state.codeSandboxEnabled = false
-      state.artifactsEnabled = false
+      state.artifactsEnabled = true
 
       // Reset to text models — no auto-select (conversationModel is undefined → null)
       syncPickerEntriesWithMode(state)
@@ -620,6 +616,10 @@ const conversationSlice = createSlice({
     },
     clearAttachedImages(state) {
       state.attachedImages = []
+    },
+    /** Picks what the next message makes; null lets DARE decide. */
+    pickSkill(state, action: PayloadAction<string | null>) {
+      state.pickedSkill = action.payload
     },
     clearChatAttachments(state) {
       state.chatAttachments = []
@@ -1561,29 +1561,6 @@ const conversationSlice = createSlice({
           action
         ): action is {
           type: string
-          payload: { artifactId: number; messageId?: number }
-        } => action.type === 'socket/artifact_created',
-        (state, action) => {
-          const { artifactId, messageId } = action.payload
-          if (messageId == null) return
-          const message = state.activeConversationMessages.find(
-            (item) => item.id.toString() === messageId.toString()
-          )
-          if (!message) return
-          const ids = message.artifactIds?.length
-            ? message.artifactIds
-            : message.artifactId != null
-              ? [message.artifactId]
-              : []
-          message.artifactIds = Array.from(new Set([...ids, artifactId]))
-          message.artifactId ??= artifactId
-        }
-      )
-      .addMatcher(
-        (
-          action
-        ): action is {
-          type: string
           payload: { error?: string; message?: string }
         } =>
           // Not websocket/error: a dropped connection does not end the turn,
@@ -1668,11 +1645,11 @@ export const {
   addAttachedImage,
   removeAttachedImage,
   clearAttachedImages,
+  pickSkill,
   clearChatAttachments,
   setHistorySidebarCollapsed,
   setImageGenerating,
   updateSelectedMcpServers,
-  updateSelectedDareTools,
   setActiveTab,
 } = conversationSlice.actions
 const selectMessages = (state: RootState) =>

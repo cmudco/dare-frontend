@@ -25,7 +25,6 @@ export interface AgentSetup {
   embeddingFiles: number[]
   libraries: number[]
   mcpServers: number[]
-  dareToolSlugs: string[]
 }
 
 export interface Agent extends AgentSetup {

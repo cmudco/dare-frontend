@@ -12,7 +12,7 @@ export const isPathOpenDuringAssessment = (pathname: string): boolean =>
 
 export const ASSESSMENT_FEATURE_LABELS: Record<AssessmentFeature, string> = {
   [AssessmentFeature.WEB_SEARCH]: 'Web search',
-  [AssessmentFeature.ARTIFACTS]: 'Artifacts',
+  [AssessmentFeature.ARTIFACTS]: 'Visuals and files',
   [AssessmentFeature.IMAGE_GENERATION]: 'Image generation',
 }
 

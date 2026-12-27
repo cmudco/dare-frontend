@@ -167,10 +167,10 @@ export const TOOLTIP_CONTENT = {
       tip: 'Each image generation incurs additional costs. Check pricing in your billing dashboard.',
     },
     artifacts: {
-      title: 'Artifacts',
+      title: 'Visuals and files',
       description:
-        'Enable AI to generate long-form structured content (documents, code, tutorials) in a dedicated panel with pause/resume capability.',
-      tip: 'Best for comprehensive guides, documentation, and multi-section content that benefits from incremental generation.',
+        'Lets the AI draw in its replies and make pages, slides and Word documents when that helps.',
+      tip: 'Off, it only makes something when you pick it in the Make menu.',
     },
     resetDefaults: {
       title: 'Reset to Defaults',

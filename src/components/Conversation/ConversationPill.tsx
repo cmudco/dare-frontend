@@ -5,11 +5,11 @@ import {
   clearDraftForConversation,
   addAttachedImage,
   clearAttachedImages,
+  pickSkill,
   clearChatAttachments,
   selectAttachmentsUploading,
   selectChatJoined,
   updateSelectedMcpServers,
-  updateSelectedDareTools,
 } from '../../redux/conversationSlice'
 import ChatAttachmentTray from './ChatAttachmentTray'
 import { readAttachedImage } from '@/utils/files'
@@ -38,8 +38,8 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import clsx from 'clsx'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
-import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
 import { InteractionModePicker } from '@/components/InteractionMode/InteractionModePicker'
+import MakeMenu from './MakeMenu'
 import { QuillPicker } from './QuillPicker'
 import { useStopGeneration } from '@/hooks/useStopGeneration'
 import { useMessageQueue } from '@/hooks/useMessageQueue'
@@ -157,10 +157,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
       activeConversation?.audioTranscriptionEnabled ??
       state.conversation.audioTranscriptionEnabled
   )
-  const artifactsEnabled = useSelector(
-    (state: RootState) =>
-      activeConversation?.artifactsEnabled ??
-      state.conversation.artifactsEnabled
+  const pickedSkill = useSelector(
+    (state: RootState) => state.conversation.pickedSkill
   )
   const clearPendingDraftSave = useCallback(() => {
     if (debounceTimeoutRef.current) {
@@ -287,11 +285,13 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
           conversationId: activeConversation.conversationId,
           text: messageText,
           images: attachedImages,
+          skill: pickedSkill,
         })
       )
     } else {
       const newMessage: Partial<Message> = {
         message: messageText,
+        skill: pickedSkill,
       }
 
       onMessageSent?.()
@@ -302,6 +302,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     dispatch(clearDraftForConversation(activeConversation.conversationId))
     dispatch(clearAttachedImages())
     dispatch(clearChatAttachments())
+    dispatch(pickSkill(null))
   }
 
   const handleKeyPress = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -370,9 +371,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
       <div
         className={clsx(
           'flex w-full max-w-4xl flex-col justify-end rounded-2xl transition-all duration-300',
-          imageGenerationEnabled || artifactsEnabled
-            ? 'gradient-border'
-            : 'border-2 border-border',
+          imageGenerationEnabled ? 'gradient-border' : 'border-2 border-border',
           disabled && 'pointer-events-none opacity-60'
         )}
       >
@@ -507,6 +506,12 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
 
             <InteractionModePicker />
             <ModelPicker openRequest={modelPickerRequest} />
+            {enableArtifacts && (
+              <MakeMenu
+                onPicked={() => textareaRef.current?.focus()}
+                disabled={!activeConversation || isEditing}
+              />
+            )}
             {enableMcp && (
               <MCPServerSelector
                 selectedIds={activeConversation?.selectedMcpServerIds || []}
@@ -528,23 +533,6 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
               <QuillPicker
                 selectedQuill={selectedQuill}
                 onChange={handleQuillChange}
-                disabled={!activeConversation}
-              />
-            )}
-            {enableArtifacts && !assessmentLocked && (
-              <DareToolSelector
-                selectedSlugs={activeConversation?.selectedDareToolSlugs || []}
-                onChange={(slugs) => {
-                  dispatch(updateSelectedDareTools(slugs))
-                  if (activeConversation) {
-                    dispatch(
-                      updateConversation({
-                        conversationId: activeConversation.conversationId,
-                        updates: { selectedDareToolSlugs: slugs },
-                      })
-                    )
-                  }
-                }}
                 disabled={!activeConversation}
               />
             )}

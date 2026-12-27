@@ -1,7 +1,2 @@
 export { default as ArtifactSidecar } from './ArtifactSidecar'
-export { default as ArtifactRenderer } from './ArtifactRenderer'
-export { default as ArtifactReferenceCard } from './ArtifactReferenceCard'
-export { default as ArtifactActions } from './ArtifactActions'
-export { default as ArtifactToggle } from './ArtifactToggle'
 export { default as ArtifactCard } from './ArtifactCard'
-export { default as ArtifactVersionDropdown } from './ArtifactVersionDropdown'

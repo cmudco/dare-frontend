@@ -35,7 +35,7 @@ Only the owner of a group can run its assessment. Open [**My Groups**](/groups?v
 2. Give it a name students will recognise, and set when it starts and ends.
 3. Write the **Prompt**, or choose **Use one of my prompts** to use a prompt you saved. A saved prompt is shown as it is and cannot be edited here; choose **Write my own** to go back to writing. The model follows the prompt in every chat of the assessment. Students never see it and cannot replace it. The assessment keeps the saved prompt as it read when you saved, so a later edit to it does not change the assessment.
 4. Add a **Note to students** if you want them to see instructions in the rules panel.
-5. Under **Students may also use**, allow web search, artifacts or image generation. Plain chat is always on. Sources, projects, templates, workflows, research, agents and memory stay locked.
+5. Under **Students may also use**, allow web search, visuals and files or image generation. Plain chat is always on. Sources, projects, templates, workflows, research, agents and memory stay locked.
 6. Choose **Save assessment**.
 
 Everyone in the group takes part. A student outside the group joins by entering the group's code, shown at the top of the Assessment tab with a **Copy code** button. You are not locked by your own assessment.

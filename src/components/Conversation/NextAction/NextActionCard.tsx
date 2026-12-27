@@ -1,10 +1,7 @@
 import { Button } from '@/components/ui/button'
-import {
-  dismissNextAction,
-  sendMessage,
-} from '@/redux/asyncThunks/conversation'
-import { selectChatJoined } from '@/redux/conversationSlice'
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { useQuickMessage } from '@/hooks/useQuickMessage'
+import { dismissNextAction } from '@/redux/asyncThunks/conversation'
+import { useAppDispatch } from '@/redux/hooks'
 import type { NextAction } from '@/redux/types/conversation'
 import { NextActionKind } from '@/utils/constants/interactionMode'
 import { toast } from '@/utils/toast'
@@ -23,26 +20,13 @@ export const NextActionCard = ({
   onChangeStep,
 }: NextActionCardProps) => {
   const dispatch = useAppDispatch()
-  const awaitingReply = useAppSelector(
-    (state) =>
-      state.messageQueue.awaitingReplyConversationId !== null &&
-      state.messageQueue.awaitingReplyConversationId ===
-        state.conversation.activeConversation?.conversationId
-  )
-  const joined = useAppSelector(selectChatJoined)
+  const { send, canSend, isReplyInProgress } = useQuickMessage()
   const carryOn = kind === NextActionKind.CARRY_ON
   const label = carryOn
     ? 'Paused: this reply used all its tool steps. Still to do'
     : 'Next step'
 
-  // Images waiting in the message box belong to the user's own next message.
-  const runStep = async () => {
-    const result = await dispatch(
-      sendMessage({ message: carryOn ? `Carry on: ${step}` : step, images: [] })
-    )
-    if (sendMessage.rejected.match(result))
-      toast.error("Couldn't send that. Try again in a moment.")
-  }
+  const runStep = () => send(carryOn ? `Carry on: ${step}` : step)
 
   const dismiss = async () => {
     const result = await dispatch(dismissNextAction(messageId))
@@ -58,19 +42,14 @@ export const NextActionCard = ({
       <p className='text-xs text-muted-foreground'>{label}</p>
       <p className='text-sm font-medium break-words text-foreground'>{step}</p>
       <div className='mt-3 flex flex-wrap items-center gap-2'>
-        <Button
-          size='sm'
-          className='h-8'
-          disabled={awaitingReply || !joined}
-          onClick={runStep}
-        >
+        <Button size='sm' className='h-8' disabled={!canSend} onClick={runStep}>
           {carryOn ? 'Carry on' : 'Run this step'}
         </Button>
         <Button
           size='sm'
           variant='outline'
           className='h-8'
-          disabled={awaitingReply}
+          disabled={isReplyInProgress}
           onClick={() => onChangeStep(step)}
         >
           Change it
@@ -79,7 +58,7 @@ export const NextActionCard = ({
           size='sm'
           variant='ghost'
           className='h-8'
-          disabled={awaitingReply}
+          disabled={isReplyInProgress}
           onClick={dismiss}
         >
           Finish here

@@ -23,6 +23,10 @@ is no server runtime. To run it locally instead, see [docs/tutorials/quickstart.
 - Serve `index.html` with `Cache-Control: no-cache`.
 - Keep each build's `assets/` files for a while after the next deploy. An open tab still loads
   its own build's hashed files; when they are gone, it shows an error until it is reloaded.
+- Do the same for `frame/`, and cache it like `assets/`: it holds the parts that draw visuals and
+  pages. They run in a sandboxed frame without an origin, so do not send them with
+  `Cross-Origin-Resource-Policy: same-origin`, nor the page with
+  `Cross-Origin-Embedder-Policy: require-corp`.
 - Apply the [hardening notes](../../.github/SECURITY.md#hardening-notes) in the security policy.
 
 ## Static host
@@ -72,7 +76,7 @@ server {
     index index.html;
 
     # Content-hashed assets can be cached for a year
-    location /assets/ {
+    location ~ ^/(assets|frame)/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }

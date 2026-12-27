@@ -2,7 +2,6 @@
  * MCPServerSelector Component
  *
  * Allows users to select which MCP servers are enabled for a conversation.
- * Styled consistently with DareToolSelector.
  */
 
 import { useEffect, useState } from 'react'

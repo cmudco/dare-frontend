@@ -1,15 +1,12 @@
-import type { ArtifactType } from '@/redux/types/artifact'
+import type { ArtifactSource } from '@/redux/types/artifact'
 import type { DocxDocumentConfig } from '@/redux/types/dareToolResults'
 import { downloadArtifactAPI } from '@/api/artifacts'
+import { ArtifactKind } from '@/utils/constants/artifact'
 import { ArtifactDownloadFormat } from '@/utils/constants/artifactDownloads'
-import {
-  getSourceExtension,
-  getSourceMimeType,
-} from './artifactDownloadOptions'
+import { sourceFile } from './artifactDownloadOptions'
 import { generateChartSvg } from './chartExport'
 import { generateMermaidSvg } from './diagramExport'
-import { triggerBrowserDownload } from './fileDownload'
-import { convertImageToBlob, getOriginalImageBlob } from './imageExport'
+import { sanitizeDownloadTitle, triggerBrowserDownload } from './fileDownload'
 import { generatePptxFromSvgArtifact } from './pptxExport'
 import {
   convertSvgToImageBlob,
@@ -18,50 +15,30 @@ import {
 } from './svgExport'
 import { generateDocxBlob } from './docxGeneration'
 
-interface DownloadArtifactParams {
-  artifactId: number
-  artifactType: ArtifactType
-  content: string
-  contentType?: string
-  conversationId?: string
-  filename?: string
+export async function downloadArtifact(
+  artifact: ArtifactSource & { id: number },
   format: ArtifactDownloadFormat
-  sanitizedTitle: string
-}
+) {
+  const { id, kind, content } = artifact
+  const sanitizedTitle = sanitizeDownloadTitle(artifact.title)
 
-export async function downloadArtifact(params: DownloadArtifactParams) {
-  const {
-    artifactId,
-    artifactType,
-    content,
-    contentType,
-    conversationId,
-    filename,
-    format,
-    sanitizedTitle,
-  } = params
-
-  if (artifactType === 'pdf' && format === ArtifactDownloadFormat.PDF) {
+  if (kind === ArtifactKind.PDF && format === ArtifactDownloadFormat.PDF) {
     // Content is a data:application/pdf;base64 URI — decode client-side.
     const response = await fetch(content)
     const blob = await response.blob()
-    triggerBrowserDownload(blob, filename || `${sanitizedTitle}.pdf`)
+    triggerBrowserDownload(blob, `${sanitizedTitle}.pdf`)
     return
   }
 
-  if (artifactType === 'docx' && format === ArtifactDownloadFormat.DOCX) {
+  if (kind === ArtifactKind.DOCX && format === ArtifactDownloadFormat.DOCX) {
     const config = JSON.parse(content) as DocxDocumentConfig
     const blob = await generateDocxBlob(config)
     triggerBrowserDownload(blob, `${sanitizedTitle}.docx`)
     return
   }
 
-  if (isBackendDownload(artifactType, format)) {
-    const response = await downloadArtifactAPI(
-      artifactId,
-      format,
-      conversationId
-    )
+  if (isBackendDownload(kind, format)) {
+    const response = await downloadArtifactAPI(id, format)
     triggerBrowserDownload(
       response.blob,
       response.filename || `${sanitizedTitle}.${format}`
@@ -69,43 +46,29 @@ export async function downloadArtifact(params: DownloadArtifactParams) {
     return
   }
 
-  if (artifactType === 'diagram') {
+  if (kind === ArtifactKind.DIAGRAM) {
     await downloadDiagramArtifact(content, format, sanitizedTitle)
     return
   }
 
-  if (artifactType === 'image') {
-    await downloadImageArtifact(
-      content,
-      format,
-      sanitizedTitle,
-      contentType,
-      filename
-    )
-    return
-  }
-
-  if (artifactType === 'chart') {
+  if (kind === ArtifactKind.CHART) {
     await downloadChartArtifact(content, format, sanitizedTitle)
     return
   }
 
-  const extension = getSourceExtension(artifactType, filename)
-  triggerBrowserDownload(
-    new Blob([content], { type: getSourceMimeType(artifactType) }),
-    `${sanitizedTitle}.${extension}`
-  )
+  const { blob, extension } = sourceFile(artifact)
+  triggerBrowserDownload(blob, `${sanitizedTitle}.${extension}`)
 }
 
 function isBackendDownload(
-  artifactType: ArtifactType,
+  kind: ArtifactKind,
   format: ArtifactDownloadFormat
 ): format is ArtifactDownloadFormat.PPTX | ArtifactDownloadFormat.PDF {
   return (
-    (artifactType === 'pptx' &&
+    (kind === ArtifactKind.PPTX &&
       (format === ArtifactDownloadFormat.PPTX ||
         format === ArtifactDownloadFormat.PDF)) ||
-    (artifactType === 'docx' && format === ArtifactDownloadFormat.PDF)
+    (kind === ArtifactKind.DOCX && format === ArtifactDownloadFormat.PDF)
   )
 }
 
@@ -139,29 +102,6 @@ async function downloadDiagramArtifact(
     triggerBrowserDownload(blob, `${sanitizedTitle}.pdf`)
   } else if (isRasterImageFormat(format)) {
     const blob = await convertSvgToImageBlob(svg, format)
-    triggerBrowserDownload(blob, getRasterFilename(sanitizedTitle, format))
-  }
-}
-
-async function downloadImageArtifact(
-  content: string,
-  format: ArtifactDownloadFormat,
-  sanitizedTitle: string,
-  contentType?: string,
-  filename?: string
-) {
-  if (format === ArtifactDownloadFormat.IMAGE_ORIGINAL) {
-    const { blob, extension } = await getOriginalImageBlob(
-      content,
-      contentType,
-      filename
-    )
-    triggerBrowserDownload(blob, `${sanitizedTitle}.${extension}`)
-    return
-  }
-
-  if (isRasterImageFormat(format)) {
-    const blob = await convertImageToBlob(content, format)
     triggerBrowserDownload(blob, getRasterFilename(sanitizedTitle, format))
   }
 }

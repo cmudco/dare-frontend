@@ -88,7 +88,6 @@ export interface Conversation {
   selectedLibraryIds?: number[]
   selectedGraphIds?: number[] // Knowledge graphs whose relationships answers may use
   selectedMcpServerIds?: number[] // MCP servers enabled for this conversation
-  selectedDareToolSlugs?: string[] // DARE tools enabled for this conversation
   selectedAgent?: number | null // Agent template selected for this conversation
   selectedAgentName?: string | null // Name of the selected agent (read-only)
   feedbackAutoPromptCount?: number // How many auto-prompts have been shown
@@ -185,8 +184,8 @@ export interface Message {
   energyStats?: RelatableStats | null
   generatedImage?: GeneratedImage
   generatedTranscription?: GeneratedTranscription
-  artifactId?: number
-  artifactIds?: number[]
+  /** The skill the user picked for this message, sent again with every retry. */
+  skill?: string | null
   toolCalls?: ToolCall[]
   toolLoopState?: ToolLoopState
   toolLoopNotice?: string
@@ -796,6 +795,8 @@ export interface ConversationState {
   autoSaveEnabled: boolean
   attachedImages: AttachedImage[]
   chatAttachments: ChatAttachment[]
+  /** The skill for the next message; null lets DARE decide. */
+  pickedSkill: string | null
   webSearchEnabled: boolean
   webFetchEnabled: boolean
   codeSandboxEnabled: boolean

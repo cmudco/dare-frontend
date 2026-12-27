@@ -1,9 +1,9 @@
 import React, { useEffect, useState } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import type { Artifact } from '@/redux/types/artifact'
+import type { ArtifactSource } from '@/redux/types/artifact'
 
 interface PdfInlinePreviewProps {
-  artifact: Artifact
+  artifact: ArtifactSource
 }
 
 /**

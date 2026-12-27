@@ -1,37 +1,18 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { useSelector, useDispatch } from 'react-redux'
+import { useSelector } from 'react-redux'
+import { X, Maximize2, Minimize2 } from 'lucide-react'
 import {
-  X,
-  AppWindow,
-  FileCode2,
-  FileText,
-  FileType,
-  Code,
-  GitBranch,
-  BarChart2,
-  ImageIcon,
-  File,
-  Presentation,
-  Maximize2,
-  Minimize2,
-} from 'lucide-react'
-import {
-  closeSidecar,
-  setActiveArtifact,
+  closeArtifact,
+  openArtifact,
+  selectMadeInChat,
+  selectOpenArtifact,
   setSidecarTab,
   setSidecarWidth,
   toggleSidecarFullscreen,
 } from '@/redux/artifactSlice'
-import {
-  fetchArtifactById,
-  fetchConversationArtifacts,
-} from '@/redux/asyncThunks/artifact'
-import { RootState, AppDispatch } from '@/redux/store'
-import type {
-  Artifact,
-  ArtifactSidecarTab,
-  ArtifactType,
-} from '@/redux/types/artifact'
+import { useAppDispatch } from '@/redux/hooks'
+import { RootState } from '@/redux/store'
+import type { ArtifactSidecarTab } from '@/redux/types/artifact'
 import {
   ARTIFACT_SIDECAR_DESKTOP_BREAKPOINT,
   ARTIFACT_SIDECAR_MAX_VIEWPORT_FRACTION,
@@ -42,17 +23,13 @@ import {
 } from '@/utils/constants/layout'
 import { cn } from '@/lib/utils'
 import { formatRelativeDate } from '@/utils/dateUtils'
-import {
-  isEditableArtifact,
-  resolveSidecarTab,
-  sidecarTabsFor,
-} from '@/utils/artifactEditing'
+import { resolveSidecarTab, sidecarTabsFor } from '@/utils/artifactEditing'
 import { Button } from '../ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
-import ArtifactRenderer from './ArtifactRenderer'
 import ArtifactActions from './ArtifactActions'
 import ArtifactVersionDropdown from './ArtifactVersionDropdown'
-import CodeArtifactWorkspace from './CodeArtifactWorkspace'
+import ArtifactView from './ArtifactView'
+import { KINDS } from './kinds'
 
 const TAB_LABELS: Record<Exclude<ArtifactSidecarTab, 'all'>, string> = {
   preview: 'Preview',
@@ -60,37 +37,14 @@ const TAB_LABELS: Record<Exclude<ArtifactSidecarTab, 'all'>, string> = {
   split: 'Split',
 }
 
-const getTypeLabel = (type?: ArtifactType): string => {
-  switch (type) {
-    case 'pdf':
-    case 'docx':
-    case 'pptx':
-    case 'html':
-    case 'svg':
-      return type.toUpperCase()
-    default:
-      return type ? type.charAt(0).toUpperCase() + type.slice(1) : 'Document'
-  }
-}
-
-/**
- * ArtifactSidecar - Side panel for displaying artifacts
- *
- * Clean implementation inspired by Claude Artifacts.
- * Uses ArtifactRenderer for type-based content rendering.
- * A tab strip switches between the single-artifact preview and a list of
- * every artifact in the active conversation.
- */
+/** What lies open beside the chat, and a list of everything made in it. */
 const ArtifactSidecar: React.FC = () => {
-  const dispatch = useDispatch<AppDispatch>()
-  const {
-    artifacts,
-    activeArtifactId,
-    sidecarOpen,
-    sidecarWidth,
-    sidecarFullscreen,
-    sidecarTab,
-  } = useSelector((state: RootState) => state.artifact)
+  const dispatch = useAppDispatch()
+  const { sidecarWidth, sidecarFullscreen, sidecarTab } = useSelector(
+    (state: RootState) => state.artifact
+  )
+  const activeArtifact = useSelector(selectOpenArtifact)
+  const madeInChat = useSelector(selectMadeInChat)
   const isReadOnly = useSelector(
     (state: RootState) =>
       state.conversation.activeConversation?.isOwner === false
@@ -102,24 +56,6 @@ const ArtifactSidecar: React.FC = () => {
       ? ARTIFACT_SIDECAR_DESKTOP_BREAKPOINT
       : window.innerWidth
   )
-  const [fetchedArtifactIds, setFetchedArtifactIds] = useState<number[]>([])
-  const listFetchedForRef = useRef<string | null>(null)
-
-  const conversationId = useSelector(
-    (state: RootState) => state.conversation.activeConversation?.conversationId
-  )
-  // Primitive key so streaming message updates only re-render the sidecar
-  // when the set of message-referenced artifacts actually changes.
-  const messageArtifactIdsKey = useSelector((state: RootState) =>
-    (state.conversation.activeConversationMessages || [])
-      .map((message) => message.artifactId)
-      .filter(Boolean)
-      .join(',')
-  )
-
-  const activeArtifact = activeArtifactId
-    ? artifacts[String(activeArtifactId)]
-    : null
   const activeTab = activeArtifact
     ? resolveSidecarTab(activeArtifact, sidecarTab)
     : sidecarTab
@@ -186,73 +122,6 @@ const ArtifactSidecar: React.FC = () => {
     }
   }, [clampWidth, dispatch, sidecarWidth])
 
-  // Reset the conversation-scoped artifact list when switching conversations
-  useEffect(() => {
-    setFetchedArtifactIds([])
-    listFetchedForRef.current = null
-  }, [conversationId])
-
-  // Fetch the conversation's artifact list: once per conversation for the
-  // tab count badge, refreshed whenever the list tab is opened.
-  useEffect(() => {
-    if (!sidecarOpen || !conversationId) return
-    if (activeTab !== 'all' && listFetchedForRef.current === conversationId) {
-      return
-    }
-    listFetchedForRef.current = conversationId
-    dispatch(fetchConversationArtifacts({ conversationId }))
-      .unwrap()
-      .then((list) => setFetchedArtifactIds(list.map((item) => item.id)))
-      .catch(() => {
-        // Thunk logs; the list falls back to message-referenced artifacts.
-      })
-  }, [sidecarOpen, conversationId, activeTab, dispatch])
-
-  // Every artifact of the active conversation: union of the list endpoint
-  // response and message-referenced artifacts (covers socket-created ones),
-  // deduped to the latest version per artifact group. Older versions stay
-  // reachable via the version dropdown in the preview tab.
-  const conversationArtifacts = useMemo(() => {
-    const ids = new Set<number>(fetchedArtifactIds)
-    if (activeArtifactId) ids.add(activeArtifactId)
-    messageArtifactIdsKey
-      .split(',')
-      .map(Number)
-      .filter(Boolean)
-      .forEach((id) => ids.add(id))
-
-    const latestByGroup = new Map<number, Artifact>()
-    ids.forEach((id) => {
-      const candidate = artifacts[String(id)]
-      if (!candidate) return
-      const groupKey = candidate.artifactGroupId ?? candidate.id
-      const current = latestByGroup.get(groupKey)
-      if (!current || (candidate.version ?? 1) > (current.version ?? 1)) {
-        latestByGroup.set(groupKey, candidate)
-      }
-    })
-
-    return Array.from(latestByGroup.values()).sort((a, b) => b.id - a.id)
-  }, [activeArtifactId, artifacts, fetchedArtifactIds, messageArtifactIdsKey])
-
-  const handleSelectArtifact = async (artifact: Artifact) => {
-    // List responses may omit content; hydrate before previewing.
-    if (!artifact.content && conversationId) {
-      try {
-        await dispatch(
-          fetchArtifactById({ conversationId, artifactId: artifact.id })
-        ).unwrap()
-      } catch {
-        // Thunk logs; the preview shows whatever is in the store.
-      }
-    }
-    dispatch(setActiveArtifact(artifact.id))
-  }
-
-  const handleClose = () => {
-    dispatch(closeSidecar())
-  }
-
   const handleResizeStart = (event: React.PointerEvent<HTMLDivElement>) => {
     if (sidecarFullscreen) return
 
@@ -283,38 +152,8 @@ const ArtifactSidecar: React.FC = () => {
     window.addEventListener('pointerup', handleUp)
   }
 
-  const getArtifactIcon = (type?: ArtifactType) => {
-    switch (type) {
-      case 'chart':
-        return <BarChart2 className='h-5 w-5' />
-      case 'diagram':
-        return <GitBranch className='h-5 w-5' />
-      case 'docx':
-        return <FileText className='h-5 w-5' />
-      case 'pptx':
-        return <Presentation className='h-5 w-5' />
-      case 'pdf':
-        return <FileType className='h-5 w-5' />
-      case 'code':
-        return <Code className='h-5 w-5' />
-      case 'react':
-        return <FileCode2 className='h-5 w-5' />
-      case 'html':
-        return <AppWindow className='h-5 w-5' />
-      case 'svg':
-        return <ImageIcon className='h-5 w-5' />
-      case 'image':
-        return <ImageIcon className='h-5 w-5' />
-      case 'file':
-        return <File className='h-5 w-5' />
-      default:
-        return <FileText className='h-5 w-5' />
-    }
-  }
-
-  if (!sidecarOpen || !activeArtifact) {
-    return null
-  }
+  if (!activeArtifact) return null
+  const { label, icon: Icon } = KINDS[activeArtifact.kind]
 
   return (
     <div
@@ -337,7 +176,7 @@ const ArtifactSidecar: React.FC = () => {
           role='separator'
           aria-orientation='vertical'
           onPointerDown={handleResizeStart}
-          className='absolute top-0 -left-1 z-10 h-full w-2 cursor-col-resize touch-none hover:bg-blue-500/30'
+          className='absolute top-0 -left-1 z-10 h-full w-2 cursor-col-resize touch-none hover:bg-primary/20'
           title='Resize artifact panel'
         />
       )}
@@ -346,7 +185,7 @@ const ArtifactSidecar: React.FC = () => {
       <div className='flex items-center justify-between border-b border-border px-4 py-3'>
         <div className='flex min-w-0 items-center gap-3'>
           <div className='flex h-9 w-9 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
-            {getArtifactIcon(activeArtifact.artifactType)}
+            <Icon className='h-5 w-5' />
           </div>
           <div className='flex min-w-0 flex-col'>
             <div className='flex items-center gap-2'>
@@ -356,19 +195,12 @@ const ArtifactSidecar: React.FC = () => {
               <ArtifactVersionDropdown artifact={activeArtifact} />
             </div>
             <span className='truncate text-xs text-muted-foreground'>
-              {activeArtifact.filename}
+              {label}
             </span>
           </div>
         </div>
         <div className='flex items-center gap-1'>
-          <ArtifactActions
-            artifactId={activeArtifact.id}
-            content={activeArtifact.content}
-            title={activeArtifact.title}
-            artifactType={activeArtifact.artifactType}
-            filename={activeArtifact.filename}
-            contentType={activeArtifact.contentType}
-          />
+          <ArtifactActions artifact={activeArtifact} />
           <Button
             variant='ghost'
             size='icon'
@@ -385,7 +217,7 @@ const ArtifactSidecar: React.FC = () => {
           <Button
             variant='ghost'
             size='icon'
-            onClick={handleClose}
+            onClick={() => dispatch(closeArtifact())}
             className='h-8 w-8 text-muted-foreground hover:text-foreground'
             title='Close'
           >
@@ -416,7 +248,7 @@ const ArtifactSidecar: React.FC = () => {
                 </TabsTrigger>
               ))}
             <TabsTrigger value='all' className='h-6 px-2.5 text-xs'>
-              All artifacts ({conversationArtifacts.length})
+              All artifacts ({madeInChat.length})
             </TabsTrigger>
           </TabsList>
         </div>
@@ -426,16 +258,12 @@ const ArtifactSidecar: React.FC = () => {
             value={activeTab}
             className='mt-0 min-h-0 flex-1 overflow-hidden'
           >
-            {isEditableArtifact(activeArtifact) ? (
-              <CodeArtifactWorkspace
-                key={activeArtifact.id}
-                artifact={activeArtifact}
-                view={activeTab}
-                readOnly={isReadOnly}
-              />
-            ) : (
-              <ArtifactRenderer artifact={activeArtifact} />
-            )}
+            <ArtifactView
+              key={activeArtifact.id}
+              artifact={activeArtifact}
+              view={activeTab}
+              readOnly={isReadOnly}
+            />
           </TabsContent>
         )}
 
@@ -443,49 +271,44 @@ const ArtifactSidecar: React.FC = () => {
           value='all'
           className='mt-0 min-h-0 flex-1 overflow-y-auto p-4'
         >
-          {conversationArtifacts.length === 0 ? (
+          {madeInChat.length === 0 ? (
             <p className='py-8 text-center text-sm text-muted-foreground'>
               No artifacts in this conversation yet.
             </p>
           ) : (
             <div className='space-y-2'>
-              {conversationArtifacts.map((item) => (
-                <button
-                  key={item.id}
-                  onClick={() => handleSelectArtifact(item)}
-                  className={cn(
-                    'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all',
-                    item.id === activeArtifact.id
-                      ? 'border-ring bg-accent'
-                      : 'border-border bg-card hover:border-ring hover:bg-accent'
-                  )}
-                >
-                  <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
-                    {getArtifactIcon(item.artifactType)}
-                  </div>
-                  <div className='min-w-0 flex-1'>
-                    <div className='truncate text-sm font-medium text-foreground'>
-                      {item.title || 'Untitled Artifact'}
+              {madeInChat.map((item) => {
+                const { label, icon: Icon } = KINDS[item.kind]
+                return (
+                  <button
+                    key={item.id}
+                    onClick={() => dispatch(openArtifact(item))}
+                    className={cn(
+                      'flex w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left transition-all',
+                      item.id === activeArtifact.id
+                        ? 'border-ring bg-accent'
+                        : 'border-border bg-card hover:border-ring hover:bg-accent'
+                    )}
+                  >
+                    <div className='flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground'>
+                      <Icon className='h-5 w-5' />
                     </div>
-                    <div className='mt-0.5 truncate text-xs text-muted-foreground'>
-                      {getTypeLabel(item.artifactType)} · v{item.version ?? 1}
-                      {item.updatedAt &&
-                        ` · ${formatRelativeDate(item.updatedAt)}`}
+                    <div className='min-w-0 flex-1'>
+                      <div className='truncate text-sm font-medium text-foreground'>
+                        {item.title}
+                      </div>
+                      <div className='mt-0.5 truncate text-xs text-muted-foreground'>
+                        {label} · v{item.version} ·{' '}
+                        {formatRelativeDate(item.createdAt)}
+                      </div>
                     </div>
-                  </div>
-                </button>
-              ))}
+                  </button>
+                )
+              })}
             </div>
           )}
         </TabsContent>
       </Tabs>
-
-      {/* Error Message */}
-      {activeArtifact.status === 'error' && activeArtifact.error && (
-        <div className='border-t border-destructive/30 bg-destructive/10 px-4 py-3'>
-          <p className='text-sm text-destructive'>{activeArtifact.error}</p>
-        </div>
-      )}
     </div>
   )
 }

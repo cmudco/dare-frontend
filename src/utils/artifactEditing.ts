@@ -1,39 +1,56 @@
-import type {
-  Artifact,
-  ArtifactSidecarTab,
-  ArtifactType,
-} from '@/redux/types/artifact'
+import type { ArtifactSidecarTab, ArtifactSource } from '@/redux/types/artifact'
+import { ArtifactKind } from '@/utils/constants/artifact'
 
-const LIVE_PREVIEW_TYPES = new Set<ArtifactType>([
-  'react',
-  'html',
-  'svg',
-  'diagram',
+type Editable = Pick<ArtifactSource, 'kind'>
+
+const LIVE_PREVIEW_KINDS = new Set([
+  ArtifactKind.REACT,
+  ArtifactKind.HTML,
+  ArtifactKind.SVG,
+  ArtifactKind.DIAGRAM,
 ])
 
-/** Types whose content is source code a user can edit in the sidecar. */
-export const isEditableArtifact = (artifact: Artifact): boolean =>
-  LIVE_PREVIEW_TYPES.has(artifact.artifactType) ||
-  artifact.artifactType === 'code'
+/** Kinds that also render a live preview of their code. */
+const hasLivePreview = ({ kind }: Editable) => LIVE_PREVIEW_KINDS.has(kind)
 
-/** Editable types that also render a live preview of their code. */
-export const hasLivePreview = (artifact: Artifact): boolean =>
-  LIVE_PREVIEW_TYPES.has(artifact.artifactType)
+/** Kinds whose content is source code a user can edit in the sidecar. */
+export const isEditableArtifact = (artifact: Editable) =>
+  hasLivePreview(artifact) || artifact.kind === ArtifactKind.CODE
 
-export const sidecarTabsFor = (artifact: Artifact): ArtifactSidecarTab[] => {
+export const sidecarTabsFor = (artifact: Editable): ArtifactSidecarTab[] => {
   if (hasLivePreview(artifact)) return ['preview', 'code', 'split', 'all']
-  if (artifact.artifactType === 'code') return ['code', 'all']
+  if (artifact.kind === ArtifactKind.CODE) return ['code', 'all']
   return ['preview', 'all']
 }
 
 /** The requested tab when the artifact offers it, otherwise its first tab. */
 export const resolveSidecarTab = (
-  artifact: Artifact,
+  artifact: Editable,
   requested: ArtifactSidecarTab
 ): ArtifactSidecarTab => {
   const tabs = sidecarTabsFor(artifact)
   return tabs.includes(requested) ? requested : tabs[0]
 }
+
+/** Languages whose files do not end in the language's name. */
+const EXTENSIONS: Record<string, string> = {
+  python: 'py',
+  javascript: 'js',
+  typescript: 'ts',
+  csharp: 'cs',
+  rust: 'rs',
+  ruby: 'rb',
+  bash: 'sh',
+  shell: 'sh',
+  text: 'txt',
+}
+
+/** How a file of this language ends, such as `py` for Python. */
+export const extensionFor = (language: string | null) =>
+  EXTENSIONS[language ?? 'text'] ?? language
+
+export const isTypeScript = (language: string | null) =>
+  ['tsx', 'ts', 'typescript'].includes(language ?? '')
 
 export type FencePreviewKind = 'react' | 'html' | 'svg'
 

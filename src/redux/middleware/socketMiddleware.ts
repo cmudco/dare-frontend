@@ -34,6 +34,7 @@ import {
   receiveNotification,
 } from '@/redux/asyncThunks/notification'
 import type { RootState } from '@/redux/store'
+import type { ArtifactReport } from '@/redux/types/artifact'
 import { NotificationSchema } from '@/schemas/notification'
 import {
   captureSocketFailure,
@@ -88,14 +89,7 @@ export interface ClientToServerEvents {
     data: Record<string, unknown>,
     callback: (response: SocketResponse) => void
   ) => void
-  continue_artifact: (
-    data: { conversationId: string; artifactId: number },
-    callback: (response: SocketResponse) => void
-  ) => void
-  pause_artifact: (
-    data: { conversationId: string; artifactId: number },
-    callback: (response: SocketResponse) => void
-  ) => void
+  artifact_report: (data: ArtifactReport) => void
   stop_generation: (
     data: { conversationId: string; messageId?: string },
     callback: (response: SocketResponse) => void
@@ -137,8 +131,7 @@ export const SOCKET_SEND_MESSAGE = 'socket/sendMessage'
 export const SOCKET_SEND_VOICE_MESSAGE = 'socket/sendVoiceMessage'
 export const SOCKET_EDIT_MESSAGE = 'socket/editMessage'
 export const SOCKET_REGENERATE = 'socket/regenerate'
-export const SOCKET_CONTINUE_ARTIFACT = 'socket/continueArtifact'
-export const SOCKET_PAUSE_ARTIFACT = 'socket/pauseArtifact'
+export const SOCKET_REPORT_ARTIFACT = 'socket/reportArtifact'
 export const SOCKET_STOP_GENERATION = 'socket/stopGeneration'
 export const SOCKET_RESPOND_TOOL_APPROVAL = 'socket/respondToolApproval'
 
@@ -203,20 +196,9 @@ export const socketRegenerate = (
   payload: { conversationId, message_id: messageId, ...options },
 })
 
-export const socketContinueArtifact = (
-  conversationId: string,
-  artifactId: number
-) => ({
-  type: SOCKET_CONTINUE_ARTIFACT as typeof SOCKET_CONTINUE_ARTIFACT,
-  payload: { conversationId, artifactId },
-})
-
-export const socketPauseArtifact = (
-  conversationId: string,
-  artifactId: number
-) => ({
-  type: SOCKET_PAUSE_ARTIFACT as typeof SOCKET_PAUSE_ARTIFACT,
-  payload: { conversationId, artifactId },
+export const socketReportArtifact = (payload: ArtifactReport) => ({
+  type: SOCKET_REPORT_ARTIFACT as typeof SOCKET_REPORT_ARTIFACT,
+  payload,
 })
 
 export const socketStopGeneration = (
@@ -251,8 +233,7 @@ export type SocketAction =
   | ReturnType<typeof socketSendVoiceMessage>
   | ReturnType<typeof socketEditMessage>
   | ReturnType<typeof socketRegenerate>
-  | ReturnType<typeof socketContinueArtifact>
-  | ReturnType<typeof socketPauseArtifact>
+  | ReturnType<typeof socketReportArtifact>
   | ReturnType<typeof socketStopGeneration>
   | ReturnType<typeof socketRespondToolApproval>
 
@@ -534,41 +515,12 @@ export function createSocketMiddleware(): Middleware {
       // Artifacts
       // ─────────────────────────────────────────────────────────────────────
 
-      case SOCKET_CONTINUE_ARTIFACT: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'continue_artifact',
-          typedAction.payload as { conversationId: string; artifactId: number },
-          (response) => {
-            if (!response.success) {
-              dispatch({
-                type: 'socket/artifactError',
-                payload: { error: response.error },
-              })
-            }
-          }
+      case SOCKET_REPORT_ARTIFACT:
+        socket?.emit(
+          'artifact_report',
+          typedAction.payload as unknown as ArtifactReport
         )
         break
-      }
-
-      case SOCKET_PAUSE_ARTIFACT: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'pause_artifact',
-          typedAction.payload as { conversationId: string; artifactId: number },
-          (response) => {
-            if (!response.success) {
-              dispatch({
-                type: 'socket/artifactError',
-                payload: { error: response.error },
-              })
-            }
-          }
-        )
-        break
-      }
 
       // Resolves to why the stop was not applied, or null once it was.
       case SOCKET_STOP_GENERATION: {
