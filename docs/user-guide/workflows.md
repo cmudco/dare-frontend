@@ -18,7 +18,7 @@ Prepare two saved prompts first:
 Then:
 
 1. Open [**Workflows**](/workflows) and choose **Create Workflow**.
-2. Add **Start** from **Components** if one is not already present. Select it, enter a **Title**, and set **Execution Mode** to **Sequential**.
+2. Add **Start** from **Components** if one is not already present. Select it, enter a **Title**, and set **Execution Mode** to **Sequential**. You can edit the title or description and select **Save** with the Start panel open.
 3. Add a **Step**, connect it after Start, and select it. Set **Prompt** to `Extract facts`, choose an **LLM Model**, and paste the workshop-note text into **Text Input (Optional)**.
 4. Add a second **Step** and connect it after the extraction step. Set its **Prompt** to `Check totals`, choose an **LLM Model**, and leave **Pass Previous Step Context** enabled.
 5. Review the node connections and required fields. Choose **Save**. Saving requires at least one Step; a successful save opens the edit page.

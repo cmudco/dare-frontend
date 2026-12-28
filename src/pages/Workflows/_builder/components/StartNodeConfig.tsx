@@ -9,7 +9,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { useState, useEffect } from 'react'
 
 // Start Node Data Type
 export type StartNodeData = {
@@ -27,40 +26,7 @@ export default function StartNodeConfig({
   nodeData,
   updateNodeData,
 }: StartNodeConfigProps) {
-  // Local state for text inputs to prevent cursor jumping
-  const [localTitle, setLocalTitle] = useState(nodeData?.title || '')
-  const [localDescription, setLocalDescription] = useState(
-    nodeData?.description || ''
-  )
-
-  // Sync local state when external data changes
-  useEffect(() => {
-    setLocalTitle(nodeData?.title || '')
-  }, [nodeData?.title])
-
-  useEffect(() => {
-    setLocalDescription(nodeData?.description || '')
-  }, [nodeData?.description])
-
-  // Debounced sync to Redux for text inputs
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (localTitle !== (nodeData?.title || '')) {
-        updateNodeData({ title: localTitle })
-      }
-    }, 300)
-    return () => clearTimeout(timeoutId)
-  }, [localTitle, nodeData?.title, updateNodeData])
-
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (localDescription !== (nodeData?.description || '')) {
-        updateNodeData({ description: localDescription })
-      }
-    }, 300)
-    return () => clearTimeout(timeoutId)
-  }, [localDescription, nodeData?.description, updateNodeData])
-
+  // Save and canvas dismissal can run without the focused input blurring.
   return (
     <div className='space-y-4'>
       <div className='space-y-2'>
@@ -69,8 +35,8 @@ export default function StartNodeConfig({
         </Label>
         <Input
           id='title'
-          value={localTitle}
-          onChange={(e) => setLocalTitle(e.target.value)}
+          value={nodeData.title ?? ''}
+          onChange={(e) => updateNodeData({ title: e.target.value })}
           placeholder='Enter workflow title'
           className='bg-background text-sm'
         />
@@ -82,8 +48,8 @@ export default function StartNodeConfig({
         </Label>
         <Textarea
           id='description'
-          value={localDescription}
-          onChange={(e) => setLocalDescription(e.target.value)}
+          value={nodeData.description ?? ''}
+          onChange={(e) => updateNodeData({ description: e.target.value })}
           placeholder='Enter your description here'
           className='resize-none bg-background text-sm'
           rows={3}
