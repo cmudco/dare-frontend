@@ -16,7 +16,6 @@ import {
   deleteMultipleConversations,
 } from './asyncThunks/conversation'
 import { deleteProject } from './asyncThunks/project'
-import { userLogout } from './asyncThunks/user'
 import { selectOpenChatId, updateActiveConversation } from './conversationSlice'
 import { SOCKET_REPORT_ARTIFACT } from './middleware/socketMiddleware'
 import type { RootState } from './store'
@@ -190,7 +189,6 @@ const artifactSlice = createSlice({
           (id) => id in artifacts
         )
       })
-      .addCase(userLogout.pending, () => initialState)
       .addMatcher(saveArtifactContent.settled, (state, { meta }) => {
         state.savingIds = state.savingIds.filter(
           (id) => id !== meta.arg.artifactId

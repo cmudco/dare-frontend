@@ -1,7 +1,6 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import confetti from 'canvas-confetti'
 import { captureScreenshot, submitFeedback } from './asyncThunks/feedback'
-import { userLogout } from './asyncThunks/user'
 import {
   Emotion,
   FeedbackCategory,
@@ -161,7 +160,6 @@ const feedbackSlice = createSlice({
       .addCase(submitFeedback.rejected, (state) => {
         state.isSubmitting = false
       })
-      .addCase(userLogout.pending, () => initialState)
   },
 })
 

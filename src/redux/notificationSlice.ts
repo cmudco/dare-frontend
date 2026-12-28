@@ -4,7 +4,6 @@ import {
   fetchNotifications,
   markNewsAsReadThunk,
 } from './asyncThunks/notification'
-import { userLogout } from './asyncThunks/user'
 import { assistantEventReceived } from './assistantSlice'
 import type { Notification, NotificationState } from './types/notification'
 import {
@@ -79,7 +78,6 @@ export const notificationSlice = createSlice({
         if (payload.type === 'assistant_turn_started' && payload.question.news)
           markRead(state, [payload.question.news.id])
       })
-      .addCase(userLogout.pending, () => initialState)
   },
 })
 

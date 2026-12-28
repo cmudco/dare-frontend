@@ -16,7 +16,7 @@ import {
   unmuteSuggestion,
 } from './asyncThunks/suggestion'
 import { updateConversation } from './asyncThunks/conversation'
-import { updateUserProfile, userLogout } from './asyncThunks/user'
+import { updateUserProfile } from './asyncThunks/user'
 import type { RootState } from './store'
 
 interface SuggestionState {
@@ -122,7 +122,6 @@ const suggestionSlice = createSlice({
       .addCase(unmuteSuggestion.fulfilled, (state, action) => {
         state.muted = state.muted.filter(({ kind }) => kind !== action.meta.arg)
       })
-      .addCase(userLogout.pending, () => initialState)
       .addMatcher(
         isAnyOf(prepareSuggestion.fulfilled, prepareSuggestion.rejected),
         (state) => {
