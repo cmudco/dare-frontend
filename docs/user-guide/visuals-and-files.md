@@ -17,7 +17,7 @@ DARE can show an answer as well as write it. It makes four kinds of things:
 | **Slides**   | Beside the chat, as a PowerPoint file | A lecture, a class presentation                                                          |
 | **Document** | Beside the chat, as a Word file       | A handout, a report, a form to fill in                                                   |
 
-A visual takes the form that fits the answer: cards for places or games to choose from, a timeline, boxes with arrows, bars, lines, a ring, dots for two qualities such as risk and return, a heatmap, a radar, a treemap, or a sankey for where money or energy goes. To get a certain one, name it: “Show our monthly budget as a ring.”
+A visual takes the form that fits the answer: boxes with arrows for how something works, cards for places or games to choose from, a timeline, bars, lines, a ring, dots for two qualities such as risk and return, a heatmap, a radar, a treemap, or a sankey for where money or energy goes. If you only say “show me this”, DARE usually draws boxes with arrows. To get a certain form, name it: “Show our monthly budget as a ring.”
 
 ### Make something
 
@@ -27,7 +27,7 @@ A visual takes the form that fits the answer: cards for places or games to choos
 
 A new chat starts with **Just text**: replies are only written, and your messages carry no instructions for making things. The kind you pick counts for that one message. After sending, the menu shows **Let DARE decide**, so that you can ask for changes.
 
-You can also choose **Let DARE decide** yourself, and then just ask. It stays on in this chat until you go back to **Just text**. DARE adds a visual when seeing helps more than reading, such as for steps, comparisons and changes over time, and leaves it out for a quick fact or a piece of writing. For the architecture of a system or a whole workflow it makes a page. It makes other pages, slides and documents when you ask for them.
+You can also choose **Let DARE decide** yourself, and then just ask. It stays on in this chat until you go back to **Just text**. DARE adds a visual when seeing helps more than reading, such as for steps, comparisons and changes over time, and leaves it out for a quick fact or a piece of writing. A system or a workflow appears in the reply as an overview; ask for the details to get a page where you can select each box. It makes other pages, slides and documents when you ask for them.
 
 **Let DARE decide** sends the model instructions with every message, so each reply costs a little more. A visual adds some seconds to the reply. A page, slides or a document can take up to a minute and a half. If **Make** doesn't open, the selected model can't make things; pick another one.
 

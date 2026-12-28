@@ -29,6 +29,9 @@ const BESIDE = 12
 const TOP = 30
 const AROUND = 14
 
+/** As many boxes as fit when they are narrow but still easy to read. */
+const mostBesideIn = (room: number) => Math.floor(room / 130) || 1
+
 const elk = new ELK()
 
 const optionsFor = (
@@ -94,11 +97,18 @@ const layered = async (
     ...sizes.map(({ height }) => height),
     ...sizes.map((_, box) => 24 * Math.min(3, arrowsAt(box)))
   )
-  // As many as fit when they are narrow but still easy to read.
-  const mostBeside = Math.floor(room / 130) || 1
+  const mostBeside = mostBesideIn(room)
+  // Above the middle of its branches a box needs more bends, and more room.
+  const isCentered =
+    !isFlat && !attempt.isSingle && !groups.length && mostBeside > 2
   const graph: ElkNode = {
     id: 'flow',
-    layoutOptions: optionsFor(attempt, mostBeside, groups.length > 0),
+    layoutOptions: {
+      ...optionsFor(attempt, mostBeside, groups.length > 0),
+      ...(isCentered && {
+        'elk.layered.nodePlacement.bk.fixedAlignment': 'BALANCED',
+      }),
+    },
     children: [
       ...sizes.map(({ width, height }, box) => ({
         id: `${box}`,
@@ -106,7 +116,9 @@ const layered = async (
         height: isFlat ? tallest : height,
         ...inPart(
           2 * groupOf[box],
-          arrowsAt(box) > 3 ? {} : firstInMiddle(isFlat ? tallest : width)
+          isCentered || arrowsAt(box) > 3
+            ? {}
+            : firstInMiddle(isFlat ? tallest : width)
         ),
       })),
       // Between two groups, a box that nobody sees keeps their bands apart.
@@ -151,12 +163,18 @@ const layered = async (
   }
 }
 
+/** With three boxes above each other, a flow to the right has holes. */
+const hasHoles = ({ direction }: Attempt, { height, boxes }: Layout) =>
+  direction === 'RIGHT' && height > 2.5 * boxes[0].height
+
 /** The first attempt that fits, or else the narrowest drawing. */
 export const layOut = async (graph: Graph, measures: Measures) => {
   const layouts: Layout[] = []
+  const isWide = mostBesideIn(measures.room) > 2
   for (const attempt of ATTEMPTS) {
     if (graph.groups.length && attempt.direction === 'RIGHT') continue
     const layout = await layered(graph, measures, attempt)
+    if (isWide && hasHoles(attempt, layout)) continue
     const leastWidth = layout.width * (attempt.leastScale ?? 1)
     if (leastWidth <= measures.room) return layout
     layouts.push(layout)
