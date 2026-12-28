@@ -97,22 +97,26 @@ Choose **Suggest**, **Quiet** or **Off** in [Settings → Chat](/settings/chat).
 
 A small dot without a number on the Ask DARE button means it has a tip about the page you are on. Open it to read the tip:
 
-| Where you are    | What it can point out                                                                                      |
-| ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| A chat           | Documents that use many tokens, a chat that has grown long, a knowledge graph that covers the chat's files |
-| Dashboard        | Research to review, sources you keep picking                                                               |
-| Sources          | Files without a folder or tag                                                                              |
-| Projects         | Chats that share the same sources, or chats without a project                                              |
-| Knowledge graphs | A graph with new documents                                                                                 |
-| A new account    | A short tour of each page                                                                                  |
+| Where you are            | What it can point out                                                                                                                                        |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| A new chat               | Files that no chat has used yet                                                                                                                              |
+| A chat                   | Documents that use many tokens, a chat that has grown long, a knowledge graph or a project that has all of the chat's files, a question you often begin with |
+| Dashboard                | Research to review, sources you keep picking                                                                                                                 |
+| Sources                  | Files without a folder or tag, a folder that could be a knowledge graph, files that no chat has used yet                                                     |
+| Projects                 | Chats that share the same sources, or chats without a project                                                                                                |
+| Knowledge graphs         | A graph with new documents, a graph that no chat uses yet, a folder that could be a graph                                                                    |
+| Templates: Prompts       | A question you began several chats with, to save as a prompt                                                                                                 |
+| Templates: Agents        | Tools that many of your recent chats have on, to keep in an agent                                                                                            |
+| Workflows                | A workflow that you ran several times one by one, and how to run it as a batch                                                                               |
+| A page you have not used | A short tour of the page                                                                                                                                     |
 
 A chat that uses far more tokens than it needs also opens a small card beside the button.
 
 The button on the right takes the next step. When it changes something, such as **Switch to search** or **Make a project**, Ask DARE shows you the change on a card first; nothing happens until you apply it.
 
-**Not now** hides that one suggestion. The crossed-out bell turns off every suggestion of the same kind; you can turn a kind back on in [Settings → Chat](/settings/chat). Suggestions come from your settings, counts and statuses. No AI reads your chats to make them, and they cost nothing.
+**Not now** hides a suggestion for a month, and a tour for good. The crossed-out bell turns off every suggestion of the same kind; you can turn a kind back on in [Settings → Chat](/settings/chat). Suggestions come from your settings, counts and statuses, and from whether your chats begin with exactly the same words. No AI reads your chats to make them, and they cost nothing.
 
-To see everything at once, ask **What needs my attention?**
+To hear what waits for you or went wrong, ask **What needs my attention?**
 
 When DARE adds something new, a **What's New** dialog opens the next time you sign in.
 

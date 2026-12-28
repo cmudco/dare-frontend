@@ -7,6 +7,7 @@ import { z } from 'zod'
 import {
   ActionEffect,
   AgentModelRole,
+  AgentTool,
   AssistantMessageStatus,
   AssistantRole,
   AssistantStepStatus,
@@ -50,6 +51,7 @@ export const ProposalActionSchema = z.object({
       ),
       enableWebSearch: z.boolean(),
       webSearchWhy: z.string(),
+      tools: z.array(z.enum(AgentTool)),
       selectedModelRef: z.string().nullable(),
     })
     .nullable(),

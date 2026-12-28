@@ -74,6 +74,13 @@ export enum ProposalCommand {
 export const changesData = (command: ProposalCommand) =>
   command === ProposalCommand.APPLY || command === ProposalCommand.UNDO
 
+/** What an agent Ask DARE proposes can have on besides web search. */
+export enum AgentTool {
+  WEB_FETCH = 'web_fetch_enabled',
+  CODE_SANDBOX = 'code_sandbox_enabled',
+  ARTIFACTS = 'artifacts_enabled',
+}
+
 /** Why Ask DARE offers a model for an agent (matches the backend roles). */
 export enum AgentModelRole {
   QUALITY = 'quality',
