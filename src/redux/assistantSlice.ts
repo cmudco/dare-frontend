@@ -20,7 +20,6 @@ import {
   runProposalCommand,
   startAssistantThread,
 } from './asyncThunks/assistant'
-import { userLogout } from './asyncThunks/user'
 
 type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'
 
@@ -282,7 +281,6 @@ const assistantSlice = createSlice({
         state.busyProposal = null
         state.error = 'Could not make that change. Please try again.'
       })
-      .addCase(userLogout.pending, () => initialState)
   },
 })
 

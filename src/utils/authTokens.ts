@@ -58,7 +58,8 @@ const received = (token: string): AccessToken => {
 export const hasSession = (): boolean =>
   sessionId !== null && localStorage.getItem(SESSION) === sessionId
 
-const requireSession = (id: string): void => {
+/** Throws when session `id` was signed out or replaced meanwhile. */
+export const requireSession = (id: string): void => {
   if (sessionId !== id || !hasSession())
     throw new SessionChangedError(
       'You signed out or switched accounts before this finished.'

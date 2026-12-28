@@ -1,4 +1,4 @@
-import { configureStore } from '@reduxjs/toolkit'
+import { combineReducers, configureStore } from '@reduxjs/toolkit'
 import userReducer from './userSlice'
 import accessRequestReducer from './accessRequestSlice'
 import fileReducer from './fileSlice'
@@ -29,6 +29,7 @@ import projectReducer from './projectSlice'
 import assistantReducer from './assistantSlice'
 import releaseNotesReducer from './releaseNotesSlice'
 import assessmentReducer from './assessmentSlice'
+import { userLogout } from './asyncThunks/user'
 import { socketMiddleware } from './middleware/socketMiddleware'
 import { workflowSocketMiddleware } from './middleware/workflowSocketMiddleware'
 import { assistantSocketMiddleware } from './middleware/assistantSocketMiddleware'
@@ -37,41 +38,49 @@ import messageQueueReducer from './messageQueueSlice'
 import { saveDraftsToLocalStorage } from '../utils/draftStorage'
 import { debugLog, setDebugLogsAccessor } from '@/utils/debugLogger'
 
+const appReducer = combineReducers({
+  user: userReducer,
+  accessRequest: accessRequestReducer,
+  files: fileReducer,
+  conversation: conversationReducer,
+  prompt: promptReducer,
+  promptsLibrary: promptsLibraryReducer,
+  agent: agentReducer,
+  tags: tagsReducer,
+  workflow: workflowReducer,
+  workflowBuilder: workflowBuilderReducer,
+  billing: billingReducer,
+  theme: themeReducer,
+  notification: notificationReducer,
+  apiKeys: apiKeysReducer,
+  artifact: artifactReducer,
+  socket: socketReducer,
+  feedback: feedbackReducer,
+  mcp: mcpReducer,
+  dareTools: dareToolsReducer,
+  memory: memoryReducer,
+  accountData: accountDataReducer,
+  sharing: sharingReducer,
+  conversationTour: conversationTourReducer,
+  featureFlags: featureFlagsReducer,
+  research: researchReducer,
+  library: libraryReducer,
+  project: projectReducer,
+  ensemble: ensembleReducer,
+  assistant: assistantReducer,
+  releaseNotes: releaseNotesReducer,
+  assessment: assessmentReducer,
+  messageQueue: messageQueueReducer,
+})
+
+// Signing out leaves the store as a fresh page load would, so the next person to
+// sign in on this tab starts clean. What belongs to the browser (theme, drafts,
+// text size) comes back from localStorage.
+const rootReducer: typeof appReducer = (state, action) =>
+  appReducer(userLogout.pending.match(action) ? undefined : state, action)
+
 export const store = configureStore({
-  reducer: {
-    user: userReducer,
-    accessRequest: accessRequestReducer,
-    files: fileReducer,
-    conversation: conversationReducer,
-    prompt: promptReducer,
-    promptsLibrary: promptsLibraryReducer,
-    agent: agentReducer,
-    tags: tagsReducer,
-    workflow: workflowReducer,
-    workflowBuilder: workflowBuilderReducer,
-    billing: billingReducer,
-    theme: themeReducer,
-    notification: notificationReducer,
-    apiKeys: apiKeysReducer,
-    artifact: artifactReducer,
-    socket: socketReducer,
-    feedback: feedbackReducer,
-    mcp: mcpReducer,
-    dareTools: dareToolsReducer,
-    memory: memoryReducer,
-    accountData: accountDataReducer,
-    sharing: sharingReducer,
-    conversationTour: conversationTourReducer,
-    featureFlags: featureFlagsReducer,
-    research: researchReducer,
-    library: libraryReducer,
-    project: projectReducer,
-    ensemble: ensembleReducer,
-    assistant: assistantReducer,
-    releaseNotes: releaseNotesReducer,
-    assessment: assessmentReducer,
-    messageQueue: messageQueueReducer,
-  },
+  reducer: rootReducer,
   middleware: (getDefaultMiddleware) => {
     // Draft persistence middleware
     const draftPersistenceMiddleware: ReturnType<

@@ -1,5 +1,6 @@
 import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/conversation'
+import { loadDraftsFromLocalStorage } from '../utils/draftStorage'
 import type { RootState } from './store'
 import {
   getConversations,
@@ -75,7 +76,6 @@ import {
   filterPickerEntriesByImageGeneration,
   syncPickerEntriesWithMode,
 } from './utils/modelSyncHelpers'
-import { userLogin, userLogout } from './asyncThunks/user'
 import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
 import { FileStatus } from '@/utils/constants/file'
@@ -215,9 +215,10 @@ const moveFilesToSourceMode = (
 
 const conversationSlice = createSlice({
   name: 'conversation',
-  initialState: {
+  initialState: (): ConversationState => ({
     ...initialState,
-  },
+    conversationDrafts: loadDraftsFromLocalStorage(),
+  }),
   reducers: {
     updateSearchQuery(state, action: PayloadAction<string>) {
       state.searchQuery = action.payload
@@ -605,12 +606,6 @@ const conversationSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, (state) => {
-        state.ensemble = initialState.ensemble
-      })
-      .addCase(userLogin.pending, (state) => {
-        state.ensemble = initialState.ensemble
-      })
       // A running assessment shows only its own chats; drop the rest at once
       // instead of waiting for the list to reload.
       .addCase(fetchMyAssessments.fulfilled, (state, action) => {
