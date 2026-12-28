@@ -116,7 +116,7 @@ The button on the right takes the next step. When it changes something, such as 
 
 **Not now** hides a suggestion for a month, and a tour for good. The crossed-out bell turns off every suggestion of the same kind; you can turn a kind back on in [Settings → Chat](/settings/chat). Suggestions come from your settings, counts and statuses, and from whether your chats begin with exactly the same words. No AI reads your chats to make them, and they cost nothing.
 
-To hear what waits for you or went wrong, ask **What needs my attention?**
+To hear what waits for you or went wrong, ask **What needs my attention?** To hear the suggestions again, also those you put off or turned off, ask **What can you suggest?** or name a part of DARE, such as **What can you suggest for my workflows?** It doesn't matter which page you are on.
 
 When DARE adds something new, a **What's New** dialog opens the next time you sign in.
 
