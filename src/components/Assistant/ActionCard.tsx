@@ -2,7 +2,6 @@ import { useState } from 'react'
 import {
   Bot,
   Brain,
-  Check,
   FileText,
   FolderOpen,
   Loader2,
@@ -15,10 +14,10 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { waitingQuestions } from '@/constants/assistant'
+import { hubCardClass, waitingQuestions } from '@/constants/assistant'
 import { cn } from '@/lib/utils'
 import { runProposalCommand } from '@/redux/asyncThunks/assistant'
-import { saveDraftForConversation } from '@/redux/conversationSlice'
+import { questionPrepared } from '@/redux/conversationSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type {
   ActionRun,
@@ -31,6 +30,7 @@ import {
   ProposalCommand,
   ProposalStatus,
 } from '@/utils/constants/assistant'
+import { CardFace, CardNote, cardIconClass } from './CardFace'
 import { PillButton } from './PillButton'
 
 // The areas of the backend's action catalog; the rest share one icon.
@@ -72,10 +72,10 @@ const Detail = ({ label, value }: DetailProps) => {
   const isLong = value.length > 160 || value.split('\n').length > 3
   return (
     <div>
-      <dt className='text-[11px] text-muted-foreground'>{label}</dt>
+      <dt className='text-xs text-muted-foreground'>{label}</dt>
       <dd
         className={cn(
-          'text-[13px] leading-relaxed break-words whitespace-pre-wrap',
+          'text-sm leading-relaxed break-words whitespace-pre-wrap',
           isLong && !isOpen && 'line-clamp-3',
           isOpen && 'max-h-72 overflow-y-auto'
         )}
@@ -136,7 +136,7 @@ export const ActionCard = ({
     )
       return
     waitingQuestions([result.payload]).forEach((draft) =>
-      dispatch(saveDraftForConversation(draft))
+      dispatch(questionPrepared(draft))
     )
     if (ran.goesThere) navigate(ran.page)
   }
@@ -148,7 +148,6 @@ export const ActionCard = ({
   ) => (
     <PillButton
       main={isMain}
-      className='h-9'
       disabled={busy !== null}
       onClick={() => send(command)}
     >
@@ -157,16 +156,38 @@ export const ActionCard = ({
     </PillButton>
   )
 
+  const footer = isPutAside ? (
+    <>
+      <CardNote>Put aside</CardNote>
+      {commandButton(ProposalCommand.RESTORE, 'Bring back')}
+    </>
+  ) : isDone ? (
+    <>
+      <CardNote isDone>Done</CardNote>
+      {action.canUndo && commandButton(ProposalCommand.UNDO, 'Undo')}
+      {run.page && (
+        <PillButton main onClick={() => navigate(run.page)}>
+          Open
+        </PillButton>
+      )}
+    </>
+  ) : (
+    <>
+      {commandButton(ProposalCommand.DISCARD, 'Not now')}
+      {commandButton(ProposalCommand.APPLY, run.button, true)}
+    </>
+  )
+
   return (
     <section
       aria-label={proposal.summary}
-      className={cn('mt-3', !isFlat && 'rounded-2xl border border-border p-4')}
+      className={cn('mt-3', !isFlat && hubCardClass)}
     >
-      <div className={cn(isPutAside && 'opacity-60')}>
-        <p className='flex items-start gap-2 text-sm font-semibold'>
-          <Icon className='mt-0.5 h-4 w-4 shrink-0' aria-hidden />
-          <span className='min-w-0 break-words'>{proposal.summary}</span>
-        </p>
+      <CardFace
+        icon={<Icon className={cardIconClass} aria-hidden />}
+        title={proposal.summary}
+        footer={footer}
+      >
         {run.details.length > 0 && (
           <dl className='mt-3 space-y-2.5'>
             {run.details.map((detail) => (
@@ -182,42 +203,7 @@ export const ActionCard = ({
             {note}
           </p>
         ))}
-      </div>
-
-      <div className='mt-3.5 flex items-center gap-2'>
-        {isPutAside && (
-          <>
-            <span className='mr-auto text-[11px] text-muted-foreground'>
-              Put aside
-            </span>
-            {commandButton(ProposalCommand.RESTORE, 'Bring back')}
-          </>
-        )}
-        {isDone && (
-          <>
-            <span className='mr-auto flex items-center gap-1 text-[11px] text-muted-foreground'>
-              <Check className='h-3 w-3' />
-              Done
-            </span>
-            {action.canUndo && commandButton(ProposalCommand.UNDO, 'Undo')}
-            {run.page && (
-              <PillButton
-                main
-                className='h-9'
-                onClick={() => navigate(run.page)}
-              >
-                Open
-              </PillButton>
-            )}
-          </>
-        )}
-        {!isDone && !isPutAside && (
-          <>
-            {commandButton(ProposalCommand.DISCARD, 'Not now')}
-            {commandButton(ProposalCommand.APPLY, run.button, true)}
-          </>
-        )}
-      </div>
+      </CardFace>
     </section>
   )
 }

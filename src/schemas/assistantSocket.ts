@@ -91,6 +91,8 @@ export const AssistantMessageSchema = z.object({
   threadId: z.number(),
   /** The news a question is about. */
   news: z.object({ id: z.number(), title: z.string() }).nullable(),
+  /** Where the user was when they asked. */
+  pagePath: z.string().optional(),
   role: z.enum(AssistantRole),
   content: z.string(),
   status: z.enum(AssistantMessageStatus),
@@ -105,6 +107,13 @@ export const AssistantMessageSchema = z.object({
   proposals: z.array(AssistantProposalSchema),
   createdAt: z.string(),
 })
+
+/** What the model passed to offer_next_steps, once the backend has checked it. */
+export const NextStepsSchema = z.object({
+  steps: z.array(z.object({ request: z.string(), outcome: z.string() })),
+})
+
+export type NextStep = z.infer<typeof NextStepsSchema>['steps'][number]
 
 export const AssistantUsageSchema = z.object({
   usedToday: z.number(),

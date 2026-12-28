@@ -1,0 +1,35 @@
+import {
+  Bot,
+  FileClock,
+  Folder,
+  FolderKanban,
+  FolderPlus,
+  Network,
+  PencilLine,
+  Ruler,
+  Search,
+  Tag,
+  Trash2,
+  type LucideIcon,
+} from 'lucide-react'
+import { ProposalActionType } from '@/utils/constants/assistant'
+
+export const PROPOSAL_ICONS: Record<ProposalActionType, LucideIcon> = {
+  [ProposalActionType.ADD_TO_FOLDER]: Folder,
+  [ProposalActionType.REMOVE_FROM_FOLDER]: Folder,
+  [ProposalActionType.ADD_TAG]: Tag,
+  [ProposalActionType.REMOVE_TAG]: Tag,
+  [ProposalActionType.DELETE_FILES]: Trash2,
+  [ProposalActionType.CREATE_PROJECT]: FolderPlus,
+  [ProposalActionType.ADD_TO_PROJECT]: FolderKanban,
+  [ProposalActionType.REMOVE_FROM_PROJECT]: FolderKanban,
+  [ProposalActionType.DELETE_PROJECT]: Trash2,
+  [ProposalActionType.DELETE_CONVERSATIONS]: Trash2,
+  [ProposalActionType.ADD_GRAPH_TO_CHATS]: Network,
+  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: Network,
+  [ProposalActionType.SEARCH_FILES_IN_CHATS]: Search,
+  [ProposalActionType.SET_MAX_TOKENS]: Ruler,
+  [ProposalActionType.REPROCESS_FILES]: FileClock,
+  [ProposalActionType.CREATE_AGENT]: Bot,
+  [ProposalActionType.RUN_ACTION]: PencilLine,
+}

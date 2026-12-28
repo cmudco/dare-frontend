@@ -26,19 +26,26 @@ const ToastContainer: React.FC = () => {
   if (typeof document === 'undefined') return null
 
   return createPortal(
-    <div
-      className={cn(
-        'pointer-events-none fixed inset-0 z-1000 print:hidden',
-        isSidebarOpen && 'md:right-[486px]'
-      )}
-    >
-      <div className='absolute inset-x-0 top-4 flex justify-center'>
+    <div className='pointer-events-none fixed inset-0 z-1000 print:hidden'>
+      <div
+        className={cn(
+          'absolute inset-x-0 top-4 flex justify-center',
+          // Stays in the middle of the window while its widest fits beside the
+          // sidebar, and moves over only as far as it must.
+          isSidebarOpen && 'md:right-[max(0px,calc(1484px-100vw))]'
+        )}
+      >
         <ToastIsland
           toasts={toasts.filter((toast) => !needsCard(toast))}
           onClose={removeToast}
         />
       </div>
-      <div className='absolute top-22 right-4 flex max-w-[calc(100%-2rem)] justify-end'>
+      <div
+        className={cn(
+          'absolute top-22 right-4 flex max-w-[calc(100%-2rem)] justify-end',
+          isSidebarOpen && 'md:right-[502px] md:max-w-[calc(100%-518px)]'
+        )}
+      >
         <ToastStack toasts={toasts.filter(needsCard)} onClose={removeToast} />
       </div>
     </div>,

@@ -10,11 +10,12 @@ const bundle = await build({
     contents: `
       export { configureStore } from '@reduxjs/toolkit';
       export { default as notification } from './src/redux/notificationSlice';
-      export { default as assistant, assistantEventReceived, assistantSendRequested, selectIsAnswering } from './src/redux/assistantSlice';
+      export { default as assistant, assistantEventReceived, assistantSendRequested, nextStepsOf, selectIsAnswering } from './src/redux/assistantSlice';
       export { default as feedback } from './src/redux/feedbackSlice';
       export { newsListed } from './src/redux/notificationSlice';
+      export { default as conversation, messageEdited, questionPrepared, updateActiveConversation, updateConversationInput } from './src/redux/conversationSlice';
       export { askInChannel, askWhatHappened, openHub, showChannel } from './src/redux/asyncThunks/askDare';
-      export { fetchNotifications, markNewsAsReadThunk, newsSeen, readNewsAbout, receiveNotification } from './src/redux/asyncThunks/notification';
+      export { catchUpOnNews, fetchNotifications, markNewsAsReadThunk, newsOpened, newsSeen, readNewsAbout, receiveNotification } from './src/redux/asyncThunks/notification';
       export { selectChannelNews, selectRunningJob, selectUnseenByProject, selectUnseenNews } from './src/redux/hubSelectors';
       export { useToastStore } from './src/stores/ui/toastStore';
     `,
@@ -53,13 +54,19 @@ const {
   assistant,
   assistantEventReceived,
   assistantSendRequested,
+  catchUpOnNews,
+  conversation,
   feedback,
   fetchNotifications,
   markNewsAsReadThunk,
+  messageEdited,
   newsListed,
+  newsOpened,
   newsSeen,
+  nextStepsOf,
   notification,
   openHub,
+  questionPrepared,
   readNewsAbout,
   receiveNotification,
   selectChannelNews,
@@ -68,6 +75,8 @@ const {
   selectUnseenByProject,
   selectUnseenNews,
   showChannel,
+  updateActiveConversation,
+  updateConversationInput,
   useToastStore,
 } = await import(
   `data:text/javascript;base64,${Buffer.from(bundle.outputFiles[0].text).toString('base64')}`
@@ -185,7 +194,6 @@ test('what needs the user waits as cards, a project sees only its own', () => {
   assert.deepEqual(waiting(), ['Scan', 'Bad'])
   assert.equal(titles(selectUnseenNews).length, 3)
   assert.deepEqual(selectUnseenByProject(store.getState()), { 7: 2 })
-  assert.equal(bell().arrivals, 3)
   answer = () => new Promise(() => {})
   store.dispatch(showChannel({ kind: 'project', id: 7 }))
   assert.deepEqual(waiting(), ['Bad'])
@@ -366,4 +374,86 @@ test('an answer under way stays with its chat', async () => {
   )
   assert.deepEqual(talk().messages, [])
   assert.equal(talk().answeringThreadId, null)
+})
+
+test('what a chat asks stays until the chat has its answer', () => {
+  receive({ actionUrl: '/conversation/A', actionLabel: 'Review it' })
+  store.dispatch(newsOpened(1))
+  assert.equal(unread(), 1)
+  answer = () => new Promise(() => {})
+  receive({ id: 2, actionUrl: '/billing', actionLabel: 'Open wallet' })
+  store.dispatch(newsOpened(2))
+  assert.equal(unread(), 1)
+})
+
+test('good news about the page that is opened first is read', async () => {
+  window.location.pathname = '/files'
+  const news = {
+    deliveryType: 'panel',
+    category: 'success',
+    effectiveStatus: 'unread',
+    actionUrl: '/files',
+    actionLabel: '',
+    progress: null,
+  }
+  answer = async () => ({
+    results: [
+      { ...news, id: 1 },
+      { ...news, id: 2, actionUrl: '/workflows' },
+    ],
+  })
+  await store.dispatch(catchUpOnNews())
+  assert.equal(unread(), 1)
+  window.location.pathname = '/dashboard'
+})
+
+test('a finished answer offers its next steps, one cut short does not', () => {
+  const slides = { request: 'Make slides from this chat', outcome: 'Six.' }
+  const offered = message(1, 1, {
+    role: 'assistant',
+    toolCalls: [
+      {
+        name: 'offer_next_steps',
+        status: 'completed',
+        arguments: { steps: [slides] },
+        round: 1,
+      },
+    ],
+  })
+  assert.deepEqual(nextStepsOf({ ...offered, status: 'completed' }), [slides])
+  assert.deepEqual(nextStepsOf({ ...offered, status: 'stopped' }), [])
+  assert.deepEqual(nextStepsOf(message(1, 1)), [])
+  offered.toolCalls[0].arguments = { requests: ['Make slides'] }
+  assert.deepEqual(nextStepsOf(offered), [])
+})
+
+test('a question Ask DARE filled in never replaces what the user typed', () => {
+  const chat = configureStore({
+    reducer: { conversation },
+    middleware: (defaults) => defaults({ serializableCheck: false }),
+  })
+  const box = () => chat.getState().conversation.conversationInput
+  const draftOf = (id) =>
+    chat
+      .getState()
+      .conversation.conversationDrafts.find((d) => d.conversationId === id)
+      ?.draft
+  const fillIn = (conversationId) =>
+    chat.dispatch(questionPrepared({ conversationId, text: 'Make slides' }))
+
+  chat.dispatch(updateActiveConversation({ conversationId: 'A' }))
+  chat.dispatch(updateConversationInput('Half a thought'))
+  fillIn('A')
+  fillIn('A')
+  assert.equal(box(), 'Half a thought\n\nMake slides')
+  assert.equal(draftOf('A'), box())
+
+  fillIn('B')
+  assert.equal(draftOf('B'), 'Make slides')
+
+  chat.dispatch(messageEdited('7'))
+  chat.dispatch(updateConversationInput('An old message'))
+  chat.dispatch(questionPrepared({ conversationId: 'A', text: 'And a page' }))
+  assert.equal(box(), 'An old message')
+  assert.equal(draftOf('A'), 'Half a thought\n\nMake slides\n\nAnd a page')
 })

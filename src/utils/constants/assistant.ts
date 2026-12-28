@@ -21,6 +21,7 @@ export enum AssistantStepStatus {
 }
 
 export const START_PAGE_TOUR_TOOL = 'start_page_tour'
+export const OFFER_NEXT_STEPS_TOOL = 'offer_next_steps'
 
 export enum ProposalStatus {
   PENDING = 'pending',

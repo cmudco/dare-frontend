@@ -67,8 +67,6 @@ export interface NotificationState {
   notifications: Notification[]
   /** Running jobs that had their pop-up; the next one is for the result. */
   poppedJobs: number[]
-  /** Rises with each piece of news that came in while the user was here. */
-  arrivals: number
   /** Unread news the sidebar has shown that asks nothing of the user; it is read
    * once the sidebar closes. */
   listed: number[]

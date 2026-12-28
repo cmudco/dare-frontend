@@ -291,6 +291,10 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Getting the tour ready',
     done: 'Opened the page tour',
   },
+  offer_next_steps: {
+    running: 'Thinking of what comes next',
+    done: 'Offered what comes next',
+  },
 }
 
 /** One-line description of a tool step, e.g. `Searched the DARE docs for "x"`. */
@@ -313,10 +317,12 @@ const ACTION_TITLES: Record<
   ProposalActionType,
   (action: ProposalAction) => string
 > = {
-  [ProposalActionType.ADD_TO_FOLDER]: ({ name }) => `Add to folder “${name}”`,
+  [ProposalActionType.ADD_TO_FOLDER]: ({ name, files }) =>
+    files.length > 0 ? `Add to folder “${name}”` : `Create folder “${name}”`,
   [ProposalActionType.REMOVE_FROM_FOLDER]: ({ name }) =>
     `Remove from folder “${name}”`,
-  [ProposalActionType.ADD_TAG]: ({ name }) => `Tag with “${name}”`,
+  [ProposalActionType.ADD_TAG]: ({ name, files }) =>
+    files.length > 0 ? `Tag with “${name}”` : `Create tag “${name}”`,
   [ProposalActionType.REMOVE_TAG]: ({ name }) => `Remove tag “${name}”`,
   [ProposalActionType.DELETE_FILES]: () => 'Delete files',
   [ProposalActionType.CREATE_PROJECT]: ({ name }) => `Create project “${name}”`,

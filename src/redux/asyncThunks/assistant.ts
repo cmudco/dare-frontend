@@ -1,5 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
-import { ProposalCommand, ProposalStatus } from '@/utils/constants/assistant'
+import { ProposalCommand } from '@/utils/constants/assistant'
 import {
   getAssistantChatsAPI,
   openChannelAPI,
@@ -8,7 +8,6 @@ import {
 import { getConversationAPI } from '@/api/conversation'
 import type {
   AssistantChat,
-  AssistantMessage,
   AssistantProposal,
   AssistantThread,
 } from '@/schemas/assistantSocket'
@@ -73,10 +72,6 @@ interface OpenChat {
   files: MyFile[]
   libraries: SharedLibrary[]
 }
-
-/** In Automated mode a reply arrives with its changes already made. */
-export const hasAppliedChanges = (message: AssistantMessage) =>
-  message.proposals.some(({ status }) => status !== ProposalStatus.PENDING)
 
 /**
  * Anything Ask DARE can change may have changed; reload the views of it.

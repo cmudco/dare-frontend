@@ -27,12 +27,12 @@ export const useQuestionSender = () => {
       dispatch(assistantQuestionsDropped())
       return
     }
-    const { threadId, text, suggestion, newsId } = next
+    const { threadId, text, suggestion, newsId, path } = next
     dispatch(
       assistantSocketSend({
         threadId,
         message: text,
-        path: pathname,
+        path: path ?? pathname,
         notificationId: newsId,
       })
     )

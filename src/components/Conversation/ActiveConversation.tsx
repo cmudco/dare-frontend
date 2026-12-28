@@ -6,6 +6,7 @@ import {
   updateConversationInput,
   updateActiveConversation,
   loadDraftForConversation,
+  messageEdited,
   saveDraftForConversation,
   clearConversation,
 } from '../../redux/conversationSlice'
@@ -117,7 +118,9 @@ const ActiveConversation: React.FC = () => {
   const { whileCovered } = useBesidePanel()
 
   // Local state
-  const [editMessageId, setEditMessageId] = useState<string | null>(null)
+  const editMessageId = useSelector(
+    (state: RootState) => state.conversation.editMessageId
+  )
   const [shouldShowAutoFeedbackModal, setShouldShowAutoFeedbackModal] =
     useState(false)
   const [scrollToBottomRequest, setScrollToBottomRequest] = useState(0)
@@ -201,8 +204,8 @@ const ActiveConversation: React.FC = () => {
 
   // Reset edit state on conversation change
   useEffect(() => {
-    setEditMessageId(null)
-  }, [activeConversation?.conversationId])
+    dispatch(messageEdited(null))
+  }, [activeConversation?.conversationId, dispatch])
 
   // Draft save/load on conversation switch
   useEffect(() => {
@@ -324,13 +327,13 @@ const ActiveConversation: React.FC = () => {
         })
       )
     }
-    setEditMessageId(messageId)
+    dispatch(messageEdited(messageId))
     dispatch(updateConversationInput(content))
   }
 
   const handleEditEnd = () => {
     if (!activeConversation) return
-    setEditMessageId(null)
+    dispatch(messageEdited(null))
     dispatch(loadDraftForConversation(activeConversation.conversationId))
   }
 

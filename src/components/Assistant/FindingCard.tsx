@@ -2,6 +2,7 @@ import { motion } from 'framer-motion'
 import { describeToolStep, hubCardClass } from '@/constants/assistant'
 import type { AssistantLiveStep } from '@/redux/assistantSlice'
 import { useAppSelector } from '@/redux/hooks'
+import { isProblem } from '@/redux/notificationSlice'
 import type { AssistantMessage } from '@/schemas/assistantSocket'
 import {
   AssistantMessageStatus,
@@ -44,7 +45,11 @@ export const FindingCard = ({
       transition={{ duration: 0.18 }}
       className={hubCardClass}
     >
-      <TopicIcon news={news} className='mb-3' />
+      <TopicIcon
+        path={news?.actionUrl}
+        isProblem={news && isProblem(news)}
+        className='mb-3'
+      />
       <h3 className='text-base leading-snug font-bold break-words'>{title}</h3>
       {answer?.content && (
         <div className='mt-1 text-sm'>

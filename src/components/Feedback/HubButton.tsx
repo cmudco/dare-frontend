@@ -5,12 +5,9 @@ import { HUB_BUTTON_ID, hopHub } from '@/lib/hubMotion'
 import { cn } from '@/lib/utils'
 import { openHub } from '@/redux/asyncThunks/askDare'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import {
-  selectIsHubOn,
-  selectRunningJob,
-  selectUnseenNews,
-} from '@/redux/hubSelectors'
+import { selectIsHubOn, selectRunningJob } from '@/redux/hubSelectors'
 import { selectHasUnseenSuggestions } from '@/redux/suggestionSlice'
+import { useUnseenCount } from './useUnseenCount'
 
 const MAX_COUNT = 9
 
@@ -23,18 +20,17 @@ export const HubButton = () => {
   const buttonRef = useRef<HTMLButtonElement>(null)
   const isOpen = useAppSelector((state) => state.feedback.isOpen)
   const isOn = useAppSelector(selectIsHubOn)
-  const unseen = useAppSelector(selectUnseenNews).length
+  const unseen = useUnseenCount()
   const count = isOn ? unseen : 0
   const hasTip = useAppSelector(selectHasUnseenSuggestions)
   const jobProgress = useAppSelector(selectRunningJob)?.progress ?? null
-  const arrivals = useAppSelector((state) => state.notification.arrivals)
-  const greeted = useRef(arrivals)
+  const greeted = useRef(count)
 
   useEffect(() => {
-    if (greeted.current === arrivals) return
-    greeted.current = arrivals
-    if (isOn && !isOpen && buttonRef.current) hopHub(buttonRef.current)
-  }, [arrivals, isOn, isOpen])
+    const hasMore = count > greeted.current
+    greeted.current = count
+    if (hasMore && !isOpen && buttonRef.current) hopHub(buttonRef.current)
+  }, [count, isOpen])
 
   const news = count > 0 ? `, ${count} new` : hasTip ? ', a new tip' : ''
 

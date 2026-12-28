@@ -7,14 +7,17 @@ import {
   AssistantMessageStatus,
   AssistantStepStatus,
   ProposalCommand,
+  OFFER_NEXT_STEPS_TOOL,
   START_PAGE_TOUR_TOOL,
 } from '@/utils/constants/assistant'
-import type {
-  AssistantEvent,
-  AssistantMessage,
-  AssistantChat,
-  AssistantThread,
-  AssistantUsage,
+import {
+  NextStepsSchema,
+  type AssistantChat,
+  type AssistantEvent,
+  type AssistantMessage,
+  type AssistantThread,
+  type AssistantUsage,
+  type NextStep,
 } from '@/schemas/assistantSocket'
 import type { Suggestion } from '@/schemas/suggestion'
 import type { ToolArguments } from '@/schemas/toolCalls'
@@ -51,6 +54,8 @@ export interface QueuedQuestion {
   suggestion?: Suggestion
   /** The news it is about. */
   newsId?: number
+  /** The page it is about, when that is not the one the user is on. */
+  path?: string
 }
 
 export interface WaitingQuestion extends QueuedQuestion {
@@ -88,6 +93,8 @@ interface AssistantState {
   latestAnswer: AssistantMessage | null
   /** The news the next message is about. */
   replyingTo: number | null
+  /** Next steps the user said no to, by answer and request. */
+  declinedOffers: string[]
   /** Grows with every change Ask DARE made, for pages that load their own list. */
   changesMade: number
   error: string | null
@@ -109,6 +116,7 @@ const initialState: AssistantState = {
   waitingQuestions: [],
   latestAnswer: null,
   replyingTo: null,
+  declinedOffers: [],
   changesMade: 0,
   error: null,
 }
@@ -116,18 +124,27 @@ const initialState: AssistantState = {
 export const ASSISTANT_CONNECTION_ERROR =
   'Could not reach the assistant. Please try again.'
 
+/** What a finished reply last passed to a tool that only tells the app something. */
+const toldBy = (message: AssistantMessage, tool: string) =>
+  message.toolCalls
+    .filter(
+      ({ name, status }) =>
+        name === tool && status === AssistantStepStatus.COMPLETED
+    )
+    .pop()?.arguments
+
+/** The next steps a finished reply offers, if it called offer_next_steps. */
+export const nextStepsOf = (message: AssistantMessage): NextStep[] =>
+  message.status === AssistantMessageStatus.COMPLETED
+    ? (NextStepsSchema.safeParse(toldBy(message, OFFER_NEXT_STEPS_TOOL)).data
+        ?.steps ?? [])
+    : []
+
 /** The tour a finished reply opened, if it called start_page_tour. */
 export const tourRequestOf = (
   message: AssistantMessage
 ): AssistantTourRequest | null => {
-  const call = message.toolCalls
-    .filter(
-      (item) =>
-        item.name === START_PAGE_TOUR_TOOL &&
-        item.status === AssistantStepStatus.COMPLETED
-    )
-    .pop()
-  const page = call?.arguments?.page
+  const page = toldBy(message, START_PAGE_TOUR_TOOL)?.page
   return typeof page === 'string' && page ? { page } : null
 }
 
@@ -216,6 +233,9 @@ const assistantSlice = createSlice({
         isSent: false,
       })
       state.replyingTo = null
+    },
+    offerDeclined(state, action: PayloadAction<string>) {
+      state.declinedOffers.push(action.payload)
     },
     replyStarted(state, action: PayloadAction<number>) {
       state.replyingTo = action.payload
@@ -392,6 +412,7 @@ export const {
   assistantDisconnected,
   assistantQuestionQueued,
   assistantQuestionsDropped,
+  offerDeclined,
   replyStarted,
   replyDropped,
   assistantSendRequested,

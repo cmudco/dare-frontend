@@ -1,55 +1,20 @@
-import {
-  Bot,
-  Check,
-  FileClock,
-  Folder,
-  FolderKanban,
-  FolderPlus,
-  Loader2,
-  Network,
-  PencilLine,
-  Ruler,
-  Search,
-  Tag,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { PROPOSAL_ICONS } from './proposalIcons'
 import { ProposedAgentDetails } from './ProposedAgentDetails'
 import { isDeleteAction, proposalActionTitle } from '@/constants/assistant'
 import type { ProposalAction } from '@/schemas/assistantSocket'
-import {
-  ProposalActionStatus,
-  ProposalActionType,
-} from '@/utils/constants/assistant'
-
-const ICONS: Record<ProposalActionType, LucideIcon> = {
-  [ProposalActionType.ADD_TO_FOLDER]: Folder,
-  [ProposalActionType.REMOVE_FROM_FOLDER]: Folder,
-  [ProposalActionType.ADD_TAG]: Tag,
-  [ProposalActionType.REMOVE_TAG]: Tag,
-  [ProposalActionType.DELETE_FILES]: Trash2,
-  [ProposalActionType.CREATE_PROJECT]: FolderPlus,
-  [ProposalActionType.ADD_TO_PROJECT]: FolderKanban,
-  [ProposalActionType.REMOVE_FROM_PROJECT]: FolderKanban,
-  [ProposalActionType.DELETE_PROJECT]: Trash2,
-  [ProposalActionType.DELETE_CONVERSATIONS]: Trash2,
-  [ProposalActionType.ADD_GRAPH_TO_CHATS]: Network,
-  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: Network,
-  [ProposalActionType.SEARCH_FILES_IN_CHATS]: Search,
-  [ProposalActionType.SET_MAX_TOKENS]: Ruler,
-  [ProposalActionType.REPROCESS_FILES]: FileClock,
-  [ProposalActionType.CREATE_AGENT]: Bot,
-  [ProposalActionType.RUN_ACTION]: PencilLine,
-}
+import { ProposalActionStatus } from '@/utils/constants/assistant'
 
 const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? '' : 's'}`
 
 interface ProposalActionRowProps {
   action: ProposalAction
+  /** Only what it does, without what it does it to; a delete always says that. */
+  isOutline: boolean
   /** False once the proposal is discarded: rows are shown but not actionable. */
   canToggle: boolean
   disabled: boolean
@@ -60,9 +25,10 @@ interface ProposalActionRowProps {
   onChooseModel: (modelRef: string) => void
 }
 
-/** One proposed change, with its own Apply / Undo. */
+/** One proposed change; an opened plan gives each its own Apply or Undo. */
 export function ProposalActionRow({
   action,
+  isOutline,
   canToggle,
   disabled,
   busy,
@@ -73,7 +39,7 @@ export function ProposalActionRow({
   const applied = action.status === ProposalActionStatus.APPLIED
   const title = proposalActionTitle(action)
   const destructive = isDeleteAction(action.type)
-  const Icon = applied ? Check : ICONS[action.type]
+  const Icon = applied ? Check : PROPOSAL_ICONS[action.type]
   const items = [
     ...action.files.map((file) => file.name),
     ...action.conversations.map((chat) => chat.title || 'Untitled chat'),
@@ -86,7 +52,7 @@ export function ProposalActionRow({
 
   return (
     <li className='space-y-1'>
-      <div className='flex items-center gap-1.5 text-xs font-medium text-foreground'>
+      <div className='flex items-center gap-1.5 text-sm font-medium text-foreground'>
         <Icon
           className={cn(
             'h-3.5 w-3.5 shrink-0',
@@ -106,7 +72,7 @@ export function ProposalActionRow({
           </Badge>
         )}
         {counts.length > 0 && (
-          <span className='ml-auto shrink-0 text-muted-foreground'>
+          <span className='ml-auto shrink-0 text-xs text-muted-foreground'>
             {counts.join(' · ')}
           </span>
         )}
@@ -128,8 +94,8 @@ export function ProposalActionRow({
           </Button>
         )}
       </div>
-      {items.length > 0 && (
-        <p className='line-clamp-2 pl-5 text-[11px] text-muted-foreground'>
+      {items.length > 0 && (!isOutline || destructive) && (
+        <p className='line-clamp-2 pl-5 text-xs text-muted-foreground'>
           {items.join(', ')}
         </p>
       )}
@@ -144,7 +110,7 @@ export function ProposalActionRow({
           applied={applied}
           chosenModelRef={chosenModelRef}
           onChoose={onChooseModel}
-          disabled={disabled || !canToggle}
+          disabled={disabled}
         />
       )}
       {destructive && !applied && canToggle && (

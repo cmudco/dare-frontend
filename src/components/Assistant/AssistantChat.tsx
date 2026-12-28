@@ -19,7 +19,12 @@ import { askInChannel } from '@/redux/asyncThunks/askDare'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { selectChannelNews } from '@/redux/hubSelectors'
 import { assistantSocketStop } from '@/redux/middleware/assistantSocketMiddleware'
-import { isUnread, newsListed } from '@/redux/notificationSlice'
+import {
+  isAskedByChat,
+  isUnread,
+  leadsTo,
+  newsListed,
+} from '@/redux/notificationSlice'
 import { ChannelKind } from '@/redux/types/channel'
 import { AssistantRole } from '@/utils/constants/assistant'
 import { AssistantInput } from './AssistantInput'
@@ -28,6 +33,7 @@ import { buildFeed, dayOf } from './feed'
 import { FindingCard } from './FindingCard'
 import { NewsDeck } from './NewsDeck'
 import { NewsLine } from './NewsLine'
+import { NextSteps } from './NextSteps'
 import { QuestionBubble } from './QuestionBubble'
 import { ReportAnswer } from './ReportAnswer'
 
@@ -51,7 +57,11 @@ export function AssistantChat() {
     replyingTo,
     error,
   } = useAppSelector(selectAssistant)
-  const { waiting, told } = useAppSelector(selectChannelNews)
+  const { waiting: allWaiting, told } = useAppSelector(selectChannelNews)
+  // What the open chat asks is answered there, not on a card that leads to it.
+  const waiting = allWaiting.filter(
+    (news) => !(isAskedByChat(news) && leadsTo(news, pathname))
+  )
   const isAnswering = useAppSelector(selectIsAnswering)
   const waitingHere = useAppSelector(selectWaitingHere)
   const allNews = useAppSelector((state) => state.notification.notifications)
@@ -135,11 +145,14 @@ export function AssistantChat() {
           {!isWaiting &&
             lastQuestion &&
             last?.role === AssistantRole.ASSISTANT && (
-              <ReportAnswer
-                topic={lastQuestion.news?.title}
-                question={lastQuestion}
-                answer={last}
-              />
+              <>
+                <NextSteps question={lastQuestion} answer={last} />
+                <ReportAnswer
+                  topic={lastQuestion.news?.title}
+                  question={lastQuestion}
+                  answer={last}
+                />
+              </>
             )}
           {isLoading && (
             <Loader2 className='mx-auto my-4 h-4 w-4 animate-spin text-muted-foreground' />
