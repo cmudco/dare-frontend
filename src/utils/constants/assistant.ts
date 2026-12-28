@@ -49,7 +49,6 @@ export enum ProposalActionType {
   ADD_GRAPH_TO_CHATS = 'add_graph_to_chats',
   REMOVE_GRAPH_FROM_CHATS = 'remove_graph_from_chats',
   SEARCH_FILES_IN_CHATS = 'search_files_in_chats',
-  SET_MAX_TOKENS = 'set_max_tokens',
   REPROCESS_FILES = 'reprocess_files',
   CREATE_AGENT = 'create_agent',
   RUN_ACTION = 'run_action',
@@ -70,6 +69,10 @@ export enum ProposalCommand {
   DISCARD = 'discard',
   RESTORE = 'restore',
 }
+
+/** The others only move the card. */
+export const changesData = (command: ProposalCommand) =>
+  command === ProposalCommand.APPLY || command === ProposalCommand.UNDO
 
 /** Why Ask DARE offers a model for an agent (matches the backend roles). */
 export enum AgentModelRole {

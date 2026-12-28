@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { motion } from 'framer-motion'
-import { closeFeedback } from '@/redux/feedbackSlice'
+import { hubClosed } from '@/redux/feedbackSlice'
 import { useAppDispatch } from '@/redux/hooks'
 import {
   checkmarkVariants,
@@ -12,7 +12,7 @@ export function ThankYouStep() {
   const dispatch = useAppDispatch()
 
   useEffect(() => {
-    const timer = setTimeout(() => dispatch(closeFeedback()), 3000)
+    const timer = setTimeout(() => dispatch(hubClosed()), 3000)
     return () => clearTimeout(timer)
   }, [dispatch])
 
@@ -34,7 +34,7 @@ export function ThankYouStep() {
             repeat: Infinity,
             ease: 'easeInOut',
           }}
-          className='absolute inset-0 rounded-full bg-linear-to-r from-green-500/30 to-emerald-500/30'
+          className='absolute inset-0 rounded-full bg-success/30'
         />
 
         {/* Circle background */}
@@ -42,11 +42,11 @@ export function ThankYouStep() {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-          className='absolute inset-0 flex items-center justify-center rounded-full bg-linear-to-br from-green-500 to-emerald-600 shadow-lg shadow-green-500/30'
+          className='absolute inset-0 flex items-center justify-center rounded-full bg-success shadow-lg shadow-success/30'
         >
           {/* Checkmark SVG */}
           <svg
-            className='h-10 w-10 text-white'
+            className='h-10 w-10 text-background'
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'

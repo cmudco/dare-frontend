@@ -1,58 +1,38 @@
 import { Reply } from 'lucide-react'
-import { useOpenLink } from '@/hooks/useOpenLink'
 import { replyStarted } from '@/redux/assistantSlice'
-import { askWhatHappened } from '@/redux/asyncThunks/askDare'
-import {
-  markNewsAsReadThunk,
-  newsOpened,
-} from '@/redux/asyncThunks/notification'
+import { markNewsAsReadThunk } from '@/redux/asyncThunks/notification'
 import { useAppDispatch } from '@/redux/hooks'
 import { isProblem } from '@/redux/notificationSlice'
 import type { Notification } from '@/redux/types/notification'
-import { CardDeck, type DeckCard } from './CardDeck'
+import { CardDeck } from './CardDeck'
+import { CornerButton } from './CornerButton'
 import { TopicIcon } from './TopicIcon'
+import { useNewsStep } from './useNewsStep'
 
 /** What needs the user. */
 export const NewsDeck = ({ waiting }: { waiting: Notification[] }) => {
   const dispatch = useAppDispatch()
-  const openLink = useOpenLink()
+  const stepOf = useNewsStep()
 
-  const stepOf = (news: Notification): DeckCard['step'] => {
-    const { id, actionUrl, actionLabel } = news
-    if (isProblem(news))
-      return { label: 'See why', onTake: () => dispatch(askWhatHappened(id)) }
-    if (!actionUrl) return undefined
-    return {
-      label: actionLabel,
-      onTake: () => {
-        dispatch(newsOpened(id))
-        openLink(actionUrl)
-      },
-    }
-  }
-
-  const cards = waiting.map((news): DeckCard => {
-    const { id, title, message } = news
-    return {
-      id,
-      icon: <TopicIcon path={news.actionUrl} isProblem={isProblem(news)} />,
-      title,
-      text: isProblem(news) ? 'Want me to look into it?' : message,
-      asideLabel: 'Later',
-      onSetAside: () => void dispatch(markNewsAsReadThunk([id])),
-      step: stepOf(news),
-      extra: (
-        <button
-          type='button'
-          aria-label={`Reply to “${title}”`}
-          title='Reply'
-          onClick={() => dispatch(replyStarted(id))}
-          className='-my-1 flex h-8 w-8 items-center justify-center rounded-full transition-colors hover:bg-accent hover:text-foreground'
-        >
-          <Reply className='h-4 w-4' aria-hidden />
-        </button>
-      ),
-    }
-  })
-  return <CardDeck cards={cards} testId='news-deck' />
+  return (
+    <CardDeck
+      testId='news-deck'
+      cards={waiting.map((news) => ({
+        id: news.id,
+        icon: <TopicIcon path={news.actionUrl} isProblem={isProblem(news)} />,
+        title: news.title,
+        ...stepOf(news),
+        asideLabel: 'Later',
+        onSetAside: () => void dispatch(markNewsAsReadThunk([news.id])),
+        extra: (
+          <CornerButton
+            label={`Reply to “${news.title}”`}
+            onClick={() => dispatch(replyStarted(news.id))}
+          >
+            <Reply aria-hidden />
+          </CornerButton>
+        ),
+      }))}
+    />
+  )
 }

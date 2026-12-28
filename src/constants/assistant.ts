@@ -199,7 +199,8 @@ const DEFAULT_INTRO: AssistantPageIntro = {
 export const hubCardClass =
   'rounded-3xl border border-foreground/12 bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_14px_34px_-18px_rgb(0_0_0/0.25)]'
 
-/** Asked for the user when they press “See why” on something that stopped. */
+/** Asked for the user when they press “See why” on something that stopped. Saved chats
+ * are recognised by this text, so a new wording changes how they show. */
 export const WHAT_HAPPENED = 'What happened, and what can I do?'
 
 /** In a project's channel the page behind the sidebar does not matter. */
@@ -336,8 +337,6 @@ const ACTION_TITLES: Record<
     `Stop using graph “${name}”`,
   [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
     'Search instead of reading in full',
-  [ProposalActionType.SET_MAX_TOKENS]: ({ maxTokens }) =>
-    `Set Max Tokens to ${maxTokens?.toLocaleString()}`,
   [ProposalActionType.REPROCESS_FILES]: () => 'Read again from the start',
   [ProposalActionType.CREATE_AGENT]: ({ name }) => `Create agent “${name}”`,
   [ProposalActionType.RUN_ACTION]: ({ name }) => name,

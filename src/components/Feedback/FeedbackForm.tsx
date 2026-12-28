@@ -1,3 +1,4 @@
+import confetti from 'canvas-confetti'
 import { AnimatePresence, motion } from 'framer-motion'
 import {
   captureScreenshot,
@@ -10,7 +11,7 @@ import {
   submitFeedback,
 } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import type { FeedbackStep } from './types'
+import type { FeedbackStep } from '@/redux/types/feedback'
 import { stepVariants } from './animations'
 import { CategoryStep } from './steps/CategoryStep'
 import { DetailsStep } from './steps/DetailsStep'
@@ -18,6 +19,21 @@ import { EmotionStep } from './steps/EmotionStep'
 import { ThankYouStep } from './steps/ThankYouStep'
 
 const FORM_STEPS: FeedbackStep[] = ['emotion', 'category', 'details']
+
+const triggerConfetti = () => {
+  const colors = ['#EE183C', '#10B981', '#3B82F6', '#F59E0B', '#8B5CF6']
+  confetti({
+    particleCount: 30,
+    spread: 60,
+    origin: { x: 0.9, y: 0.8 },
+    colors,
+    ticks: 100,
+    gravity: 1.2,
+    scalar: 0.8,
+    shapes: ['circle', 'square'],
+    disableForReducedMotion: true,
+  })
+}
 
 export const FeedbackForm = () => {
   const dispatch = useAppDispatch()
@@ -39,7 +55,7 @@ export const FeedbackForm = () => {
                 index === currentStepIndex
                   ? 'w-4 bg-primary'
                   : index < currentStepIndex
-                    ? 'bg-green-500'
+                    ? 'bg-success'
                     : 'bg-muted-foreground/30'
               } `}
             />
@@ -58,7 +74,10 @@ export const FeedbackForm = () => {
           {currentStep === 'emotion' && (
             <EmotionStep
               selectedEmotion={data.emotion}
-              onSelect={(emotion) => dispatch(setEmotion(emotion))}
+              onSelect={(emotion) => {
+                if (emotion === 'love' || emotion === 'happy') triggerConfetti()
+                dispatch(setEmotion(emotion))
+              }}
             />
           )}
           {currentStep === 'category' && (

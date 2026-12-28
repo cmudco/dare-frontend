@@ -289,6 +289,13 @@ test('questions wait in line and stay with the chat they were asked in', async (
   assert.deepEqual(waiting(), [[40, false]])
 })
 
+test('a question that waits stays about the page it was asked on', () => {
+  window.location.pathname = '/projects/7'
+  store.dispatch(askInChannel({ text: 'What is in this project?' }))
+  window.location.pathname = '/files'
+  assert.equal(talk().waitingQuestions[0].path, '/projects/7')
+})
+
 test('an answer that ends while its chat is being opened shows whole', async () => {
   const reply = (content, status) =>
     message(5, 11, { role: 'assistant', content, status })

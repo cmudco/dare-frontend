@@ -49,16 +49,16 @@ export const getAssistantChatsAPI = async (): Promise<AssistantChat[]> =>
 export const runProposalCommandAPI = async (
   proposalId: number,
   command: ProposalCommand,
-  actionIds?: string[],
-  modelChoices?: Record<string, string>
+  options: {
+    actionIds?: string[]
+    modelChoices?: Record<string, string>
+    priceUsd?: number | null
+  }
 ): Promise<AssistantProposal> =>
   AssistantProposalSchema.parse(
     await baseRequest<unknown>({
       url: `api/assistant/proposals/${proposalId}/${command}/`,
       method: METHOD.POST,
-      data: {
-        ...(actionIds && { actionIds }),
-        ...(modelChoices && { modelChoices }),
-      },
+      data: options,
     })
   )

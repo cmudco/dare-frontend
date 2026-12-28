@@ -1,24 +1,10 @@
 import { useState } from 'react'
-import {
-  Bot,
-  Brain,
-  FileText,
-  FolderOpen,
-  Loader2,
-  MessageSquare,
-  NotebookPen,
-  PencilLine,
-  Send,
-  Share2,
-  Workflow,
-  type LucideIcon,
-} from 'lucide-react'
 import { useNavigate } from 'react-router-dom'
-import { hubCardClass, waitingQuestions } from '@/constants/assistant'
+import { waitingQuestions } from '@/constants/assistant'
 import { cn } from '@/lib/utils'
 import { runProposalCommand } from '@/redux/asyncThunks/assistant'
 import { questionPrepared } from '@/redux/conversationSlice'
-import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { useAppDispatch } from '@/redux/hooks'
 import type {
   ActionRun,
   AssistantProposal,
@@ -28,38 +14,28 @@ import {
   ActionEffect,
   ProposalActionStatus,
   ProposalCommand,
-  ProposalStatus,
 } from '@/utils/constants/assistant'
-import { CardFace, CardNote, cardIconClass } from './CardFace'
+import { CardNote } from './CardFace'
+import { iconOfArea } from './cardIcons'
 import { PillButton } from './PillButton'
-
-// The areas of the backend's action catalog; the rest share one icon.
-const AREA_ICONS: Record<string, LucideIcon> = {
-  Chats: MessageSquare,
-  Files: FileText,
-  'Knowledge graphs': Share2,
-  Projects: FolderOpen,
-  Prompts: NotebookPen,
-  Agents: Bot,
-  Workflows: Workflow,
-  Memory: Brain,
-  Sharing: Send,
-}
+import { CommandButton } from './CommandButton'
+import { ProposalFrame } from './ProposalFrame'
 
 const priceLabel = (usd: number) =>
   usd < 0.01 ? 'Costs less than $0.01' : `Costs about $${usd.toFixed(2)}`
 
-/** What the user should know before pressing the button, if anything. */
-const warningFor = (
+/** What the user should know before pressing the button. */
+const warningsFor = (
   { effect, priceUsd, seenByOthers }: ActionRun,
   canUndo: boolean
-) => {
-  if (effect === ActionEffect.SPENDS) return priceLabel(priceUsd ?? 0)
-  if (effect === ActionEffect.SHARES) return 'Changes who can see this'
-  if (seenByOthers) return 'Other people can see this change'
-  if (effect === ActionEffect.CHANGES && !canUndo) return 'Cannot be undone'
-  return null
-}
+) =>
+  [
+    effect === ActionEffect.SPENDS && priceLabel(priceUsd ?? 0),
+    effect === ActionEffect.SHARES && 'Changes who can see this',
+    seenByOthers && 'Other people can see this change',
+    // What is new can be deleted on its own page.
+    effect !== ActionEffect.ADDS && !canUndo && 'Cannot be undone',
+  ].filter(Boolean)
 
 interface DetailProps {
   label: string
@@ -113,19 +89,16 @@ export const ActionCard = ({
 }: ActionCardProps) => {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
-  const busy = useAppSelector((state) =>
-    state.assistant.busyProposal?.proposalId === proposal.id
-      ? state.assistant.busyProposal.command
-      : null
-  )
   const isDone = action.status === ProposalActionStatus.APPLIED
-  const isPutAside = proposal.status === ProposalStatus.DISCARDED
-  const warning = isDone ? null : warningFor(run, action.canUndo)
-  const Icon = AREA_ICONS[run.area] ?? PencilLine
+  const warnings = isDone ? [] : warningsFor(run, action.canUndo)
 
   const send = async (command: ProposalCommand) => {
     const result = await dispatch(
-      runProposalCommand({ proposalId: proposal.id, command })
+      runProposalCommand({
+        proposalId: proposal.id,
+        command,
+        priceUsd: command === ProposalCommand.APPLY ? run.priceUsd : undefined,
+      })
     )
     if (!runProposalCommand.fulfilled.match(result)) return
     const [{ status, run: ran }] = result.payload.actions
@@ -141,30 +114,21 @@ export const ActionCard = ({
     if (ran.goesThere) navigate(ran.page)
   }
 
-  const commandButton = (
-    command: ProposalCommand,
-    label: string,
-    isMain = false
-  ) => (
-    <PillButton
+  const button = (command: ProposalCommand, label: string, isMain = false) => (
+    <CommandButton
+      proposalId={proposal.id}
+      command={command}
+      onRun={send}
       main={isMain}
-      disabled={busy !== null}
-      onClick={() => send(command)}
     >
-      {busy === command && <Loader2 className='h-3.5 w-3.5 animate-spin' />}
       {label}
-    </PillButton>
+    </CommandButton>
   )
 
-  const footer = isPutAside ? (
-    <>
-      <CardNote>Put aside</CardNote>
-      {commandButton(ProposalCommand.RESTORE, 'Bring back')}
-    </>
-  ) : isDone ? (
+  const footer = isDone ? (
     <>
       <CardNote isDone>Done</CardNote>
-      {action.canUndo && commandButton(ProposalCommand.UNDO, 'Undo')}
+      {action.canUndo && button(ProposalCommand.UNDO, 'Undo')}
       {run.page && (
         <PillButton main onClick={() => navigate(run.page)}>
           Open
@@ -173,37 +137,39 @@ export const ActionCard = ({
     </>
   ) : (
     <>
-      {commandButton(ProposalCommand.DISCARD, 'Not now')}
-      {commandButton(ProposalCommand.APPLY, run.button, true)}
+      {button(ProposalCommand.DISCARD, 'Not now')}
+      {button(ProposalCommand.APPLY, run.button, true)}
     </>
   )
 
   return (
-    <section
-      aria-label={proposal.summary}
-      className={cn('mt-3', !isFlat && hubCardClass)}
+    <ProposalFrame
+      proposal={proposal}
+      icon={iconOfArea(run.area)}
+      isFlat={isFlat}
+      onRun={send}
+      footer={footer}
     >
-      <CardFace
-        icon={<Icon className={cardIconClass} aria-hidden />}
-        title={proposal.summary}
-        footer={footer}
-      >
-        {run.details.length > 0 && (
-          <dl className='mt-3 space-y-2.5'>
-            {run.details.map((detail) => (
-              <Detail key={detail.label} {...detail} />
-            ))}
-          </dl>
-        )}
-        {warning && (
-          <p className='mt-3 text-xs font-medium text-foreground'>{warning}</p>
-        )}
-        {action.notes.map((note) => (
-          <p key={note} role='alert' className='mt-3 text-xs text-destructive'>
-            {note}
-          </p>
-        ))}
-      </CardFace>
-    </section>
+      {run.details.length > 0 && (
+        <dl className='mt-3 space-y-2.5'>
+          {run.details.map((detail) => (
+            <Detail key={detail.label} {...detail} />
+          ))}
+        </dl>
+      )}
+      {warnings.length > 0 && (
+        <p className='mt-3 text-xs font-medium text-foreground'>
+          {warnings.join(' · ')}
+        </p>
+      )}
+      {!isDone && action.notice && (
+        <p className='mt-1 text-xs text-muted-foreground'>{action.notice}</p>
+      )}
+      {action.notes.map((note) => (
+        <p key={note} role='alert' className='mt-3 text-xs text-destructive'>
+          {note}
+        </p>
+      ))}
+    </ProposalFrame>
   )
 }

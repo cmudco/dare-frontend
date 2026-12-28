@@ -8,11 +8,11 @@ import { useChannels } from '@/components/Assistant/useChannels'
 import { Button } from '@/components/ui/button'
 import { HUB_BUTTON_ID } from '@/lib/hubMotion'
 import { startChat } from '@/redux/asyncThunks/askDare'
-import { closeFeedback, feedbackTabChanged } from '@/redux/feedbackSlice'
+import { hubClosed, hubOpened } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { RootState } from '@/redux/store'
 import { ChannelKind } from '@/redux/types/channel'
-import { HelpTab } from '@/redux/types/feedback'
+import { HubTab } from '@/redux/types/feedback'
 import { FeedbackForm } from './FeedbackForm'
 
 const selectTitle = ({ assistant, project }: RootState) => {
@@ -40,7 +40,7 @@ export const HubSidebar = () => {
   const tab = useAppSelector((state) => state.feedback.tab)
   const opened = useAppSelector((state) => state.assistant.threadRequest)
   const [title, detail] = useAppSelector(selectTitle, (a, b) => a[0] === b[0])
-  const isChat = tab === HelpTab.CHAT
+  const isChat = tab === HubTab.CHAT
   useChannels()
 
   // Whoever was in the sidebar when it closes is taken back to where they came from.
@@ -64,7 +64,7 @@ export const HubSidebar = () => {
       const isHere =
         activeElement === body || !!ref.current?.contains(activeElement)
       if (event.key === 'Escape' && !event.defaultPrevented && isHere)
-        dispatch(closeFeedback())
+        dispatch(hubClosed())
     }
     document.addEventListener('keydown', onKeyDown)
     return () => document.removeEventListener('keydown', onKeyDown)
@@ -108,7 +108,7 @@ export const HubSidebar = () => {
                 variant='ghost'
                 size='sm'
                 className='-ml-2 gap-1.5 rounded-full px-3 text-sm'
-                onClick={() => dispatch(feedbackTabChanged(HelpTab.CHAT))}
+                onClick={() => dispatch(hubOpened(HubTab.CHAT))}
               >
                 <ArrowLeft className='h-4 w-4' aria-hidden />
                 Ask DARE
@@ -128,7 +128,7 @@ export const HubSidebar = () => {
           )}
           <HeaderButton
             label='Close Ask DARE'
-            onClick={() => dispatch(closeFeedback())}
+            onClick={() => dispatch(hubClosed())}
           >
             <X />
           </HeaderButton>

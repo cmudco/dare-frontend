@@ -5,7 +5,7 @@ import {
   type Notification,
 } from '@/redux/types/notification'
 import { ChannelKind, type Channel } from '@/redux/types/channel'
-import { HelpTab } from '@/redux/types/feedback'
+import { HubTab } from '@/redux/types/feedback'
 import { ProactiveHelp } from '@/utils/constants/suggestion'
 import { isUnread, needsUser } from './notificationSlice'
 import type { RootState } from './store'
@@ -60,7 +60,7 @@ export const selectChannelNews = createSelector(
 export const selectNewsOnScreen = createSelector(
   selectAllNews,
   (state: RootState) =>
-    state.feedback.isOpen && state.feedback.tab === HelpTab.CHAT
+    state.feedback.isOpen && state.feedback.tab === HubTab.CHAT
       ? state.assistant.channel
       : null,
   (all, channel) =>

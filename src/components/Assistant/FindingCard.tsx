@@ -10,6 +10,7 @@ import {
 } from '@/utils/constants/assistant'
 import { AnswerEnd } from './AnswerEnd'
 import { AssistantMarkdown } from './AssistantMarkdown'
+import { CardFace } from './CardFace'
 import { TopicIcon } from './TopicIcon'
 
 interface FindingCardProps {
@@ -45,26 +46,30 @@ export const FindingCard = ({
       transition={{ duration: 0.18 }}
       className={hubCardClass}
     >
-      <TopicIcon
-        path={news?.actionUrl}
-        isProblem={news && isProblem(news)}
-        className='mb-3'
-      />
-      <h3 className='text-base leading-snug font-bold break-words'>{title}</h3>
-      {answer?.content && (
-        <div className='mt-1 text-sm'>
-          <AssistantMarkdown content={answer.content} />
-        </div>
-      )}
-      {isUnderWay && !answer?.content && (
-        <p className='text-shimmer mt-1 w-fit text-sm'>
-          {step
-            ? describeToolStep(step.name, step.arguments, true)
-            : 'Looking into it'}
-          …
-        </p>
-      )}
-      {answer && <AnswerEnd message={answer} isOnCard />}
+      <CardFace
+        icon={
+          <TopicIcon
+            path={news?.actionUrl}
+            isProblem={news && isProblem(news)}
+          />
+        }
+        title={title}
+      >
+        {answer?.content && (
+          <div className='mt-1 text-sm'>
+            <AssistantMarkdown content={answer.content} />
+          </div>
+        )}
+        {isUnderWay && !answer?.content && (
+          <p className='text-shimmer mt-1 w-fit text-sm'>
+            {step
+              ? describeToolStep(step.name, step.arguments, true)
+              : 'Looking into it'}
+            …
+          </p>
+        )}
+        {answer && <AnswerEnd message={answer} isOnCard />}
+      </CardFace>
     </motion.article>
   )
 }

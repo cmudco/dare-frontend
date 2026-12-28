@@ -2,19 +2,6 @@
 
 import { Variants } from 'framer-motion'
 
-// Backdrop overlay
-export const overlayVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: { duration: 0.2 },
-  },
-  exit: {
-    opacity: 0,
-    transition: { duration: 0.15 },
-  },
-}
-
 // Step transition animations
 export const stepVariants: Variants = {
   enter: (direction: number) => ({
@@ -177,118 +164,6 @@ export const thankYouTextVariants: Variants = {
       delay: 0.3,
       duration: 0.4,
       ease: 'easeOut',
-    },
-  },
-}
-
-// Floating particles for confetti effect
-export const particleVariants: Variants = {
-  initial: {
-    y: 0,
-    x: 0,
-    opacity: 1,
-    scale: 1,
-  },
-  animate: (i: number) => ({
-    y: -100 - Math.random() * 100,
-    x: (Math.random() - 0.5) * 200,
-    opacity: 0,
-    scale: 0,
-    transition: {
-      duration: 1 + Math.random() * 0.5,
-      ease: 'easeOut',
-      delay: i * 0.02,
-    },
-  }),
-}
-
-// Button loading spinner
-export const spinnerVariants: Variants = {
-  animate: {
-    rotate: 360,
-    transition: {
-      duration: 1,
-      repeat: Infinity,
-      ease: 'linear',
-    },
-  },
-}
-
-// Shimmer effect for loading button
-export const shimmerVariants: Variants = {
-  animate: {
-    backgroundPosition: ['200% 0', '-200% 0'],
-    transition: {
-      duration: 1.5,
-      repeat: Infinity,
-      ease: 'linear',
-    },
-  },
-}
-
-// Progress dots
-export const dotVariants: Variants = {
-  inactive: {
-    scale: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.3)',
-  },
-  active: {
-    scale: 1.2,
-    backgroundColor: '#EE183C',
-    transition: {
-      type: 'spring',
-      stiffness: 300,
-      damping: 20,
-    },
-  },
-  completed: {
-    scale: 1,
-    backgroundColor: '#10B981',
-  },
-}
-
-// Icon rotation for FAB
-export const iconRotateVariants: Variants = {
-  closed: {
-    rotate: 0,
-  },
-  open: {
-    rotate: 45,
-    transition: {
-      type: 'spring',
-      stiffness: 300,
-      damping: 20,
-    },
-  },
-}
-
-// Tooltip animation
-export const tooltipVariants: Variants = {
-  hidden: {
-    opacity: 0,
-    y: 5,
-    scale: 0.95,
-  },
-  visible: {
-    opacity: 1,
-    y: 0,
-    scale: 1,
-    transition: {
-      type: 'spring',
-      stiffness: 400,
-      damping: 25,
-    },
-  },
-}
-
-// Screenshot flash effect
-export const screenshotFlashVariants: Variants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: [0, 1, 0],
-    transition: {
-      duration: 0.3,
-      times: [0, 0.1, 1],
     },
   },
 }

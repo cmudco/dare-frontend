@@ -2,7 +2,7 @@ import { Check, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
-import { PROPOSAL_ICONS } from './proposalIcons'
+import { PROPOSAL_ICONS } from './cardIcons'
 import { ProposedAgentDetails } from './ProposedAgentDetails'
 import { isDeleteAction, proposalActionTitle } from '@/constants/assistant'
 import type { ProposalAction } from '@/schemas/assistantSocket'
@@ -49,13 +49,18 @@ export function ProposalActionRow({
     action.conversations.length > 0 &&
       plural(action.conversations.length, 'chat'),
   ].filter(Boolean)
+  const hints = [
+    action.notice,
+    !action.canUndo && 'Cannot be undone.',
+    destructive && action.canUndo && 'You can undo this after applying it.',
+  ].filter(Boolean)
 
   return (
     <li className='space-y-1'>
-      <div className='flex items-center gap-1.5 text-sm font-medium text-foreground'>
+      <div className='flex items-start gap-1.5 text-sm font-medium text-foreground'>
         <Icon
           className={cn(
-            'h-3.5 w-3.5 shrink-0',
+            'mt-[3px] h-3.5 w-3.5 shrink-0',
             applied
               ? 'text-primary'
               : destructive
@@ -63,16 +68,21 @@ export function ProposalActionRow({
                 : 'text-muted-foreground'
           )}
         />
-        <span className={cn('truncate', applied && 'text-muted-foreground')}>
+        <span
+          className={cn(
+            'min-w-0 break-words',
+            applied && 'text-muted-foreground'
+          )}
+        >
           {title}
         </span>
         {action.isNew && !applied && (
-          <Badge variant='secondary' className='px-1.5 py-0 text-[10px]'>
+          <Badge variant='secondary' className='mt-0.5 px-1.5 py-0 text-[10px]'>
             new
           </Badge>
         )}
         {counts.length > 0 && (
-          <span className='ml-auto shrink-0 text-xs text-muted-foreground'>
+          <span className='ml-auto shrink-0 text-xs leading-5 text-muted-foreground'>
             {counts.join(' · ')}
           </span>
         )}
@@ -95,7 +105,12 @@ export function ProposalActionRow({
         )}
       </div>
       {items.length > 0 && (!isOutline || destructive) && (
-        <p className='line-clamp-2 pl-5 text-xs text-muted-foreground'>
+        <p
+          className={cn(
+            'pl-5 text-xs break-words text-muted-foreground',
+            isOutline && 'line-clamp-2'
+          )}
+        >
           {items.join(', ')}
         </p>
       )}
@@ -113,9 +128,9 @@ export function ProposalActionRow({
           disabled={disabled}
         />
       )}
-      {destructive && !applied && canToggle && (
+      {!applied && hints.length > 0 && (
         <p className='pl-5 text-[11px] text-muted-foreground'>
-          You can undo this after applying it.
+          {hints.join(' ')}
         </p>
       )}
       {action.notes.map((note) => (

@@ -11,7 +11,7 @@ interface CardFaceProps {
   title: string
   children?: ReactNode
   /** The buttons, the way out first. */
-  footer: ReactNode
+  footer?: ReactNode
 }
 
 /** The inside of every card of Ask DARE: what it is about, then the decision. */
@@ -31,7 +31,7 @@ export const CardFace = ({
     </div>
     <h3 className='text-base leading-snug font-bold break-words'>{title}</h3>
     {children}
-    <div className='mt-4 flex items-center gap-2'>{footer}</div>
+    {footer && <div className='mt-4 flex items-center gap-2'>{footer}</div>}
   </>
 )
 

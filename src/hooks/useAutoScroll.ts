@@ -66,8 +66,8 @@ export function useAutoScroll(): UseAutoScrollReturn {
   // Wheel event handler - detect user scrolling
   const handleWheel = useCallback(
     (event: WheelEvent) => {
-      // deltaY < 0 means scrolling UP
-      if (event.deltaY < 0) {
+      // deltaY < 0 means scrolling UP, which moves nothing at the very top
+      if (event.deltaY < 0 && containerRef.current?.scrollTop) {
         userScrolledUpRef.current = true
         setShowScrollButton(true)
       }

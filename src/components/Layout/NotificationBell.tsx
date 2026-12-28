@@ -4,7 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 import { openHub } from '@/redux/asyncThunks/askDare'
-import { closeFeedback } from '@/redux/feedbackSlice'
+import { hubClosed } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { selectIsHubOn } from '@/redux/hubSelectors'
 
@@ -25,7 +25,7 @@ export const NotificationBell = () => {
       className='relative hover:bg-accent'
       aria-expanded={isOpen}
       onClick={() => {
-        if (isOpen) dispatch(closeFeedback())
+        if (isOpen) dispatch(hubClosed())
         else dispatch(openHub())
       }}
     >

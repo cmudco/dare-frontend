@@ -53,10 +53,10 @@ export const ProposalActionSchema = z.object({
       selectedModelRef: z.string().nullable(),
     })
     .nullable(),
-  /** set_max_tokens only. */
-  maxTokens: z.number().nullable(),
   /** False for a change that is applied for good. */
   canUndo: z.boolean(),
+  /** What it leads to that its name does not say. */
+  notice: z.string(),
   /** run_action only: one call to DARE's own API. */
   run: z
     .object({
@@ -179,7 +179,6 @@ export type AssistantMessage = z.infer<typeof AssistantMessageSchema>
 export type AssistantUsage = z.infer<typeof AssistantUsageSchema>
 export type AssistantThread = z.infer<typeof AssistantThreadSchema>
 export type AssistantEvent = z.infer<typeof AssistantEventSchema>
-export type AssistantToolCall = AssistantMessage['toolCalls'][number]
 export type AssistantProposal = z.infer<typeof AssistantProposalSchema>
 export type ProposalAction = z.infer<typeof ProposalActionSchema>
 export type ActionRun = NonNullable<ProposalAction['run']>

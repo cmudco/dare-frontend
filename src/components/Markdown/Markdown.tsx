@@ -47,12 +47,16 @@ interface MarkdownProps {
   runnable?: boolean
   /** Replaces a block that is shown as a page, from its first line on. */
   renderHtml?: (fence: MarkdownFence, isComplete: boolean) => React.ReactNode
+  /** Loads nothing from elsewhere: a picture shows as its description, a diagram as code. */
+  textOnly?: boolean
 }
 
 const code = createCodePlugin({ themes: ['github-light', 'github-dark'] })
 // normalizeMathDelimiters escapes currency dollars before this parses $…$.
 const math = createMathPlugin({ singleDollarTextMath: true })
-const BASE_PLUGINS = { code, math, mermaid }
+const TEXT_PLUGINS = { code, math }
+const BASE_PLUGINS = { ...TEXT_PLUGINS, mermaid }
+const TEXT_COMPONENTS: Components = { img: ({ alt }) => <>{alt}</> }
 
 const LANGUAGE_CLASS = /language-([^\s]+)/
 
@@ -204,11 +208,12 @@ export const Markdown: React.FC<MarkdownProps> = ({
   fenceAction,
   runnable = false,
   renderHtml,
+  textOnly = false,
 }) => {
-  const plugins = useMemo(
-    () => (renderers ? { ...BASE_PLUGINS, renderers } : BASE_PLUGINS),
-    [renderers]
-  )
+  const plugins = useMemo(() => {
+    const base = textOnly ? TEXT_PLUGINS : BASE_PLUGINS
+    return renderers ? { ...base, renderers } : base
+  }, [renderers, textOnly])
   const fenceOptions = useMemo(
     () => ({ fenceAction, renderHtml, runnable: runnable && !streaming }),
     [fenceAction, renderHtml, runnable, streaming]
@@ -220,7 +225,11 @@ export const Markdown: React.FC<MarkdownProps> = ({
         isAnimating={streaming}
         caret={streaming ? 'block' : undefined}
         plugins={plugins}
-        components={{ code: CodeWithActions, ...components }}
+        components={{
+          code: CodeWithActions,
+          ...(textOnly && TEXT_COMPONENTS),
+          ...components,
+        }}
         linkSafety={{ enabled: false }}
         tableMaxHeight={0}
         shikiTheme={['github-light', 'github-dark']}

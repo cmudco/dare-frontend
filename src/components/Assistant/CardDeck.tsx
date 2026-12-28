@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { AnimatePresence, motion, type Variants } from 'framer-motion'
+import { Loader2 } from 'lucide-react'
 import { hubCardClass } from '@/constants/assistant'
 import { cn } from '@/lib/utils'
 import { CardFace } from './CardFace'
@@ -40,6 +41,8 @@ export interface DeckCard {
   onSetAside: () => void
   /** The step the card is about. */
   step?: { label: string; onTake: () => void }
+  /** Its step is under way, so it can no longer be put aside. */
+  isBusy?: boolean
   /** Beside the count, at the top right. */
   extra?: ReactNode
 }
@@ -59,7 +62,7 @@ export const CardDeck = ({ cards, testId }: CardDeckProps) => {
   }
 
   const face = (card: DeckCard) => {
-    const { icon, title, text, asideLabel, step, extra } = card
+    const { icon, title, text, asideLabel, step, isBusy, extra } = card
     return (
       <CardFace
         icon={icon}
@@ -72,17 +75,22 @@ export const CardDeck = ({ cards, testId }: CardDeckProps) => {
         title={title}
         footer={
           <>
-            <PillButton onClick={() => setAside(card, 'left')}>
+            <PillButton
+              disabled={isBusy}
+              onClick={() => setAside(card, 'left')}
+            >
               {asideLabel}
             </PillButton>
             {step && (
               <PillButton
                 main
+                disabled={isBusy}
                 onClick={() => {
                   setExit('stays')
                   step.onTake()
                 }}
               >
+                {isBusy && <Loader2 className='h-4 w-4 animate-spin' />}
                 {step.label}
               </PillButton>
             )}
@@ -114,7 +122,7 @@ export const CardDeck = ({ cards, testId }: CardDeckProps) => {
               initial='arriving'
               animate='placed'
               exit='leaving'
-              drag={isFront && 'x'}
+              drag={isFront && !card.isBusy && 'x'}
               dragSnapToOrigin
               onDragEnd={(_, { offset }) => {
                 if (Math.abs(offset.x) > SWIPE_DISTANCE)

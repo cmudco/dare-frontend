@@ -3,17 +3,16 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { Reply } from 'lucide-react'
 import ProjectIcon from '@/components/Projects/ProjectIcon'
 import { Progress } from '@/components/ui/progress'
-import { useOpenLink } from '@/hooks/useOpenLink'
 import { cn } from '@/lib/utils'
 import { replyStarted } from '@/redux/assistantSlice'
-import { askWhatHappened, showChannel } from '@/redux/asyncThunks/askDare'
+import { showChannel } from '@/redux/asyncThunks/askDare'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { isProblem } from '@/redux/notificationSlice'
 import { ChannelKind } from '@/redux/types/channel'
 import type { Notification } from '@/redux/types/notification'
 import { formatTime } from '@/utils/dateUtils'
 import { NewsIcon } from './NewsIcon'
 import { PillButton } from './PillButton'
+import { useNewsStep } from './useNewsStep'
 
 const OPENING_MS = 300
 
@@ -26,9 +25,9 @@ interface NewsLineProps {
 /** News that asks nothing: one line, which opens in place to be read or answered. */
 export const NewsLine = ({ news, isOpen, onToggle }: NewsLineProps) => {
   const dispatch = useAppDispatch()
-  const openLink = useOpenLink()
   const ref = useRef<HTMLDivElement>(null)
-  const { id, title, message, progress, actionUrl, actionLabel } = news
+  const { id, title, message, progress } = news
+  const { text, step } = useNewsStep()(news)
   const channel = useAppSelector((state) => state.assistant.channel)
   const project = useAppSelector((state) =>
     channel.kind === ChannelKind.TODAY
@@ -106,7 +105,7 @@ export const NewsLine = ({ news, isOpen, onToggle }: NewsLineProps) => {
             <div className='pr-3.5 pb-3.5 pl-9.5'>
               {message !== title && (
                 <p className='text-sm leading-relaxed break-words text-muted-foreground'>
-                  {isProblem(news) ? 'Want me to look into it?' : message}
+                  {text}
                 </p>
               )}
               {progress !== null && (
@@ -124,24 +123,10 @@ export const NewsLine = ({ news, isOpen, onToggle }: NewsLineProps) => {
                   <Reply className='h-4 w-4' aria-hidden />
                   Reply
                 </PillButton>
-                {isProblem(news) ? (
-                  <PillButton
-                    main
-                    className='h-9'
-                    onClick={() => dispatch(askWhatHappened(id))}
-                  >
-                    See why
+                {step && (
+                  <PillButton main className='h-9' onClick={step.onTake}>
+                    {step.label}
                   </PillButton>
-                ) : (
-                  actionUrl && (
-                    <PillButton
-                      main
-                      className='h-9'
-                      onClick={() => openLink(actionUrl)}
-                    >
-                      {actionLabel || 'Open'}
-                    </PillButton>
-                  )
                 )}
               </div>
             </div>

@@ -6,7 +6,8 @@ import {
 import {
   AssistantMessageStatus,
   AssistantStepStatus,
-  ProposalCommand,
+  changesData,
+  type ProposalCommand,
   OFFER_NEXT_STEPS_TOOL,
   START_PAGE_TOUR_TOOL,
 } from '@/utils/constants/assistant'
@@ -25,7 +26,6 @@ import type { RootState } from './store'
 import {
   fetchAssistantChats,
   openChannel,
-  refreshChangedViews,
   runProposalCommand,
 } from './asyncThunks/assistant'
 import { prepareSuggestion } from './asyncThunks/suggestion'
@@ -54,8 +54,8 @@ export interface QueuedQuestion {
   suggestion?: Suggestion
   /** The news it is about. */
   newsId?: number
-  /** The page it is about, when that is not the one the user is on. */
-  path?: string
+  /** The page it is about. */
+  path: string
 }
 
 export interface WaitingQuestion extends QueuedQuestion {
@@ -80,12 +80,11 @@ interface AssistantState {
   /** The chat an answer is under way in; there is one at a time. */
   answeringThreadId: number | null
   liveSteps: AssistantLiveStep[]
-  /** The proposal command in flight; actionId null when it covers every action. */
-  busyProposal: {
-    proposalId: number
-    command: ProposalCommand
-    actionId: string | null
-  } | null
+  /** The commands in flight, by proposal; actionId null when one covers every action. */
+  busyProposals: Record<
+    number,
+    { command: ProposalCommand; actionId: string | null } | undefined
+  >
   pendingTour: AssistantTourRequest | null
   /** Asked and not answered yet, oldest first: one answer is written at a time. */
   waitingQuestions: WaitingQuestion[]
@@ -111,7 +110,7 @@ const initialState: AssistantState = {
   connection: 'disconnected',
   answeringThreadId: null,
   liveSteps: [],
-  busyProposal: null,
+  busyProposals: {},
   pendingTour: null,
   waitingQuestions: [],
   latestAnswer: null,
@@ -372,16 +371,15 @@ const assistantSlice = createSlice({
         dropUnplaced(state)
         state.error = ASSISTANT_CONNECTION_ERROR
       })
-      .addCase(runProposalCommand.pending, (state, action) => {
-        state.busyProposal = {
-          proposalId: action.meta.arg.proposalId,
-          command: action.meta.arg.command,
-          actionId: action.meta.arg.actionId ?? null,
-        }
+      .addCase(runProposalCommand.pending, (state, { meta }) => {
+        const { proposalId, command, actionId = null } = meta.arg
+        state.busyProposals[proposalId] = { command, actionId }
         state.error = null
       })
       .addCase(runProposalCommand.fulfilled, (state, action) => {
-        state.busyProposal = null
+        const { proposalId, command } = action.meta.arg
+        delete state.busyProposals[proposalId]
+        if (changesData(command)) state.changesMade += 1
         for (const message of state.messages) {
           const index = message.proposals.findIndex(
             (proposal) => proposal.id === action.payload.id
@@ -389,12 +387,9 @@ const assistantSlice = createSlice({
           if (index !== -1) message.proposals[index] = action.payload
         }
       })
-      .addCase(runProposalCommand.rejected, (state) => {
-        state.busyProposal = null
+      .addCase(runProposalCommand.rejected, (state, { meta }) => {
+        delete state.busyProposals[meta.arg.proposalId]
         state.error = 'Could not make that change. Please try again.'
-      })
-      .addCase(refreshChangedViews.fulfilled, (state) => {
-        state.changesMade += 1
       })
       .addCase(prepareSuggestion.fulfilled, (state, action) => {
         upsert(state, action.payload)
@@ -427,9 +422,10 @@ export const selectIsAnswering = ({ assistant }: RootState) =>
   assistant.threadId === assistant.answeringThreadId
 /** Asked in the chat on screen and not answered yet. */
 export const selectWaitingHere = createSelector(
-  selectAssistant,
-  ({ waitingQuestions, threadId }) =>
-    waitingQuestions.filter((question) => question.threadId === threadId)
+  (state: RootState) => state.assistant.waitingQuestions,
+  (state: RootState) => state.assistant.threadId,
+  (questions, threadId) =>
+    questions.filter((question) => question.threadId === threadId)
 )
 export const selectAssistantLimitReached = (state: RootState) =>
   !!state.assistant.usage &&

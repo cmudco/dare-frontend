@@ -1,9 +1,10 @@
+import { MessageCircleQuestion } from 'lucide-react'
 import { nextStepsOf, offerDeclined } from '@/redux/assistantSlice'
 import { askInChannel } from '@/redux/asyncThunks/askDare'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { AssistantMessage } from '@/schemas/assistantSocket'
 import { CardDeck } from './CardDeck'
-import { TopicIcon } from './TopicIcon'
+import { cardIconClass } from './CardFace'
 
 interface NextStepsProps {
   question: AssistantMessage
@@ -24,7 +25,7 @@ export const NextSteps = ({ question, answer }: NextStepsProps) => {
       testId='next-steps'
       cards={open.map(({ request, outcome }) => ({
         id: request,
-        icon: <TopicIcon path={question.pagePath} />,
+        icon: <MessageCircleQuestion className={cardIconClass} aria-hidden />,
         title: request,
         text: outcome,
         asideLabel: 'Not now',

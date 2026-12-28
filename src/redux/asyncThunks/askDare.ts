@@ -3,7 +3,7 @@ import {
   assistantQuestionQueued,
   type QueuedQuestion,
 } from '@/redux/assistantSlice'
-import { feedbackTabChanged } from '@/redux/feedbackSlice'
+import { hubOpened } from '@/redux/feedbackSlice'
 import { selectIsNewsOnScreen } from '@/redux/hubSelectors'
 import { assistantSocketConnect } from '@/redux/middleware/assistantSocketMiddleware'
 import type { RootState } from '@/redux/store'
@@ -14,7 +14,7 @@ import {
   channelKey,
   type Channel,
 } from '@/redux/types/channel'
-import { HelpTab } from '@/redux/types/feedback'
+import { HubTab } from '@/redux/types/feedback'
 import { WHAT_HAPPENED } from '@/constants/assistant'
 import { hasSession } from '@/utils/authTokens'
 import { openChannel } from './assistant'
@@ -42,7 +42,7 @@ export const prepareAssistant = (): AppThunk => (dispatch, getState) => {
 export const showChannel =
   (channel: Channel): AppThunk<Promise<unknown>> =>
   (dispatch, getState) => {
-    dispatch(feedbackTabChanged(HelpTab.CHAT))
+    dispatch(hubOpened(HubTab.CHAT))
     const { channel: open, threadStatus } = getState().assistant
     const isThere =
       channelKey(channel) === channelKey(open) && threadStatus === 'succeeded'
@@ -51,12 +51,15 @@ export const showChannel =
       : Promise.resolve(dispatch(openChannel(channel)))
   }
 
+/** What to ask, about the page the user is on unless it says another. */
+type Question = Omit<QueuedQuestion, 'path'> & { path?: string }
+
 /** Asks in the open channel as soon as that is loaded, connected and free. */
 export const askInChannel =
-  (question: QueuedQuestion): AppThunk =>
+  ({ path = window.location.pathname, ...question }: Question): AppThunk =>
   (dispatch) => {
     dispatch(prepareAssistant())
-    dispatch(assistantQuestionQueued(question))
+    dispatch(assistantQuestionQueued({ ...question, path }))
   }
 
 /** A new topic gets a chat of its own. */
@@ -64,7 +67,7 @@ export const startChat = () => showChannel(NEW_CHAT)
 
 /** Asks in a new chat. */
 export const askDare =
-  (question: QueuedQuestion): AppThunk =>
+  (question: Question): AppThunk =>
   (dispatch) => {
     void dispatch(startChat())
     dispatch(askInChannel(question))
