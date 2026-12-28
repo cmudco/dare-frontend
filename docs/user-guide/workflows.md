@@ -45,6 +45,6 @@ The builder is full screen. Use **Back to Workflows** to return to the list.
 
 ### Keep a reusable workflow
 
-Give the workflow a title and description that state its input and expected result. In the workflow list, its actions include **Clone** for a separate version and **Export JSON** for a downloaded definition. JSON export is not a report of the model's answers or a copy of uploaded source files. Check the definition's selected prompts, models and documents before reusing it.
+Give the workflow a title and description that state its input and expected result. In the workflow list, its actions include **Clone** for a separate version and **Export JSON** to request a copy of the definition. Look for the filename shown in the dialog in your browser’s downloads. JSON export is not a report of the model's answers or a copy of uploaded source files. Check the definition's selected prompts, models and documents before reusing it.
 
 **Sharing** is available only when enabled. Review its recipients and visibility before confirming a share; a local clone or downloaded file does not itself share the workflow through DARE.

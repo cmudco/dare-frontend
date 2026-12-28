@@ -13,12 +13,12 @@ import { FileDown, Copy, Check, Info } from 'lucide-react'
 const SYFTBOX_APP_URL = 'https://github.com/cmudco/dare-syftbox-workflow/'
 
 interface ExportWorkflowDialogProps {
-  isOpen: boolean
+  filename: string
   onClose: () => void
 }
 
 const ExportWorkflowDialog: React.FC<ExportWorkflowDialogProps> = ({
-  isOpen,
+  filename,
   onClose,
 }) => {
   const [copied, setCopied] = useState(false)
@@ -30,16 +30,22 @@ const ExportWorkflowDialog: React.FC<ExportWorkflowDialogProps> = ({
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog
+      open={!!filename}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
       <DialogContent className='sm:max-w-lg'>
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
             <FileDown className='h-5 w-5 text-primary' />
-            Workflow Exported!
+            Workflow download requested
           </DialogTitle>
           <DialogDescription>
-            Your workflow JSON has been downloaded. Follow the steps below to
-            run it as an app on Syftbox.
+            Check your browser’s downloads for{' '}
+            <strong className='break-all'>{filename}</strong>. Once saved, you
+            can run this workflow in Syftbox.
           </DialogDescription>
         </DialogHeader>
 
@@ -103,10 +109,7 @@ const ExportWorkflowDialog: React.FC<ExportWorkflowDialogProps> = ({
                 3
               </span>
               <span>
-                Upload your downloaded{' '}
-                <span className='font-medium text-foreground'>.dare.json</span>{' '}
-                file to the app and run it — your workflow will execute as a
-                standalone Syftbox app.
+                Upload the saved workflow JSON file to the app and run it.
               </span>
             </li>
           </ol>

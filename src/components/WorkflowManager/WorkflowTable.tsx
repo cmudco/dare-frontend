@@ -66,7 +66,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { openSharing } from '@/redux/sharingSlice'
 import { ShareableEntityType } from '@/redux/types/sharing'
 import { exportWorkflowAPI } from '@/api/workflows'
-import { triggerBrowserDownload } from '../Artifacts/download/fileDownload'
+import { downloadWorkflow } from './downloadWorkflow'
 import { toast } from '@/utils/toast'
 import ExportWorkflowDialog from './ExportWorkflowDialog'
 
@@ -97,7 +97,7 @@ const WorkflowTable = ({ searchQuery, activeTab }: WorkflowTableProps) => {
   const [forkWorkflowId, setForkWorkflowId] = useState<number | null>(null)
   const [forkWorkflowTitle, setForkWorkflowTitle] = useState<string>('')
   const [activeId, setActiveId] = useState<number | null>(null)
-  const [exportDialogOpen, setExportDialogOpen] = useState(false)
+  const [exportFilename, setExportFilename] = useState('')
   const sensors = useDragSensors()
   const enableSharing = useFeatureFlag('enableSharing')
 
@@ -182,12 +182,7 @@ const WorkflowTable = ({ searchQuery, activeTab }: WorkflowTableProps) => {
   const handleExport = async (id: number, title: string) => {
     try {
       const { blob, filename } = await exportWorkflowAPI(id)
-      const fallback = `${(title || 'workflow')
-        .toLowerCase()
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-|-$/g, '')}.dare.json`
-      triggerBrowserDownload(blob, filename || fallback)
-      setExportDialogOpen(true)
+      setExportFilename(downloadWorkflow(id, title, blob, filename))
     } catch (error) {
       toast.error((error as Error).message || 'Failed to export workflow.')
     }
@@ -558,8 +553,8 @@ const WorkflowTable = ({ searchQuery, activeTab }: WorkflowTableProps) => {
       />
 
       <ExportWorkflowDialog
-        isOpen={exportDialogOpen}
-        onClose={() => setExportDialogOpen(false)}
+        filename={exportFilename}
+        onClose={() => setExportFilename('')}
       />
     </div>
   )

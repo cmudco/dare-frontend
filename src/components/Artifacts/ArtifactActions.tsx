@@ -181,8 +181,7 @@ const ArtifactActions: React.FC<ArtifactActionsProps> = ({
               <DropdownMenuItem
                 key={option.format}
                 disabled={!!loadingFormat}
-                onSelect={(event) => {
-                  event.preventDefault()
+                onSelect={() => {
                   void handleDownload(option.format)
                 }}
               >
