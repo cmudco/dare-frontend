@@ -7,6 +7,7 @@ import {
   clearAttachedImages,
   clearChatAttachments,
   selectAttachmentsUploading,
+  selectChatJoined,
   updateSelectedMcpServers,
   updateSelectedDareTools,
 } from '../../redux/conversationSlice'
@@ -38,6 +39,7 @@ import clsx from 'clsx'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
 import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
+import { InteractionModePicker } from '@/components/InteractionMode/InteractionModePicker'
 import { QuillPicker } from './QuillPicker'
 import { useStopGeneration } from '@/hooks/useStopGeneration'
 import { useMessageQueue } from '@/hooks/useMessageQueue'
@@ -60,6 +62,8 @@ interface ConversationPillProps {
   editMessageId: string | null
   onEditEnd: () => void
   onMessageSent?: () => void
+  /** Counts up each time something else hands the user the message box. */
+  focusRequest: number
   disabled?: boolean
 }
 
@@ -67,6 +71,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   editMessageId,
   onEditEnd,
   onMessageSent,
+  focusRequest,
   disabled = false,
 }) => {
   const dispatch = useDispatch<AppDispatch>()
@@ -97,16 +102,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   const isSocketConnected = useSelector(
     (state: RootState) => state.socket.connected
   )
-  // The server refuses a send until this socket has joined the conversation's
-  // room, so sending waits for the join instead of losing the message.
-  const isJoined = useSelector(
-    (state: RootState) =>
-      state.socket.connected &&
-      !!activeConversation &&
-      state.socket.subscribedConversations.includes(
-        activeConversation.conversationId
-      )
-  )
+  const isJoined = useSelector(selectChatJoined)
   const { queue, paused, replyInProgress } = useMessageQueue(
     activeConversation?.conversationId,
     isJoined && !disabled && !editMessageId
@@ -352,8 +348,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   }, [hasModelChoice])
 
   useEffect(() => {
-    if (isEditing) textareaRef.current?.focus()
-  }, [isEditing])
+    if (isEditing || focusRequest > 0) textareaRef.current?.focus()
+  }, [isEditing, focusRequest])
 
   useEffect(() => {
     const textarea = textareaRef.current
@@ -499,7 +495,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
             disabled && 'pointer-events-none opacity-50'
           )}
         >
-          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
+          <div className='@container flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
             {enableRag && <SourcePicker />}
             {!assessmentLocked && (
               <>
@@ -509,6 +505,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
               </>
             )}
 
+            <InteractionModePicker />
             <ModelPicker openRequest={modelPickerRequest} />
             {enableMcp && (
               <MCPServerSelector

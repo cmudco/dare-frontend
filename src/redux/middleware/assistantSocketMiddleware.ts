@@ -6,7 +6,12 @@
  * typed `assistantEventReceived` action.
  */
 
-import { createAction, type Middleware } from '@reduxjs/toolkit'
+import {
+  createAction,
+  type Middleware,
+  type ThunkDispatch,
+  type UnknownAction,
+} from '@reduxjs/toolkit'
 import { io, type Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
 import { socketAuth } from '@/utils/authTokens'
@@ -22,6 +27,11 @@ import {
   assistantSendRejected,
   assistantSendRequested,
 } from '@/redux/assistantSlice'
+import {
+  hasAppliedChanges,
+  refreshChangedViews,
+  type ChangedViewsState,
+} from '@/redux/asyncThunks/assistant'
 import { userLogout } from '@/redux/asyncThunks/user'
 
 interface SendAck {
@@ -40,7 +50,11 @@ export const assistantSocketSend = createAction<AssistantSendCommand>(
 )
 export const assistantSocketStop = createAction('assistantSocket/stop')
 
-export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
+export const assistantSocketMiddleware: Middleware<
+  object,
+  unknown,
+  ThunkDispatch<ChangedViewsState, unknown, UnknownAction>
+> = ({ dispatch }) => {
   let socket: Socket | null = null
 
   const disconnect = () => {
@@ -70,7 +84,13 @@ export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
       })
       socket.on('assistant', (raw: unknown) => {
         const parsed = AssistantEventSchema.safeParse(raw)
-        if (parsed.success) dispatch(assistantEventReceived(parsed.data))
+        if (!parsed.success) return
+        dispatch(assistantEventReceived(parsed.data))
+        if (
+          parsed.data.type === 'assistant_message' &&
+          hasAppliedChanges(parsed.data.message)
+        )
+          dispatch(refreshChangedViews())
       })
       return
     }

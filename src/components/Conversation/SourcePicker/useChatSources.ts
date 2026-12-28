@@ -1,7 +1,6 @@
 import { useMemo } from 'react'
 import { updateConversation } from '@/redux/asyncThunks/conversation'
 import {
-  selectSelectedPickerEntry,
   selectSourceIds,
   updateSearchSettings,
   updateSources,
@@ -13,7 +12,7 @@ import type {
   SourceIds,
 } from '@/redux/types/conversation'
 import { RagMode } from '@/utils/constants/conversation'
-import { automaticUse, fileSource, mediaSource } from './pickerSources'
+import { defaultUse, fileSource, mediaSource } from './pickerSources'
 import type { PickerSource, SourceKind, SourceUse, UsedSource } from './types'
 import type { SourceCatalog } from './useSourceCatalog'
 
@@ -53,8 +52,6 @@ export const useChatSources = ({
     (state) => state.conversation.selectedMediaFiles
   )
   const libraries = useAppSelector((state) => state.library.libraries)
-  const modelLimit =
-    useAppSelector(selectSelectedPickerEntry)?.maxInputTokens ?? Infinity
   const {
     selectedFileIds,
     selectedEmbeddingIds,
@@ -182,19 +179,10 @@ export const useChatSources = ({
     }
   }
 
-  const readTokens = used.reduce(
-    (sum, { source, use }) => sum + (use === 'read' ? (source.tokens ?? 0) : 0),
-    0
-  )
   const usedKeys = new Set(used.map(({ source }) => source.key))
 
   const toggle = (source: PickerSource) =>
-    setUse(
-      source,
-      usedKeys.has(source.key)
-        ? null
-        : automaticUse(source, readTokens, modelLimit)
-    )
+    setUse(source, usedKeys.has(source.key) ? null : defaultUse(source))
 
   const clear = () =>
     change(

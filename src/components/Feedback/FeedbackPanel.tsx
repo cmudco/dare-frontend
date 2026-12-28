@@ -2,12 +2,8 @@ import type { ReactNode } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { SquarePen, X } from 'lucide-react'
 import { AssistantHistoryMenu } from '@/components/Assistant/AssistantHistoryMenu'
-import {
-  HelpTab,
-  type FeedbackStep,
-  type Emotion,
-  type FeedbackCategory,
-} from './types'
+import { HelpTab } from '@/redux/types/feedback'
+import type { FeedbackStep, Emotion, FeedbackCategory } from './types'
 import { EmotionStep } from './steps/EmotionStep'
 import { CategoryStep } from './steps/CategoryStep'
 import { DetailsStep } from './steps/DetailsStep'

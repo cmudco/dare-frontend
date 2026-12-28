@@ -21,12 +21,12 @@ interface SocketActionWithPayload {
   type: string
   payload?: Record<string, unknown>
 }
+import type { ToolApprovalDecision } from '@/utils/constants/interactionMode'
 import { io, Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
 import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
-import { SenderType } from '@/utils/constants/conversation'
 import { getWallets } from '@/redux/asyncThunks/billing'
 import { fetchConversationMessages } from '@/redux/asyncThunks/conversation'
 import type { RootState } from '@/redux/store'
@@ -36,6 +36,7 @@ import {
   closeCodeOf,
   recordSocketLifecycle,
 } from '@/utils/socketObservability'
+import { isFinalAiMessage, type SocketMessage } from '@/utils/socketMessage'
 import { reconnectOnWake } from '@/utils/socketWake'
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -93,6 +94,23 @@ export interface ClientToServerEvents {
     data: { conversationId: string; messageId?: string },
     callback: (response: SocketResponse) => void
   ) => void
+  respond_tool_approval: (
+    data: ToolApprovalPayload,
+    callback: (response: SocketResponse) => void
+  ) => void
+}
+
+export interface ToolApprovalPayload {
+  conversationId: string
+  messageId: number
+  answers: ToolCallAnswer[]
+}
+
+export interface ToolCallAnswer {
+  toolCallId: string
+  decision: ToolApprovalDecision
+  /** The whole set of arguments, when the user changed any. */
+  arguments?: Record<string, unknown>
 }
 
 export interface SocketResponse {
@@ -100,17 +118,6 @@ export interface SocketResponse {
   error?: string
   conversationId?: string
 }
-
-export interface SocketMessage {
-  type: string
-  [key: string]: unknown
-}
-
-/** The completed AI reply; the backend sends it only after the turn is billed. */
-export const isFinalAiMessage = (data: SocketMessage): boolean =>
-  data.type === 'message' &&
-  data.streaming === false &&
-  data.senderType !== SenderType.PLAYER
 
 // ════════════════════════════════════════════════════════════════════════════
 // ACTION TYPES
@@ -127,6 +134,7 @@ export const SOCKET_REGENERATE = 'socket/regenerate'
 export const SOCKET_CONTINUE_ARTIFACT = 'socket/continueArtifact'
 export const SOCKET_PAUSE_ARTIFACT = 'socket/pauseArtifact'
 export const SOCKET_STOP_GENERATION = 'socket/stopGeneration'
+export const SOCKET_RESPOND_TOOL_APPROVAL = 'socket/respondToolApproval'
 
 // Commands that start a reply, and the server event each one is sent as.
 const TURN_EVENTS: Record<
@@ -138,8 +146,8 @@ const TURN_EVENTS: Record<
   [SOCKET_REGENERATE]: 'regenerate_response',
 }
 
-const STOP_ACK_TIMEOUT_MS = 5000
-export type StopFailure = string | null
+const ACK_TIMEOUT_MS = 5000
+export type SocketFailure = string | null
 
 // ════════════════════════════════════════════════════════════════════════════
 // ACTION CREATORS
@@ -213,6 +221,11 @@ export const socketStopGeneration = (
   payload: { conversationId, messageId },
 })
 
+export const socketRespondToolApproval = (payload: ToolApprovalPayload) => ({
+  type: SOCKET_RESPOND_TOOL_APPROVAL as typeof SOCKET_RESPOND_TOOL_APPROVAL,
+  payload,
+})
+
 export const socketSendVoiceMessage = (
   conversationId: string,
   audioBlob: Blob,
@@ -235,6 +248,7 @@ export type SocketAction =
   | ReturnType<typeof socketContinueArtifact>
   | ReturnType<typeof socketPauseArtifact>
   | ReturnType<typeof socketStopGeneration>
+  | ReturnType<typeof socketRespondToolApproval>
 
 // ════════════════════════════════════════════════════════════════════════════
 // MIDDLEWARE
@@ -531,12 +545,12 @@ export function createSocketMiddleware(): Middleware {
       case SOCKET_STOP_GENERATION: {
         const activeSocket = socket
         if (!activeSocket?.connected) {
-          return Promise.resolve<StopFailure>(
+          return Promise.resolve<SocketFailure>(
             "Couldn't stop: the chat is reconnecting. Try again in a moment."
           )
         }
-        return new Promise<StopFailure>((resolve) => {
-          activeSocket.timeout(STOP_ACK_TIMEOUT_MS).emit(
+        return new Promise<SocketFailure>((resolve) => {
+          activeSocket.timeout(ACK_TIMEOUT_MS).emit(
             'stop_generation',
             typedAction.payload as {
               conversationId: string
@@ -556,6 +570,31 @@ export function createSocketMiddleware(): Middleware {
               }
             }
           )
+        })
+      }
+
+      // Resolves to why the answer was not recorded, or null once it was.
+      case SOCKET_RESPOND_TOOL_APPROVAL: {
+        const activeSocket = socket
+        if (!activeSocket?.connected) {
+          return Promise.resolve<SocketFailure>(
+            'The chat is reconnecting. Try again in a moment.'
+          )
+        }
+        return new Promise<SocketFailure>((resolve) => {
+          activeSocket
+            .timeout(ACK_TIMEOUT_MS)
+            .emit(
+              'respond_tool_approval',
+              typedAction.payload as unknown as ToolApprovalPayload,
+              (err, response) => {
+                resolve(
+                  err
+                    ? "The server didn't confirm your answer. Try again."
+                    : (response.error ?? null)
+                )
+              }
+            )
         })
       }
 

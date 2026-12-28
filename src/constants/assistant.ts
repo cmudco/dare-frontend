@@ -17,9 +17,9 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     {
       title: 'Questions about your dashboard?',
       suggestions: [
-        'Summarise my usage so far',
+        'What needs my attention?',
+        'Which model do I spend the most on?',
         'What does Environmental Impact measure?',
-        'How are input and output tokens counted?',
       ],
     },
   ],
@@ -29,7 +29,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
       title: 'Questions about this chat?',
       suggestions: [
         "What's set up in this chat?",
-        'How do I attach files to a chat?',
+        'Why did my last reply fail?',
         'Which retrieval mode should I use?',
       ],
     },
@@ -79,12 +79,24 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     },
   ],
   [
+    /^\/knowledge-graphs/,
+    {
+      title: 'Working with knowledge graphs?',
+      suggestions: [
+        "Why isn't my graph finished?",
+        'How do I use a graph in a chat?',
+        'What do relationships add to a graph?',
+      ],
+    },
+  ],
+  [
     /^\/workflows/,
     {
       title: 'Building a workflow?',
       suggestions: [
         'How do I build a workflow?',
         'What can a workflow step do?',
+        'Did my last run fail?',
       ],
     },
   ],
@@ -137,7 +149,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     {
       title: 'Connecting integrations?',
       suggestions: [
-        'What is an MCP integration?',
+        'Which services have I connected?',
         'How do I connect an MCP server?',
         'How do I use MCP tools in a chat?',
       ],
@@ -170,7 +182,7 @@ const DEFAULT_INTRO: AssistantPageIntro = {
   title: 'How can I help?',
   suggestions: [
     'What can DARE do?',
-    'Where should I start?',
+    'What needs my attention?',
     'Which model should I use?',
   ],
 }
@@ -220,6 +232,30 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Looking through your prompts',
     done: 'Looked through your prompts',
   },
+  list_my_graphs: {
+    running: 'Checking your knowledge graphs',
+    done: 'Checked your knowledge graphs',
+  },
+  list_my_workflows: {
+    running: 'Checking your workflows',
+    done: 'Checked your workflows',
+  },
+  list_my_research: {
+    running: 'Checking your research projects',
+    done: 'Checked your research projects',
+  },
+  list_my_connections: {
+    running: 'Checking your connected services',
+    done: 'Checked your connected services',
+  },
+  get_usage_breakdown: {
+    running: 'Adding up your usage',
+    done: 'Added up your usage',
+  },
+  list_suggestions: {
+    running: 'Looking for what needs attention',
+    done: 'Looked for what needs attention',
+  },
   propose_changes: {
     running: 'Drafting the changes',
     done: 'Drafted the changes',
@@ -255,6 +291,11 @@ const ACTION_TITLES: Record<ProposalActionType, (name: string) => string> = {
     `Remove from project “${name}”`,
   [ProposalActionType.DELETE_PROJECT]: (name) => `Delete project “${name}”`,
   [ProposalActionType.DELETE_CONVERSATIONS]: () => 'Delete chats',
+  [ProposalActionType.ADD_GRAPH_TO_CHATS]: (name) => `Use graph “${name}”`,
+  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: (name) =>
+    `Stop using graph “${name}”`,
+  [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
+    'Search instead of reading in full',
   [ProposalActionType.CREATE_AGENT]: (name) => `Create agent “${name}”`,
 }
 

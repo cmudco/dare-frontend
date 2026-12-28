@@ -10,6 +10,7 @@ import {
   Server,
   Wrench,
   Settings2,
+  ShieldCheck,
 } from 'lucide-react'
 
 export type TooltipPlacement = 'top' | 'bottom' | 'left' | 'right' | 'center'
@@ -65,8 +66,17 @@ const BASE_STEPS: ConversationTourStep[] = [
     target: '[data-tour="model-picker"]',
     title: 'Choose Your AI Model',
     description:
-      'Pick from GPT-4, Claude, Gemini, and more. Different models excel at different tasks — code, reasoning, creativity.',
+      'Pick from GPT, Claude, Gemini, and more. Different models excel at different tasks — code, reasoning, creativity.',
     icon: Cpu,
+    placement: 'top',
+  },
+  {
+    id: 'interaction-mode',
+    target: '[data-tour="interaction-mode"]',
+    title: 'Choose How Much the AI Does',
+    description:
+      'Manual does one action per reply and asks before it uses the web or runs code. Augmented asks before it uses a connected service, and Automated carries the task through.',
+    icon: ShieldCheck,
     placement: 'top',
   },
   // Remaining toolbar steps left-to-right

@@ -17,6 +17,7 @@ export const initialState: ConversationState = {
   searchQuery: '',
   activeConversationMessages: [],
   pendingActiveGenerationIds: [],
+  approvalDrafts: {},
   selectedModel: null,
   textModeModel: null,
   latestConversationSave: {},

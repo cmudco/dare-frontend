@@ -7,6 +7,7 @@
 
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import type { AppDispatch, RootState } from '../store'
+import { selectProviderTools } from '../conversationSlice'
 import type {
   AttachedImage,
   Conversation,
@@ -37,6 +38,7 @@ const buildTurnOptions = (
   activeConversation: Conversation
 ) => {
   const { conversation } = state
+  const providerTools = selectProviderTools(state)
 
   return {
     file_ids: activeConversation.selectedFileIds ?? [],
@@ -70,11 +72,9 @@ const buildTurnOptions = (
       activeConversation.documentSimilarityThreshold,
     rag_mode: activeConversation.ragMode ?? RagMode.ADVANCED,
     history_limit: activeConversation.historyLimit,
-    web_search_enabled: conversation.webSearchEnabled,
-    web_fetch_enabled:
-      activeConversation.webFetchEnabled ?? conversation.webFetchEnabled,
-    code_sandbox_enabled:
-      activeConversation.codeSandboxEnabled ?? conversation.codeSandboxEnabled,
+    web_search_enabled: providerTools.webSearchEnabled,
+    web_fetch_enabled: providerTools.webFetchEnabled,
+    code_sandbox_enabled: providerTools.codeSandboxEnabled,
     image_generation_enabled: conversation.imageGenerationEnabled,
     image_generation_settings: {
       size: conversation.imageGenerationSettings.size,

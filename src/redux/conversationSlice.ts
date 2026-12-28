@@ -17,6 +17,7 @@ import {
   cloneConversation,
   updateConversationFeedbackTracking,
   deleteMessage,
+  dismissNextAction,
   fetchConversationSummaries,
   fetchSharedConversations,
   toggleFavoriteConversation,
@@ -33,6 +34,7 @@ import {
   moveConversationsToProject,
 } from './asyncThunks/project'
 import {
+  ApprovalDraft,
   ModelSettings,
   ConversationState,
   SearchSettings,
@@ -62,8 +64,10 @@ import {
 import { EMPTY_BRIEFS, isEnsembleActive } from '@/utils/ensemble'
 import type {
   ToolCallPendingEvent,
+  ToolCallAwaitingApprovalEvent,
   ToolCallArgsProgressEvent,
   ToolCallExecutingEvent,
+  ToolApprovalsAnsweredEvent,
   ToolCallResultEvent,
   ToolRoundsCappedEvent,
   ContextTraceEvent,
@@ -78,6 +82,12 @@ import {
 } from './utils/modelSyncHelpers'
 import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
+import {
+  InteractionMode,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
+import { selectDefaultInteractionMode } from './userSlice'
+import { refreshChangedViews } from './asyncThunks/assistant'
 import { FileStatus } from '@/utils/constants/file'
 
 const isTextMode = (state: ConversationState) =>
@@ -368,6 +378,31 @@ const conversationSlice = createSlice({
       }
       if (state.activeConversation)
         Object.assign(state.activeConversation, patch)
+    },
+    /** Keeps what the user changed on an approval card until they answer it. */
+    draftApproval(
+      state,
+      action: PayloadAction<{ toolCallId: string; draft: ApprovalDraft }>
+    ) {
+      const { toolCallId, draft } = action.payload
+      state.approvalDrafts[toolCallId] = {
+        ...state.approvalDrafts[toolCallId],
+        ...draft,
+      }
+    },
+    updateManualTool(
+      state,
+      action: PayloadAction<{
+        conversationId: string
+        tool: ProviderTool
+        on: boolean
+      }>
+    ) {
+      const { conversationId, tool, on } = action.payload
+      const chat = state.activeConversation
+      if (chat?.conversationId !== conversationId) return
+      const others = (chat.manualTools ?? []).filter((item) => item !== tool)
+      chat.manualTools = on ? [...others, tool] : others
     },
     updateSearchSettings(
       state,
@@ -766,6 +801,34 @@ const conversationSlice = createSlice({
         if (state.activeConversation?.conversationId === conversationId) {
           state.activeConversation = action.payload
         }
+      })
+      .addCase(refreshChangedViews.fulfilled, (state, action) => {
+        const saved = action.payload
+        const open = state.activeConversation
+        // The user may have opened another chat meanwhile.
+        if (!saved || saved.conversationId !== open?.conversationId) return
+        open.ragMode = saved.ragMode
+        open.selectedGraphIds = saved.selectedGraphIds
+        open.selectedFolderIds = saved.selectedFolderIds
+        open.selectedReadFolderIds = saved.selectedReadFolderIds
+        open.selectedFileIds = saved.selectedFileIds
+        open.selectedEmbeddingIds = saved.selectedEmbeddingIds
+        // A change moves documents between read and searched; it adds none.
+        selectSources(
+          state,
+          [
+            ...state.selectedFiles,
+            ...state.selectedEmbeddings,
+            ...state.selectedMediaFiles,
+          ],
+          open
+        )
+      })
+      .addCase(dismissNextAction.fulfilled, (state, action) => {
+        const message = state.activeConversationMessages.find(
+          ({ id }) => id === action.meta.arg
+        )
+        if (message) message.nextAction = null
       })
       .addCase(updateConversation.rejected, (state, action) => {
         state.loading = false
@@ -1279,9 +1342,15 @@ const conversationSlice = createSlice({
           }
         }
       )
-      // Tool Call Executing - arguments complete, tool is running
+      // Arguments complete: the call waits for the user, or is running
       .addMatcher(
-        (action): action is { type: string; payload: ToolCallExecutingEvent } =>
+        (
+          action
+        ): action is {
+          type: string
+          payload: ToolCallAwaitingApprovalEvent | ToolCallExecutingEvent
+        } =>
+          action.type === 'socket/tool_call_awaiting_approval' ||
           action.type === 'socket/tool_call_executing',
         (state, action) => {
           const { messageId, toolCallId } = action.payload
@@ -1300,7 +1369,8 @@ const conversationSlice = createSlice({
           let toolCall = msg.toolCalls.find((tc) => tc.id === toolCallId)
           if (
             toolCall?.status === ToolCallStatus.COMPLETED ||
-            toolCall?.status === ToolCallStatus.FAILED
+            toolCall?.status === ToolCallStatus.FAILED ||
+            toolCall?.status === ToolCallStatus.CANCELLED
           ) {
             return
           }
@@ -1311,13 +1381,40 @@ const conversationSlice = createSlice({
               toolName: action.payload.toolName,
               serverSlug: action.payload.serverSlug,
               origin: action.payload.origin,
-              status: ToolCallStatus.EXECUTING,
+              status: action.payload.status,
               round: action.payload.round,
             }
             msg.toolCalls.push(toolCall)
           }
-          toolCall.status = ToolCallStatus.EXECUTING
+          // A new request starts from what the AI sent, whatever an earlier one held.
+          if (action.payload.status === ToolCallStatus.AWAITING_APPROVAL)
+            delete state.approvalDrafts[toolCallId]
+          toolCall.status = action.payload.status
           toolCall.arguments = action.payload.arguments
+        }
+      )
+      .addMatcher(
+        (
+          action
+        ): action is { type: string; payload: ToolApprovalsAnsweredEvent } =>
+          action.type === 'socket/tool_approvals_answered',
+        (state, action) => {
+          const { messageId, calls, approvedTools, manualTools } =
+            action.payload
+          const message = state.activeConversationMessages.find(
+            ({ id }) => Number(id) === messageId
+          )
+          if (!message || !state.activeConversation) return
+          state.activeConversation.approvedTools = approvedTools
+          state.activeConversation.manualTools = manualTools
+          for (const answered of calls) {
+            delete state.approvalDrafts[answered.id]
+            const call = message.toolCalls?.find(({ id }) => id === answered.id)
+            // The turn may already have moved on with it.
+            if (call?.status !== ToolCallStatus.AWAITING_APPROVAL) continue
+            call.status = answered.status
+            call.arguments = answered.arguments
+          }
         }
       )
       // Tool Call Result - tool finished (completed or failed)
@@ -1327,6 +1424,7 @@ const conversationSlice = createSlice({
         (state, action) => {
           const { messageId, toolCallId, status, origin, error } =
             action.payload
+          delete state.approvalDrafts[toolCallId]
           if (messageId == null) return
           const msg = state.activeConversationMessages.find(
             (m) => m.id.toString() === messageId.toString()
@@ -1350,10 +1448,7 @@ const conversationSlice = createSlice({
             }
             msg.toolCalls.push(toolCall)
           }
-          toolCall.status =
-            status === ToolCallStatus.COMPLETED
-              ? ToolCallStatus.COMPLETED
-              : ToolCallStatus.FAILED
+          toolCall.status = status
           // Exactly one result field is set, keyed by origin
           switch (origin) {
             case ToolCallOrigin.DARE:
@@ -1487,6 +1582,7 @@ const conversationSlice = createSlice({
             const activeCalls = message.toolCalls?.filter(
               (toolCall) =>
                 toolCall.status === ToolCallStatus.PENDING ||
+                toolCall.status === ToolCallStatus.AWAITING_APPROVAL ||
                 toolCall.status === ToolCallStatus.EXECUTING
             )
             if (!message.streaming && !activeCalls?.length) return
@@ -1524,6 +1620,8 @@ export const {
   updateAudioTranscriptionSettings,
   setIsTranscribingAudio,
   updateModelSettings,
+  draftApproval,
+  updateManualTool,
   updateSearchSettings,
   toggleDropdown,
   setHoveredModel,
@@ -1650,5 +1748,44 @@ export const selectChatTokenTotals = createSelector(
 /** A dropped document still uploading; sending now would leave it out. */
 export const selectAttachmentsUploading = (state: RootState) =>
   state.conversation.chatAttachments.some((item) => item.fileId === null)
+
+/** The mode the open chat runs in: its own, else the user's default. */
+/** The server refuses a send until this socket has joined the chat's room. */
+export const selectChatJoined = ({ conversation, socket }: RootState) =>
+  socket.connected &&
+  !!conversation.activeConversation &&
+  socket.subscribedConversations.includes(
+    conversation.activeConversation.conversationId
+  )
+
+export const selectInteractionMode = (state: RootState) =>
+  state.conversation.activeConversation?.interactionMode ??
+  selectDefaultInteractionMode(state)
+
+/** Which provider tools the next message may use: Manual keeps its own list. */
+export const selectProviderTools = createSelector(
+  [
+    (state: RootState) => state.conversation.activeConversation,
+    selectInteractionMode,
+    (state: RootState) => state.conversation.webSearchEnabled,
+    (state: RootState) => state.conversation.webFetchEnabled,
+    (state: RootState) => state.conversation.codeSandboxEnabled,
+  ],
+  (chat, mode, webSearchEnabled, webFetchEnabled, codeSandboxEnabled) => {
+    if (mode === InteractionMode.MANUAL) {
+      const turnedOn = new Set(chat?.manualTools)
+      return {
+        webSearchEnabled: turnedOn.has(ProviderTool.WEB_SEARCH),
+        webFetchEnabled: turnedOn.has(ProviderTool.WEB_FETCH),
+        codeSandboxEnabled: turnedOn.has(ProviderTool.CODE_SANDBOX),
+      }
+    }
+    return {
+      webSearchEnabled: chat?.webSearchEnabled ?? webSearchEnabled,
+      webFetchEnabled: chat?.webFetchEnabled ?? webFetchEnabled,
+      codeSandboxEnabled: chat?.codeSandboxEnabled ?? codeSandboxEnabled,
+    }
+  }
+)
 
 export default conversationSlice.reducer

@@ -4,10 +4,13 @@ import { ChevronDown } from 'lucide-react'
 import { RootState } from '../../redux/store'
 import { isSenderMessage } from '../../redux/types/conversation'
 import Message from './Message'
+import { NextActionCard } from './NextAction/NextActionCard'
 import { useAutoScroll } from '../../hooks/useAutoScroll'
 
 interface MessageListProps {
   onEditMessage?: (id: string, content: string) => void
+  /** Set when the user may write in this chat. */
+  onChangeStep?: (step: string) => void
   shouldShowAutoFeedbackModal?: boolean
   conversationId?: string
   scrollToBottomRequest?: number
@@ -15,6 +18,7 @@ interface MessageListProps {
 
 const MessageList = ({
   onEditMessage,
+  onChangeStep,
   shouldShowAutoFeedbackModal,
   conversationId,
   scrollToBottomRequest = 0,
@@ -40,6 +44,7 @@ const MessageList = ({
     return last?.streaming ? last.id : undefined
   }, [messages])
   const isStreaming = Boolean(streamingMessageId)
+  const latest = messages[messages.length - 1]
 
   // Later turns answer the old text, so only the latest message can change,
   // and only once its reply is done.
@@ -110,6 +115,16 @@ const MessageList = ({
             )
           )
         })}
+        {onChangeStep && !isStreaming && latest?.nextAction && (
+          <div className='mb-4 w-full max-w-[95%] min-w-0 px-3 sm:pr-5 sm:pl-15'>
+            <NextActionCard
+              key={latest.id}
+              messageId={latest.id}
+              action={latest.nextAction}
+              onChangeStep={onChangeStep}
+            />
+          </div>
+        )}
         <div ref={anchorRef} />
       </div>
 

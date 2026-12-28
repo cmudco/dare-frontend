@@ -22,6 +22,7 @@ import {
   deleteMultipleConversationsAPI,
   cloneConversationAPI,
   deleteMessageAPI,
+  dismissNextActionAPI,
   getConversationSummariesAPI,
   getSharedConversationsAPI,
   toggleFavoriteConversationAPI,
@@ -430,6 +431,19 @@ export const deleteMessage = createAsyncThunk<
     return messageId
   } catch (error) {
     console.error('Error deleting message:', error)
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
+/** Takes the next-step card off a reply. */
+export const dismissNextAction = createAsyncThunk<
+  void,
+  string,
+  { rejectValue: string }
+>('conversation/dismissNextAction', async (messageId, thunkAPI) => {
+  try {
+    await dismissNextActionAPI(messageId)
+  } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)
   }
 })

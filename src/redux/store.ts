@@ -27,6 +27,7 @@ import researchReducer from './researchSlice'
 import libraryReducer from './librarySlice'
 import projectReducer from './projectSlice'
 import assistantReducer from './assistantSlice'
+import suggestionReducer from './suggestionSlice'
 import releaseNotesReducer from './releaseNotesSlice'
 import assessmentReducer from './assessmentSlice'
 import { userLogout } from './asyncThunks/user'
@@ -68,6 +69,7 @@ const appReducer = combineReducers({
   project: projectReducer,
   ensemble: ensembleReducer,
   assistant: assistantReducer,
+  suggestion: suggestionReducer,
   releaseNotes: releaseNotesReducer,
   assessment: assessmentReducer,
   messageQueue: messageQueueReducer,

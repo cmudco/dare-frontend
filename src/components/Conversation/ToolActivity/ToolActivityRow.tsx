@@ -65,7 +65,8 @@ export const ToolActivityRow: React.FC<ToolActivityRowProps> = ({
 
   const hasDetail =
     (toolCall.status === ToolCallStatus.COMPLETED && !!result) ||
-    (toolCall.status === ToolCallStatus.FAILED && !!toolCall.error)
+    (toolCall.status === ToolCallStatus.FAILED && !!toolCall.error) ||
+    toolCall.status === ToolCallStatus.CANCELLED
 
   return (
     <div
@@ -124,6 +125,12 @@ export const ToolActivityRow: React.FC<ToolActivityRowProps> = ({
             <div className='mt-2 rounded-sm bg-destructive/10 p-2 text-xs text-destructive'>
               {toolCall.error}
             </div>
+          )}
+
+          {toolCall.status === ToolCallStatus.CANCELLED && (
+            <p className='mt-2 text-xs text-muted-foreground'>
+              {toolCall.error}
+            </p>
           )}
 
           <details className='mt-2 text-xs text-muted-foreground'>

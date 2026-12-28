@@ -22,6 +22,10 @@ Use **Set as Default Prompt** when saving a prompt in **Templates → Prompts** 
 
 The [conversation context panel](/help/user-guide/conversations-and-models) can show **Memory** when the feature is enabled for your account. Use **See what it remembers** to inspect saved memory before relying on it in later conversations. Memory and selected conversation references are separate controls.
 
+**AI Interaction Mode**, also under [**Chat**](/settings/chat), sets how much the AI may do on its own in your chats and in Ask DARE. A chat where you picked a mode keeps that one. See [Conversations and models](/help/user-guide/conversations-and-models) for what each mode does.
+
+**Suggestions from Ask DARE**, on the same tab, sets whether Ask DARE points things out with a card (**Suggest**), only a dot (**Quiet**) or not at all (**Off**). Kinds of suggestion you turned off are listed below it with **Turn back on**. See [Find your way around](/help/user-guide/find-your-way-around).
+
 ### Export, restore or delete data
 
 In [**Settings → Data**](/settings/data), open **Your data and account**:

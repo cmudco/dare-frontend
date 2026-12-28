@@ -1,3 +1,8 @@
+import type {
+  InteractionMode,
+  NextActionKind,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
 import {
   SenderType,
   FeedbackType,
@@ -59,6 +64,11 @@ export interface Conversation {
   audioTranscriptionEnabled?: boolean
   artifactsEnabled?: boolean
   memoryEnabled?: boolean
+  /** This chat's own mode; null follows the user's default. */
+  interactionMode?: InteractionMode | null
+  /** Tools the user stopped being asked about in this chat. */
+  approvedTools?: string[]
+  manualTools?: ProviderTool[] // Provider tools turned on for Manual mode here
   // Conversation persists the *real* LLM FK only — LiteLLM-routed models are
   // never persisted at conversation level (they're per-message audit fields).
   selectedModel?: number | null
@@ -204,6 +214,14 @@ export interface Message {
   deliberation?: Deliberation | null
   /** The ensemble workflow run behind a panel or council answer. */
   workflowRunId?: number | null
+  /** The one-click way on from this reply, until the user takes or closes it. */
+  nextAction?: NextAction | null
+}
+
+export interface NextAction {
+  kind: NextActionKind
+  /** An instruction that makes sense on its own. */
+  step: string
 }
 
 export type EstimatedUsageField = 'inputTokens' | 'outputTokens'
@@ -719,7 +737,15 @@ export interface AudioTranscriptionSettings {
   language: LanguageCode
 }
 
+/** What the user changed on a waiting call before answering it. */
+export interface ApprovalDraft {
+  leftOut?: boolean
+  arguments?: Record<string, unknown>
+}
+
 export interface ConversationState {
+  /** By tool call id; kept here so that leaving the chat loses nothing. */
+  approvalDrafts: Record<string, ApprovalDraft>
   conversationListStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   modelCatalogStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   conversations: Conversation[]

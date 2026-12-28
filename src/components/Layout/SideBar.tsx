@@ -16,6 +16,7 @@ import {
 import { ChevronLeftIcon } from '@heroicons/react/20/solid'
 import { TooltipProvider } from '../ui/tooltip'
 import SidebarNavItem from './SidebarNavItem'
+import { SidebarTooltip } from './SidebarTooltip'
 import { useCanAccessResearch } from '@/hooks/useCanAccessResearch'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
@@ -80,7 +81,7 @@ const NESTED_ROUTE_PATHS = [
 const Sidebar = () => {
   const location = useLocation()
   const dispatch = useAppDispatch()
-  const [isCollapsed, setIsCollapsed] = useState(false)
+  const [isCollapsed, setIsCollapsed] = useState(true)
   const hasOwnedGroups = useAppSelector(
     (state) => state.billing.ownedGroups.length > 0
   )
@@ -109,14 +110,12 @@ const Sidebar = () => {
     }
   }, [location.pathname, dispatch])
 
-  // Follows the phone breakpoint only when it is crossed, so resizing the
-  // window leaves a sidebar the user collapsed or opened as it is.
+  // An open sidebar would cover a phone screen, so narrowing to one closes it.
   useEffect(() => {
     const narrow = window.matchMedia('(max-width: 767px)')
-    const sync = () => setIsCollapsed(narrow.matches)
-    narrow.addEventListener('change', sync)
-    sync()
-    return () => narrow.removeEventListener('change', sync)
+    const collapse = () => narrow.matches && setIsCollapsed(true)
+    narrow.addEventListener('change', collapse)
+    return () => narrow.removeEventListener('change', collapse)
   }, [])
 
   interface MenuItem {
@@ -183,6 +182,8 @@ const Sidebar = () => {
         <div className='flex items-center justify-between p-4'>
           <button
             onClick={() => setIsCollapsed(!isCollapsed)}
+            aria-label={isCollapsed ? 'Open sidebar' : 'Close sidebar'}
+            aria-expanded={!isCollapsed}
             className={`absolute top-4 -right-4 z-10 mt-1 translate-x-0 transform rounded-full border-2 border-border bg-background p-1 transition-all hover:bg-accent`}
           >
             <ChevronLeftIcon
@@ -206,38 +207,42 @@ const Sidebar = () => {
 
           <div className='sticky bottom-0 z-10 mt-auto bg-sidebar'>
             {/* Tutorial button */}
-            <button
-              onClick={handleStartTutorial}
-              className='flex w-full press items-center rounded-lg p-3 text-start leading-tight outline-hidden [--press-scale:1.03_0.92] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
-            >
-              <div
-                className={`relative mr-4 transition-[margin] duration-300 ${isCollapsed ? 'ml-[9px]' : ''}`}
-              >
-                <AcademicCapIcon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
-              </div>
-              <span
-                className={`whitespace-nowrap transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : ''}`}
-              >
-                Tutorial
-              </span>
-            </button>
-
-            {showResearchTools && (
+            <SidebarTooltip label='Tutorial' enabled={isCollapsed}>
               <button
-                onClick={handleGoToResearchTools}
+                onClick={handleStartTutorial}
                 className='flex w-full press items-center rounded-lg p-3 text-start leading-tight outline-hidden [--press-scale:1.03_0.92] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
               >
                 <div
                   className={`relative mr-4 transition-[margin] duration-300 ${isCollapsed ? 'ml-[9px]' : ''}`}
                 >
-                  <ArrowTopRightOnSquareIcon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
+                  <AcademicCapIcon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
                 </div>
                 <span
                   className={`whitespace-nowrap transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : ''}`}
                 >
-                  Research Tools
+                  Tutorial
                 </span>
               </button>
+            </SidebarTooltip>
+
+            {showResearchTools && (
+              <SidebarTooltip label='Research Tools' enabled={isCollapsed}>
+                <button
+                  onClick={handleGoToResearchTools}
+                  className='flex w-full press items-center rounded-lg p-3 text-start leading-tight outline-hidden [--press-scale:1.03_0.92] hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus:bg-sidebar-accent focus:text-sidebar-accent-foreground'
+                >
+                  <div
+                    className={`relative mr-4 transition-[margin] duration-300 ${isCollapsed ? 'ml-[9px]' : ''}`}
+                  >
+                    <ArrowTopRightOnSquareIcon className='h-5 w-5 shrink-0 font-bold transition-all duration-300' />
+                  </div>
+                  <span
+                    className={`whitespace-nowrap transition-opacity duration-300 ${isCollapsed ? 'opacity-0' : ''}`}
+                  >
+                    Research Tools
+                  </span>
+                </button>
+              </SidebarTooltip>
             )}
 
             {bottomItems.map((item) => (

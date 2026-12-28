@@ -10,9 +10,11 @@
  */
 export enum ToolCallStatus {
   PENDING = 'pending',
+  AWAITING_APPROVAL = 'awaiting_confirmation',
   EXECUTING = 'executing',
   COMPLETED = 'completed',
   FAILED = 'failed',
+  CANCELLED = 'cancelled',
 }
 
 /** Message-level state for a bounded multi-round tool loop. */
