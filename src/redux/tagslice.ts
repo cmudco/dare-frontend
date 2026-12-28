@@ -2,6 +2,7 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialTagState } from './initialState/tags'
 import { Tag } from './types/tags'
 import { addTag, editTag, getTags, removeTag } from './asyncThunks/tag'
+import { userLogout } from './asyncThunks/user'
 
 const tagSlice = createSlice({
   name: 'tags',
@@ -9,6 +10,7 @@ const tagSlice = createSlice({
   reducers: {},
   extraReducers: (builder) => {
     builder
+      .addCase(userLogout.pending, () => initialTagState)
       .addCase(getTags.pending, (state) => {
         state.loading = true
         state.error = null

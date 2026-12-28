@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { selectReadFileIds } from '@/redux/conversationSlice'
 import { useAppSelector } from '@/redux/hooks'
 import type { Message } from '@/redux/types/conversation'
 import { filesReadInFull } from '@/utils/usageDetails'
@@ -21,19 +22,17 @@ const tokensOf = (ids: number[], size: SourceSizeState) =>
  * read that are no longer picked.
  */
 export const useNextMessageFiles = (lastReply: Message | undefined) => {
-  const selectedFiles = useAppSelector(
-    (state) => state.conversation.selectedFiles
-  )
+  const readIds = useAppSelector(selectReadFileIds)
   const modelRef = useAppSelector((state) => state.conversation.selectedModel)
   const { addedIds, removedIds } = useMemo(() => {
     const read = filesReadInFull(lastReply)
     if (!read) return { addedIds: [], removedIds: [] }
-    const picked = new Set(selectedFiles.map((file) => file.id))
+    const picked = new Set(readIds)
     return {
       addedIds: [...picked].filter((id) => !read.has(id)),
       removedIds: [...read].filter((id) => !picked.has(id)),
     }
-  }, [lastReply, selectedFiles])
+  }, [lastReply, readIds])
   const addedSize = useSourceSize(addedIds, NO_FOLDERS, modelRef)
   const removedSize = useSourceSize(removedIds, NO_FOLDERS, modelRef)
 

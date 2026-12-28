@@ -26,7 +26,7 @@ You can skip the upload form: drag a file onto an open conversation.
 2. Drop a document (the same types and 100 MB limit as above), and it uploads while a chip above the message box shows **Uploading…**. **Send** waits until the upload finishes.
 3. When the chip reads **Read in full**, the model receives the whole document from your next message on. No processing wait applies. Choose the chip's **×** to stop sending it in this conversation; the file stays in Sources.
 
-Dropped documents are saved to [**Sources**](/files) in a folder named after the conversation, or in **Misc files** while the conversation has no title yet. They are **Not indexed**, so the **Embeddings** tab can't search them. To search one, open its **Actions** menu in Sources and choose **Index for search**. Until then, a project set to **Embedding search** reads a not-indexed document in full instead.
+Dropped documents are saved to [**Sources**](/files) in a folder named after the conversation, or in **Misc files** while the conversation has no title yet. They are **Not indexed**, so a conversation can only read them in full, not search them. To search one, open its **Actions** menu in Sources and choose **Index for search**. Until then, a project set to **Embedding search** reads a not-indexed document in full instead.
 
 ### Organize and inspect your files
 
@@ -39,43 +39,56 @@ To see how many tokens a file takes, choose **Tokens** in its **Actions** menu. 
 
 Deleting a file moves it to **Recently deleted** in the Sources menu. From there you can restore it or choose **Delete permanently**.
 
-You can also assign tags in the upload form. Tags organize files; they do not grant another user access to them. In a conversation, the **Tags**, **Folders** and **Libraries** tabs let you select a collection instead of individual files, where those collections are available.
+You can also assign tags in the upload form. Tags organize files; they do not grant another user access to them. In a conversation, the tag icon in the source picker narrows the list to files with one tag.
 
 The upload form's gear opens chunk settings. **Chunk size** is the number of characters per piece; **Overlap** is the number carried into the next piece. Keep the current values for the first exercise. If you change them, test a small upload and check whether the retrieved passages still contain the facts you need.
 
 ### Select how the conversation uses the document
 
-Open the folder icon in the conversation toolbar. It contains separate **Embeddings** and **Files** tabs.
+Open the folder icon in the conversation toolbar. The number beside it is how many sources the conversation uses.
 
-| Selection      | What the model receives                                     | Use it for                                                            |
-| -------------- | ----------------------------------------------------------- | --------------------------------------------------------------------- |
-| **Embeddings** | Retrieved passages from the selected documents.             | A specific question in a longer document.                             |
-| **Files**      | The selected document's full text, subject to model limits. | A short document, an overall summary or a question about structure.   |
-| Both tabs      | Retrieved passages and full document text.                  | A task that needs both; expect more context and possible extra usage. |
+**On the left** are all your sources in one list: files, folders, libraries, knowledge graphs and media. Search by name, choose a type above the list, filter by tag, or sort by date or name. Choose a row to add it; choose it again to remove it.
 
-Under **Files**, a note shows how many tokens the selected files take when the model can read them in full. If they are too long for the model, the context meter next to the send button turns red and its card shows the count against the model's limit. You can still send; to stay within the limit, untick some files, pick a model with a larger context window, or select them under **Embeddings** so the conversation searches them instead.
+**On the right**, under **In this chat**, is what the conversation uses, in two sections:
 
-Every uploaded file is listed, and files you can't select yet appear at the top, greyed out:
+| Section                         | What the model receives                                           | Use it for                                                          |
+| ------------------------------- | ----------------------------------------------------------------- | ------------------------------------------------------------------- |
+| **Searched**                    | The passages that best match each question.                       | A specific question in a longer document, or many documents.        |
+| **Read in full (full context)** | The whole text, with every message, as long as it fits the model. | A short document, an overall summary or a question about structure. |
 
-- **Processing** files show their current step. They become selectable on their own when processing finishes; you don't need to reload the page.
-- **Failed** files and scanned documents that need OCR show the reason. Choose **Fix in Sources** to open **Needs attention**, where you can retry or run OCR.
+New picks are sorted for you: short files are read in full, longer files and folders are searched. To change one, use the switch on its row: the magnifier searches it, the book reads it in full. Libraries and knowledge graphs are always searched, and images are always sent whole.
 
-The **Graphs** tab lists your knowledge graphs. Picking one ticks its documents under **Embeddings** and switches retrieval to Graph mode. The conversation remembers the graph you picked, not just its documents: if two graphs are built from the same files, only the picked one is ticked, and answers use only that graph's relationships. A graph with names only never uses relationships built in another graph, and documents ticked without a graph use no relationships.
+**Read in full (full context)** shows how many tokens those sources take and how many the model can read. The numbers turn red when they don't fit. You can still send; to stay within the limit, switch some sources to search, remove them, or pick a model with a larger context window.
 
-Select the document in the intended tab, then choose **Done**. The selection summary shows what is included. Use **Clear** to remove selections you no longer need.
+A folder stays live: files you add to it later are used from your next message. Your picks and search settings are saved with the conversation.
 
-To change retrieval behavior, open the gear inside the file-selection panel. In **Vector database settings**, review **Retrieval mode**:
+When you share a conversation, people who copy it get the files its folders and graphs held when you shared it. Files you add later stay private until you share it again.
 
-- **Fast** uses a direct vector lookup.
-- **Thorough** adds query analysis, hybrid retrieval and reranking.
-- **Autonomous** lets the model make document-search calls across multiple rounds.
+Some rows carry a note. An underlined one opens the page where you can fix it:
 
-These are retrieval choices, separate from **Basic** and **Advanced** upload processing.
+- **Still processing** files can be picked when processing finishes; you don't need to reload the page.
+- **Failed** and **Needs OCR** files show the reason when you point at the note.
+- **Not indexed** files can be read in full but not searched. In a folder, search skips them.
 
-| Retrieval control        | What it changes                                                                                                                                                                                                              |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Context snippets**     | Limits the number of passages retained for context. More passages can increase token usage; they do not necessarily improve the answer.                                                                                      |
-| **Similarity threshold** | In **Fast** mode, drops passages below the selected score. A higher threshold can remove useful matches. Setting it to **0** keeps the top passages without the score filter. This control is not shown for the other modes. |
+Picking a knowledge graph searches its documents and switches the search style to **Graph**. Answers use only the relationships of the graphs you picked, even when another graph covers the same files. A graph with names only has no relationships to use.
+
+Use **Clear all** to start over, and **Done** to close the picker.
+
+#### Change how the conversation searches
+
+The settings sit under the **Searched** heading. Choose the heading's summary, such as **Thorough, 4 passages**, to hide or show them.
+
+- **Fast** makes one direct lookup.
+- **Thorough** looks wider, then keeps the best passages.
+- **Autonomous** lets the model search again until it has enough.
+- **Graph** works like Thorough and also follows names across documents.
+
+These are search choices, separate from **Basic** and **Advanced** upload processing.
+
+| Setting           | What it changes                                                                                                                                                                            |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Passages**      | How many passages the model gets, from 1 to 20. More passages can increase token usage; they do not necessarily improve the answer.                                                        |
+| **Minimum match** | Shown for **Fast** only. Drops passages below this score. A higher value can remove useful matches; at the lowest value it is **Off** and the best passages are kept whatever their score. |
 
 Start with the current values, then change one setting at a time. If a response offers **Show Matched Snippets**, open it and check the passages against your question. The control appears only when snippets were returned. A high score describes a match, not whether the model's claim is correct.
 
@@ -92,19 +105,19 @@ Each participant needs 2 sheets of paper.
 The budget has not been set.
 ```
 
-1. Start a new conversation and select the processed file in **Files**.
+1. Start a new conversation and add the processed file. It is short, so it lands under **Read in full (full context)**.
 2. Send: “Using only workshop-note.txt, give the date, venue and total sheets needed. Quote the lines supporting your answer. If a detail is missing, say it is not stated.”
 3. Check the response against the file. It should identify **18 November 2026**, **Library Room 204** and **24 sheets**. The paper total is calculated from two lines; the file does not state that total directly.
 4. Ask: “What is the workshop budget?” The file says the budget has not been set. A specific monetary amount would be unsupported.
-5. Start another conversation with the same model and question, selecting the file only in **Embeddings**. Compare the passages and answer with the full-text result.
+5. Start another conversation with the same model and question, but switch the file to **Searched**. Compare the passages and answer with the full-text result.
 
-If a passage or fact is missing, check the selected document, processing status and retrieval mode before rewriting the question. Open the original file to verify dates, quotations and numerical claims. A citation in a response is not enough by itself.
+If a passage or fact is missing, check the selected document, processing status and search style before rewriting the question. Open the original file to verify dates, quotations and numerical claims. A citation in a response is not enough by itself.
 
 ### Compare two documents
 
 1. Select both processed documents in the conversation's file panel. Check the selection list before sending the question.
 2. Name both documents in the request: “Compare the workshop date, venue and participant count in Document A and Document B. Return a table with a separate column for each document, quote the supporting lines and mark missing details as not stated.”
 3. Check that the answer includes evidence from **both** files. A search result from one file does not establish what the other says.
-4. If one file is missing from the evidence, check its selection and processing status. For short files, compare the result with both selected in **Files**.
+4. If one file is missing from the evidence, check its selection and processing status. For short files, compare the result with both under **Read in full (full context)**.
 
 Next: [Save the document instructions as a prompt](/help/user-guide/reusable-prompts).

@@ -39,13 +39,13 @@ const buildTurnOptions = (
   const { conversation } = state
 
   return {
-    file_ids: conversation.selectedFiles.map((file) => file.id),
-    embedding_ids: conversation.selectedEmbeddings.map((file) => file.id),
-    media_ids: conversation.selectedMediaFiles.map((file) => file.id),
-    tag_ids: conversation.selectedTags.map((tag) => tag.id),
-    folder_ids: conversation.selectedFolders.map((folder) => folder.id),
-    library_ids: conversation.selectedLibraries.map((library) => library.id),
-    graph_ids: conversation.selectedGraphIds,
+    file_ids: activeConversation.selectedFileIds ?? [],
+    embedding_ids: activeConversation.selectedEmbeddingIds ?? [],
+    media_ids: activeConversation.selectedMediaIds ?? [],
+    folder_ids: activeConversation.selectedFolderIds ?? [],
+    read_folder_ids: activeConversation.selectedReadFolderIds ?? [],
+    library_ids: activeConversation.selectedLibraryIds ?? [],
+    graph_ids: activeConversation.selectedGraphIds ?? [],
     use_memory: conversation.memoryEnabled,
     referenced_conversation_ids: conversation.referencedConversations.map(
       (conv) => conv.conversationId

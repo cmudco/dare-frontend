@@ -3,7 +3,10 @@ import { ChevronRight, FileText } from 'lucide-react'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useProjects } from '@/hooks/useProjects'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { setSourcePickerOpen } from '@/redux/conversationSlice'
+import {
+  selectSourceCount,
+  setSourcePickerOpen,
+} from '@/redux/conversationSlice'
 import { selectProjectById } from '@/redux/projectSlice'
 import { ProjectMemoryScope } from '@/utils/constants/project'
 import ChatSourceModeMenu from './ChatSourceModeMenu'
@@ -21,13 +24,7 @@ const ProjectContextBar = () => {
     (state) => state.conversation.activeConversation?.memoryEnabled ?? false
   )
   const dispatch = useAppDispatch()
-  const sourceCount = useAppSelector(
-    ({ conversation }) =>
-      conversation.selectedEmbeddings.length +
-      conversation.selectedFiles.length +
-      conversation.selectedFolders.length +
-      conversation.selectedLibraries.length
-  )
+  const sourceCount = useAppSelector(selectSourceCount)
 
   if (!project) return null
 

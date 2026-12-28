@@ -23,7 +23,7 @@ import {
   sendMessage,
   updateConversation,
 } from '../../redux/asyncThunks/conversation'
-import ConversationFileSelect from './ConversationFileSelect'
+import SourcePicker from './SourcePicker/SourcePicker'
 import ConversationReferenceSelect from './ConversationReferenceSelect'
 import ModelConfigurationPanel from './ModelConfigurationPanel'
 import ExportButton from './ExportButton'
@@ -500,7 +500,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
           )}
         >
           <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
-            {enableRag && <ConversationFileSelect />}
+            {enableRag && <SourcePicker />}
             {!assessmentLocked && (
               <>
                 <PromptSet />

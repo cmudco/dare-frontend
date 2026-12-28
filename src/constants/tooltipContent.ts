@@ -180,28 +180,6 @@ export const TOOLTIP_CONTENT = {
     },
   },
 
-  // Model Context & RAG Settings
-  modelContext: {
-    maxSnippets: {
-      title: 'Max Context Snippets',
-      description:
-        "Maximum number of relevant document chunks to include in the AI's context. More snippets = more information but slower responses.",
-      tip: '3-5 snippets: Fast, focused. 8-10 snippets: Comprehensive context. Adjust based on document complexity.',
-    },
-    similarityThreshold: {
-      title: 'Document Similarity Threshold',
-      description:
-        'Minimum similarity score (0-1) for including a document chunk. Higher = stricter matching, fewer but more relevant results.',
-      tip: '0.2-0.3: Broad matching, more results. 0.4-0.5: Strict matching, highly relevant only. Start with 0.3.',
-    },
-    retrievalQuality: {
-      title: 'Retrieval Quality',
-      description:
-        'Balance between retrieval precision and recall. Strict settings reduce noise, loose settings ensure coverage.',
-      tip: 'Adjust both settings together for best results. More snippets + lower threshold = comprehensive coverage.',
-    },
-  },
-
   // Model Selection
   modelPicker: {
     provider: {

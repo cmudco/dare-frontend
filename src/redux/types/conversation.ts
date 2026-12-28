@@ -21,7 +21,7 @@ import type {
   ImageQualityType,
 } from '@/utils/constants/imageGeneration'
 import type { LanguageCode } from '@/utils/constants/audioTranscription'
-import { MyFile, MyFolder } from './files'
+import { MyFile } from './files'
 import { Prompt } from './prompt'
 import { Tag } from './tags'
 import { SharedLibrary } from './library'
@@ -73,6 +73,8 @@ export interface Conversation {
   sortOrder?: number
   selectedEmbeddingIds?: number[]
   selectedFileIds?: number[]
+  selectedFolderIds?: number[] // Folders searched, including files added later
+  selectedReadFolderIds?: number[] // Folders read in full
   selectedLibraryIds?: number[]
   selectedGraphIds?: number[] // Knowledge graphs whose relationships answers may use
   selectedMcpServerIds?: number[] // MCP servers enabled for this conversation
@@ -611,6 +613,24 @@ export interface PickerModel {
   reasoningLevel: ReasoningLevel
 }
 
+/** How a chat searches its sources. */
+export type SearchSettings = Pick<
+  Conversation,
+  'ragMode' | 'maxContextSnippets' | 'documentSimilarityThreshold'
+>
+
+/** The ids a chat saves for its picked sources. */
+export type SourceIds = Pick<
+  Conversation,
+  | 'selectedFileIds'
+  | 'selectedEmbeddingIds'
+  | 'selectedMediaIds'
+  | 'selectedFolderIds'
+  | 'selectedReadFolderIds'
+  | 'selectedLibraryIds'
+  | 'selectedGraphIds'
+>
+
 /** Per-chat model settings, shared by the chat panel and the agent editor. */
 export interface ModelSettings {
   webSearchEnabled: boolean
@@ -726,13 +746,11 @@ export interface ConversationState {
   // Unfiltered wallet catalog; pickerEntries is derived from it per mode.
   modelCatalog: PickerModel[]
   activeWalletMeta: WalletMeta | null
+  // The open chat's picks, looked up from the ids it saves.
   selectedFiles: MyFile[]
   selectedEmbeddings: MyFile[]
-  selectedMediaFiles: MyFile[] // NEW: Persistent media files (images/videos)
-  selectedTags: Tag[]
-  selectedFolders: MyFolder[]
+  selectedMediaFiles: MyFile[]
   selectedLibraries: SharedLibrary[]
-  selectedGraphIds: number[]
   sourcePickerOpen: boolean
   memoryEnabled: boolean
   selectedConversations: string[]

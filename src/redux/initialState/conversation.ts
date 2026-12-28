@@ -1,7 +1,6 @@
 import { ConversationState } from '../types/conversation'
 import { ConversationTab } from '../../utils/constants/conversation'
-import { MyFile, MyFolder } from '../types/files'
-import { Tag } from '../types/tags'
+import { MyFile } from '../types/files'
 import { SharedLibrary } from '../types/library'
 import { loadDraftsFromLocalStorage } from '../../utils/draftStorage'
 import { DEFAULT_IMAGE_SETTINGS } from '../../utils/constants/imageGeneration'
@@ -34,10 +33,7 @@ export const initialState: ConversationState = {
   selectedFiles: [] as MyFile[],
   selectedEmbeddings: [] as MyFile[],
   selectedMediaFiles: [] as MyFile[], // NEW: Persistent media files
-  selectedTags: [] as Tag[],
-  selectedFolders: [] as MyFolder[],
   selectedLibraries: [] as SharedLibrary[],
-  selectedGraphIds: [] as number[],
   sourcePickerOpen: false,
   memoryEnabled: false,
   selectedConversations: [],

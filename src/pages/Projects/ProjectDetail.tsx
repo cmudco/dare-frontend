@@ -58,7 +58,6 @@ import {
   resetConversation,
   saveDraftForConversation,
   updateActiveConversation,
-  updateSelectedTags,
 } from '@/redux/conversationSlice'
 import { selectLibrariesLoaded } from '@/redux/librarySlice'
 import { selectProjectById, selectProjectChats } from '@/redux/projectSlice'
@@ -182,7 +181,6 @@ const ProjectDetail = () => {
       const conversation = await dispatch(
         createConversation({ project: projectId })
       ).unwrap()
-      dispatch(updateSelectedTags([]))
       dispatch(resetConversation())
       // The chat opens with the message as its draft; the user sends it.
       dispatch(

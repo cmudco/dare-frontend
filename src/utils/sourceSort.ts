@@ -2,7 +2,7 @@ import { SourceSort } from '@/utils/constants/project'
 
 export interface SortableSource {
   label: string
-  /** ISO timestamp; rows without one (shared libraries) sort by name. */
+  /** ISO timestamp; rows without one (shared libraries) follow the dated ones. */
   date?: string
 }
 
@@ -22,10 +22,11 @@ export const sortSources = <T extends SortableSource>(
     case SourceSort.NEWEST:
     case SourceSort.OLDEST: {
       const direction = sort === SourceSort.NEWEST ? -1 : 1
-      return sorted.sort((a, b) =>
-        a.date && b.date && a.date !== b.date
-          ? direction * a.date.localeCompare(b.date)
-          : byName(a, b)
+      return sorted.sort(
+        (a, b) =>
+          Number(!a.date) - Number(!b.date) ||
+          direction * (a.date ?? '').localeCompare(b.date ?? '') ||
+          byName(a, b)
       )
     }
   }
