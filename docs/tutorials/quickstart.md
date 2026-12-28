@@ -60,6 +60,7 @@ Open `http://localhost:5173` and sign in. The page hot-reloads when you save a f
 | `node scripts/test-ensemble-state.mjs`   | The ensemble reducer test (`node:test`)                                               |
 | `node scripts/test-suggestion-state.mjs` | The Ask DARE suggestions reducer test (`node:test`)                                   |
 | `node scripts/test-auth-session.mjs`     | Session tests: renewal, retry, sign-out and account switches (`node:test`)            |
+| `node scripts/test-batch-upload.mjs`     | Upload tests: failed batches and an account switch partway (`node:test`)              |
 | `node scripts/test-login-url.mjs`        | Where email confirmation and password reset links return people (`node:test`)         |
 
 Do not run `npm run format`: it rewrites every file in the repo. Format the files you changed with

@@ -30,7 +30,6 @@ import {
 } from './asyncThunks/file'
 import { removeTag } from './asyncThunks/tag'
 import { attachChatFiles } from './asyncThunks/conversation'
-import { userLogout } from './asyncThunks/user'
 import { initialState } from './initialState/files'
 import { needsAttention } from '@/utils/files'
 import type { RootState } from './store'
@@ -144,7 +143,6 @@ const fileSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
       .addCase(getDeletedFiles.pending, (state) => {
         state.deletedFilesStatus = 'loading'
       })
@@ -235,8 +233,8 @@ const fileSlice = createSlice({
       })
       .addCase(uploadNewFile.fulfilled, (state, action) => {
         state.loading = false
-        state.files.push(...action.payload)
-        action.payload.forEach((file) => {
+        state.files.push(...action.payload.uploaded)
+        action.payload.uploaded.forEach((file) => {
           state.jobStatuses[file.id] = {
             status: file.status,
             jobId: file.jobId,
@@ -246,9 +244,8 @@ const fileSlice = createSlice({
       .addCase(attachChatFiles.fulfilled, (state, action) => {
         state.files.push(...action.payload.files)
       })
-      .addCase(uploadNewFile.rejected, (state, action) => {
+      .addCase(uploadNewFile.rejected, (state) => {
         state.loading = false
-        state.error = (action.payload as string) || 'Failed to upload files'
       })
       .addCase(startFileOcrRun.pending, (state) => {
         state.error = null

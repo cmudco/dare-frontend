@@ -102,7 +102,7 @@ Roles map to two capabilities:
 
 Service-to-service calls in both directions carry `X-Internal-Key: $DARE_INTERNAL_KEY`. Views
 DARE calls are wrapped with `utils.internal_auth.require_internal_key`; the voice runtime callbacks
-in `voice/api/runtime_views.py` make the same check. Both reject every request while the key is
+in `voice/api/runtime_views.py` use `has_internal_key` from the same module. Both reject every request while the key is
 empty.
 
 ## Chat
@@ -128,7 +128,8 @@ The frontend sends the tutor's settings (prompt, model, files, retrieval mode, h
 tracker) as `bot_meta` with each message. DARE runs the model, retrieves from the tutor's files,
 bills the chatter's wallet (or the tutor's sponsored key), and reports spend back so this backend
 can enforce the tutor's budget. Anonymous visitors on a public tutor link use a session ID
-instead of a JWT.
+instead of a JWT, and DARE takes the tutor's settings from `billing-config/` instead of from their
+browser.
 
 ## Files
 

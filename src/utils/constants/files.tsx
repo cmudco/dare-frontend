@@ -8,6 +8,7 @@ import {
 import { FileStatus } from './file'
 import { FileProcessingStage } from '@/redux/types/files'
 import {
+  Clock,
   Loader2,
   CheckCircle,
   XCircle,
@@ -20,6 +21,7 @@ import {
 } from 'lucide-react'
 
 const PROCESSING_STAGE_LABELS: Record<FileProcessingStage, string> = {
+  queued: 'Waiting in line',
   parsing: 'Analyzing document',
   enriching: 'Describing visuals',
   embedding: 'Creating embeddings',
@@ -36,7 +38,11 @@ export const getStatusDisplay = (
     case FileStatus.PROCESSING:
       return (
         <Badge variant='secondary'>
-          <Loader2 className='mr-1 h-4 w-4 animate-spin' />{' '}
+          {processingStage === 'queued' ? (
+            <Clock className='mr-1 h-4 w-4' />
+          ) : (
+            <Loader2 className='mr-1 h-4 w-4 animate-spin' />
+          )}{' '}
           {processingStage
             ? PROCESSING_STAGE_LABELS[processingStage]
             : 'Processing'}

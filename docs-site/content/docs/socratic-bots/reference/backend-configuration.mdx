@@ -23,7 +23,7 @@ set in the environment win over the file.
 
 | Variable | Default | Description |
 | --- | --- | --- |
-| `DJANGO_SECRET_KEY` | `django-insecure-default-key`; **Required** in production | Django's signing key. `SECRET_KEY` is read as a fallback. Never use the default outside local development. |
+| `DJANGO_SECRET_KEY` | **Required** unless `DEBUG=True` | Django's signing key. `SECRET_KEY` is read as a fallback. With `DEBUG=False` the backend doesn't start while it is empty or still `change-me`. |
 | `DEBUG` | `False` | `True` enables debug pages and media serving, and turns off secure-only cookies. Only the exact string `True` counts. |
 | `ALLOWED_HOSTS` | empty; **Required** in production | Comma-separated hostnames added to the built-in list (`localhost`, `127.0.0.1`). |
 | `CORS_ALLOWED_ORIGINS` | empty; **Required** in production | Comma-separated origins (e.g. `https://bots.example.org`) added to the built-in list, which allows `http://localhost:5173` and `:5174`. |

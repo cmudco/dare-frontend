@@ -14,7 +14,6 @@ import {
   fetchOwnedAssessmentGroups,
   saveAssessmentSettings,
 } from './asyncThunks/assessment'
-import { userLogin, userLogout } from './asyncThunks/user'
 
 type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'
 
@@ -65,10 +64,6 @@ const assessmentSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      // Reset once the account is gone, not while it signs out: clearing
-      // `loaded` any earlier makes the app ask again with a dying token.
-      .addCase(userLogout.pending, () => initialState)
-      .addCase(userLogin.pending, () => initialState)
       .addCase(fetchMyAssessments.fulfilled, (state, action) => {
         const { running, upcoming, clockOffsetMs } = action.payload
         if (running?.id !== state.running?.id) {
