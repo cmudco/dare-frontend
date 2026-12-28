@@ -29,7 +29,6 @@ import {
   runProposalCommand,
 } from './asyncThunks/assistant'
 import { prepareSuggestion } from './asyncThunks/suggestion'
-import { userLogout } from './asyncThunks/user'
 import { ChannelKind, TODAY, type Channel } from './types/channel'
 
 type RequestStatus = 'idle' | 'loading' | 'succeeded' | 'failed'
@@ -392,7 +391,6 @@ const assistantSlice = createSlice({
       .addCase(prepareSuggestion.fulfilled, (state, action) => {
         upsert(state, action.payload)
       })
-      .addCase(userLogout.pending, () => initialState)
   },
 })
 
