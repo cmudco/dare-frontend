@@ -339,9 +339,7 @@ const assistantSlice = createSlice({
         }
         case 'assistant_error':
           state.error = event.message
-          dropSent(state)
-          state.liveSteps = []
-          state.answeringThreadId = null
+          endCutOffAnswer(state)
           break
       }
     },
