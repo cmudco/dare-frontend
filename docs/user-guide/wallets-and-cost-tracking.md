@@ -48,7 +48,7 @@ What keeps the cache working:
 - **Choose your files first, then ask.** Adding, removing or switching a file that is read in full charges the whole prompt at full price once. The next question is cached again.
 - **Turn features on before a long document.** Switching web search or **Let DARE decide** on or off changes the start of the prompt, so the next question is charged at full price once.
 - **Stay on one model.** Each model has its own cache.
-- **Keep the prompt and earlier messages as they are.** Once a chat is longer than its **History Limit**, the oldest message drops out each time and less can be reused.
+- **Keep the prompt and earlier messages as they are.** Once a chat is longer than its **History Limit**, the oldest messages leave a few at a time. The question right after that reuses less, and the ones that follow are cached again.
 
 Very short chats are not cached.
 
