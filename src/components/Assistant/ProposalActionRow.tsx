@@ -1,44 +1,20 @@
-import {
-  Bot,
-  Check,
-  Folder,
-  FolderKanban,
-  FolderPlus,
-  Loader2,
-  Tag,
-  Trash2,
-  type LucideIcon,
-} from 'lucide-react'
+import { Check, Loader2 } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+import { PROPOSAL_ICONS } from './cardIcons'
 import { ProposedAgentDetails } from './ProposedAgentDetails'
 import { isDeleteAction, proposalActionTitle } from '@/constants/assistant'
 import type { ProposalAction } from '@/schemas/assistantSocket'
-import {
-  ProposalActionStatus,
-  ProposalActionType,
-} from '@/utils/constants/assistant'
-
-const ICONS: Record<ProposalActionType, LucideIcon> = {
-  [ProposalActionType.ADD_TO_FOLDER]: Folder,
-  [ProposalActionType.REMOVE_FROM_FOLDER]: Folder,
-  [ProposalActionType.ADD_TAG]: Tag,
-  [ProposalActionType.REMOVE_TAG]: Tag,
-  [ProposalActionType.DELETE_FILES]: Trash2,
-  [ProposalActionType.CREATE_PROJECT]: FolderPlus,
-  [ProposalActionType.ADD_TO_PROJECT]: FolderKanban,
-  [ProposalActionType.REMOVE_FROM_PROJECT]: FolderKanban,
-  [ProposalActionType.DELETE_PROJECT]: Trash2,
-  [ProposalActionType.DELETE_CONVERSATIONS]: Trash2,
-  [ProposalActionType.CREATE_AGENT]: Bot,
-}
+import { ProposalActionStatus } from '@/utils/constants/assistant'
 
 const plural = (count: number, noun: string) =>
   `${count} ${noun}${count === 1 ? '' : 's'}`
 
 interface ProposalActionRowProps {
   action: ProposalAction
+  /** Only what it does, without what it does it to; a delete always says that. */
+  isOutline: boolean
   /** False once the proposal is discarded: rows are shown but not actionable. */
   canToggle: boolean
   disabled: boolean
@@ -49,9 +25,10 @@ interface ProposalActionRowProps {
   onChooseModel: (modelRef: string) => void
 }
 
-/** One proposed change, with its own Apply / Undo. */
+/** One proposed change; an opened plan gives each its own Apply or Undo. */
 export function ProposalActionRow({
   action,
+  isOutline,
   canToggle,
   disabled,
   busy,
@@ -60,8 +37,9 @@ export function ProposalActionRow({
   onChooseModel,
 }: ProposalActionRowProps) {
   const applied = action.status === ProposalActionStatus.APPLIED
+  const title = proposalActionTitle(action)
   const destructive = isDeleteAction(action.type)
-  const Icon = applied ? Check : ICONS[action.type]
+  const Icon = applied ? Check : PROPOSAL_ICONS[action.type]
   const items = [
     ...action.files.map((file) => file.name),
     ...action.conversations.map((chat) => chat.title || 'Untitled chat'),
@@ -71,13 +49,18 @@ export function ProposalActionRow({
     action.conversations.length > 0 &&
       plural(action.conversations.length, 'chat'),
   ].filter(Boolean)
+  const hints = [
+    action.notice,
+    !action.canUndo && 'Cannot be undone.',
+    destructive && action.canUndo && 'You can undo this after applying it.',
+  ].filter(Boolean)
 
   return (
     <li className='space-y-1'>
-      <div className='flex items-center gap-1.5 text-xs font-medium text-foreground'>
+      <div className='flex items-start gap-1.5 text-sm font-medium text-foreground'>
         <Icon
           className={cn(
-            'h-3.5 w-3.5 shrink-0',
+            'mt-[3px] h-3.5 w-3.5 shrink-0',
             applied
               ? 'text-primary'
               : destructive
@@ -85,20 +68,25 @@ export function ProposalActionRow({
                 : 'text-muted-foreground'
           )}
         />
-        <span className={cn('truncate', applied && 'text-muted-foreground')}>
-          {proposalActionTitle(action.type, action.name)}
+        <span
+          className={cn(
+            'min-w-0 break-words',
+            applied && 'text-muted-foreground'
+          )}
+        >
+          {title}
         </span>
         {action.isNew && !applied && (
-          <Badge variant='secondary' className='px-1.5 py-0 text-[10px]'>
+          <Badge variant='secondary' className='mt-0.5 px-1.5 py-0 text-[10px]'>
             new
           </Badge>
         )}
         {counts.length > 0 && (
-          <span className='ml-auto shrink-0 text-muted-foreground'>
+          <span className='ml-auto shrink-0 text-xs leading-5 text-muted-foreground'>
             {counts.join(' · ')}
           </span>
         )}
-        {canToggle && (
+        {canToggle && !(applied && !action.canUndo) && (
           <Button
             type='button'
             size='sm'
@@ -109,15 +97,20 @@ export function ProposalActionRow({
             )}
             disabled={disabled}
             onClick={onToggle}
-            aria-label={`${applied ? 'Undo' : 'Apply'}: ${proposalActionTitle(action.type, action.name)}`}
+            aria-label={`${applied ? 'Undo' : 'Apply'}: ${title}`}
           >
             {busy && <Loader2 className='mr-1 h-3 w-3 animate-spin' />}
             {applied ? 'Undo' : 'Apply'}
           </Button>
         )}
       </div>
-      {items.length > 0 && (
-        <p className='line-clamp-2 pl-5 text-[11px] text-muted-foreground'>
+      {items.length > 0 && (!isOutline || destructive) && (
+        <p
+          className={cn(
+            'pl-5 text-xs break-words text-muted-foreground',
+            isOutline && 'line-clamp-2'
+          )}
+        >
           {items.join(', ')}
         </p>
       )}
@@ -132,12 +125,12 @@ export function ProposalActionRow({
           applied={applied}
           chosenModelRef={chosenModelRef}
           onChoose={onChooseModel}
-          disabled={disabled || !canToggle}
+          disabled={disabled}
         />
       )}
-      {destructive && !applied && canToggle && (
+      {!applied && hints.length > 0 && (
         <p className='pl-5 text-[11px] text-muted-foreground'>
-          You can undo this after applying it.
+          {hints.join(' ')}
         </p>
       )}
       {action.notes.map((note) => (

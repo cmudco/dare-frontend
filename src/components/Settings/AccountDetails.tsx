@@ -1,6 +1,7 @@
-import { Mail, User } from 'lucide-react'
+import { Mail, ShieldCheck, User } from 'lucide-react'
 import { Card } from '@/components/ui/card'
 import { useAppSelector } from '@/redux/hooks'
+import { PLATFORM_ROLE_LABELS } from '@/utils/constants/user'
 
 /** The signed-in account's name, email and role. */
 const AccountDetails = () => {
@@ -34,17 +35,17 @@ const AccountDetails = () => {
             </p>
           </div>
         </div>
-        {user?.role && (
+        {user?.platformRole && (
           <div className='flex items-center gap-2.5'>
-            <div className='rounded-md bg-violet-50 p-1.5 dark:bg-violet-900/20'>
-              <User className='h-4 w-4 text-violet-600 dark:text-violet-400' />
+            <div className='rounded-md bg-primary/10 p-1.5'>
+              <ShieldCheck className='h-4 w-4 text-primary' />
             </div>
             <div>
               <p className='text-[10px] font-bold tracking-widest text-muted-foreground/50 uppercase'>
                 Role
               </p>
               <p className='text-sm font-semibold text-foreground'>
-                {user.role}
+                {PLATFORM_ROLE_LABELS[user.platformRole]}
               </p>
             </div>
           </div>

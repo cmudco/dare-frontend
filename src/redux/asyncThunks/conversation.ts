@@ -1,11 +1,13 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
+  AttachChatFilesResponse,
   Conversation,
   ConversationSummary,
   CreateConversationRequest,
   ConversationSortOrder,
   Message,
   MessageReaction,
+  ModelSettings,
 } from '../types/conversation'
 import {
   getModelsAPI,
@@ -21,19 +23,24 @@ import {
   deleteMultipleConversationsAPI,
   cloneConversationAPI,
   deleteMessageAPI,
+  dismissNextActionAPI,
   getConversationSummariesAPI,
   getSharedConversationsAPI,
   toggleFavoriteConversationAPI,
   publishConversationAPI,
   forkConversationAPI,
   getConversationMessagesAPI,
+  attachChatFilesAPI,
 } from '../../api/conversation'
+import { fetchArtifacts } from './artifact'
+import { getFolders } from './file'
 import { AppDispatch, RootState } from '../store'
+import { updateModelSettings } from '../conversationSlice'
 import { selectLibraries } from '../librarySlice'
 import { Agent } from '../types/agent'
 import { MyFile } from '../types/files'
 import { SharedLibrary } from '../types/library'
-import { sendSocketMessage } from './socketMessages'
+import { sendSocketMessage, type OutgoingMessage } from './socketMessages'
 import { fetchProjects } from './project'
 import { LLMModel, PickerModel, WalletMeta } from '../types/conversation'
 import { ProjectSourceMode } from '@/utils/constants/project'
@@ -154,6 +161,43 @@ export const deleteConversation = createAsyncThunk<
   }
 })
 
+// Saves to one conversation go out one at a time, so the server applies them in
+// the order they were made. Edits made while a save is in flight are merged
+// into a single request that follows it.
+interface WaitingSave {
+  updates: Partial<Conversation>
+  saved: Promise<Conversation>
+}
+const savesInFlight = new Map<string, Promise<unknown>>()
+const savesWaiting = new Map<string, WaitingSave>()
+
+function saveConversation(
+  conversationId: string,
+  updates: Partial<Conversation>
+): Promise<Conversation> {
+  const waiting = savesWaiting.get(conversationId)
+  if (waiting) {
+    Object.assign(waiting.updates, updates)
+    return waiting.saved
+  }
+  const batch = { ...updates }
+  const saved = (savesInFlight.get(conversationId) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(() => {
+      savesWaiting.delete(conversationId)
+      return updateConversationAPI(conversationId, batch)
+    })
+  savesWaiting.set(conversationId, { updates: batch, saved })
+  savesInFlight.set(conversationId, saved)
+  saved
+    .catch(() => undefined)
+    .finally(() => {
+      if (savesInFlight.get(conversationId) === saved)
+        savesInFlight.delete(conversationId)
+    })
+  return saved
+}
+
 export const updateConversation = createAsyncThunk<
   Conversation,
   { conversationId: string; updates: Partial<Conversation> },
@@ -162,16 +206,23 @@ export const updateConversation = createAsyncThunk<
   'conversation/updateConversation',
   async ({ conversationId, updates }, thunkAPI) => {
     try {
-      const updatedConversation = await updateConversationAPI(
-        conversationId,
-        updates
-      )
-      return updatedConversation
+      return await saveConversation(conversationId, updates)
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }
   }
 )
+
+/** Changes settings of the open chat, on the screen at once. */
+export const saveModelSettings =
+  (updates: Partial<ModelSettings>) =>
+  (dispatch: AppDispatch, getState: () => RootState) => {
+    const { activeConversation } = getState().conversation
+    dispatch(updateModelSettings(updates))
+    if (!activeConversation) return
+    const { conversationId } = activeConversation
+    dispatch(updateConversation({ conversationId, updates }))
+  }
 
 export interface AppliedAgent {
   conversation: Conversation
@@ -221,42 +272,6 @@ export const updateMessageThunk = createAsyncThunk<
   }
 })
 
-export const updateConversationSelectedIds = createAsyncThunk<
-  Conversation,
-  {
-    conversationId: string
-    selectedEmbeddingIds: number[]
-    selectedFileIds: number[]
-    selectedMediaIds: number[]
-    selectedLibraryIds: number[]
-  },
-  { rejectValue: string }
->(
-  'conversation/updateConversationSelectedIds',
-  async (
-    {
-      conversationId,
-      selectedEmbeddingIds,
-      selectedFileIds,
-      selectedMediaIds,
-      selectedLibraryIds,
-    },
-    thunkAPI
-  ) => {
-    try {
-      const updatedConversation = await updateConversationAPI(conversationId, {
-        selectedEmbeddingIds,
-        selectedFileIds,
-        selectedMediaIds,
-        selectedLibraryIds,
-      })
-      return updatedConversation
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
-  }
-)
-
 export interface SwitchChatSourceModeRequest {
   /** The chat's project files; other selections are left alone. */
   fileIds: number[]
@@ -285,9 +300,53 @@ export const switchChatSourceMode = createAsyncThunk<
   }
 })
 
+export interface AttachChatFilesRequest {
+  conversationId: string
+  files: File[]
+}
+
+/** Drop documents into a chat: saved to the user's files, read in full here. */
+export const attachChatFiles = createAsyncThunk<
+  AttachChatFilesResponse,
+  AttachChatFilesRequest,
+  { dispatch: AppDispatch; rejectValue: string }
+>(
+  'conversation/attachChatFiles',
+  async ({ conversationId, files }, { dispatch, rejectWithValue }) => {
+    try {
+      const attached = await attachChatFilesAPI(conversationId, files)
+      // The server may have created the chat's folder.
+      dispatch(getFolders())
+      return attached
+    } catch (error) {
+      return rejectWithValue((error as Error).message)
+    }
+  }
+)
+
+/** Stop reading a dropped document in this chat; the file itself stays. */
+export const detachChatFile = createAsyncThunk<
+  Conversation,
+  number,
+  { state: RootState; rejectValue: string }
+>('conversation/detachChatFile', async (fileId, thunkAPI) => {
+  const { conversation } = thunkAPI.getState()
+  const active = conversation.activeConversation
+  if (!active) return thunkAPI.rejectWithValue('No active chat.')
+  try {
+    return await updateConversationAPI(active.conversationId, {
+      selectedFileIds: (active.selectedFileIds ?? []).filter(
+        (id) => id !== fileId
+      ),
+    })
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
 export const sendMessage = createAsyncThunk<
   void,
-  Partial<Message> & { filePath?: string },
+  OutgoingMessage & { filePath?: string },
   { dispatch: AppDispatch; state: RootState }
 >(
   'conversation/sendMessage',
@@ -390,6 +449,19 @@ export const deleteMessage = createAsyncThunk<
   }
 })
 
+/** Takes the next-step card off a reply. */
+export const dismissNextAction = createAsyncThunk<
+  void,
+  string,
+  { rejectValue: string }
+>('conversation/dismissNextAction', async (messageId, thunkAPI) => {
+  try {
+    await dismissNextActionAPI(messageId)
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
 export const fetchSharedConversations = createAsyncThunk<
   Conversation[],
   void,
@@ -463,9 +535,12 @@ export const fetchConversationMessages = createAsyncThunk<
   'conversation/fetchConversationMessages',
   async (conversationId, thunkAPI) => {
     try {
-      // BE MessageSerializer now returns date, llmId, isSender, toolCalls
-      // alongside original fields — no client-side remapping needed.
-      return await getConversationMessagesAPI(conversationId)
+      // Together, so that no reply first shows without what was made in it.
+      const [messages] = await Promise.all([
+        getConversationMessagesAPI(conversationId),
+        thunkAPI.dispatch(fetchArtifacts(conversationId)),
+      ])
+      return messages
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }

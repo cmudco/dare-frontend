@@ -20,6 +20,7 @@ import {
   UpdateWorkflowDTO,
   WorkflowDisplayOrder,
 } from '@/redux/types/workflow'
+import { receiveRun } from './receivedArtifacts'
 
 export const getWorkflows = createAsyncThunk(
   'workflows/getWorkflows',
@@ -93,10 +94,10 @@ export const getWorkflowRunById = createAsyncThunk(
 
 export const getWorkflowRuns = createAsyncThunk(
   'workflows/getWorkflowRuns',
-  async (workflowId: number, { rejectWithValue }) => {
+  async (workflowId: number, { dispatch, rejectWithValue }) => {
     try {
-      const response = await getWorkflowRunsAPI(workflowId)
-      return response.results
+      const { results } = await getWorkflowRunsAPI(workflowId)
+      return results.map((run) => dispatch(receiveRun(run)))
     } catch (error) {
       return rejectWithValue((error as Error).message)
     }
@@ -116,10 +117,14 @@ export const cloneWorkflow = createAsyncThunk(
 
 export const getActivePartialRun = createAsyncThunk(
   'workflows/getActivePartialRun',
-  async (workflowId: number, { rejectWithValue }) => {
+  async (workflowId: number, { dispatch, rejectWithValue }) => {
     try {
-      const response = await getActivePartialRunAPI(workflowId)
-      return response
+      const { partialRun, executedStepNodeIds } =
+        await getActivePartialRunAPI(workflowId)
+      return {
+        partialRun: partialRun && dispatch(receiveRun(partialRun)),
+        executedStepNodeIds,
+      }
     } catch (error) {
       return rejectWithValue((error as Error).message)
     }

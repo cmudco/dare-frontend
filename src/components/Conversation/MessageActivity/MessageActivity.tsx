@@ -4,23 +4,31 @@ import {
   ChevronDown,
   ChevronRight,
   CircleAlert,
+  CirclePause,
   ExternalLink,
   Fingerprint,
   Globe,
   Loader2,
   XCircle,
 } from 'lucide-react'
-import { ToolCallStatus, ToolLoopState } from '@/utils/constants/dareTools'
-import type {
-  Message,
-  MemoryContextItem,
-  WebSearchSource,
+import { ToolCallStatus, ToolLoopState } from '@/utils/constants/toolCalls'
+import {
+  retrievalTraces,
+  type Message,
+  type MemoryContextItem,
+  type ToolCall,
+  type WebSearchSource,
 } from '@/redux/types/conversation'
+import { traitsOf } from '@/components/Artifacts/kinds'
+import { selectSkillBehind } from '@/redux/conversationSlice'
+import { useAppSelector } from '@/redux/hooks'
 import { getToolPresentation } from '@/utils/toolActivityPresentation'
 import { ToolActivityRow } from '../ToolActivity/ToolActivityRow'
+import { ToolApprovalCard } from '../ToolActivity/ToolApprovalCard'
 import { getStatusIcon } from '../ToolActivity/toolStatusIcon'
 import { StepHeader, TimelineStep } from '../Timeline'
 import { contextStageSteps, type ActivityStep } from './ContextStages'
+import { citedIdsIn } from '@/components/Conversation/graphPathText'
 import { contextSummaryPieces, formatMs } from './activitySummary'
 import { MemoryWriteStep } from './MemoryWriteStep'
 import { memoryWriteSummary } from './memoryWriteSummary'
@@ -36,6 +44,10 @@ const getDomain = (url: string): string => {
     return url
   }
 }
+
+/** What did not work can be made anew or changed: both put it right. */
+const taskOf = ({ toolName }: ToolCall) =>
+  toolName === 'change' ? 'make' : toolName
 
 /** One web source: linked title, domain, optional cited quote. */
 const WebSourceRow: React.FC<{ source: WebSearchSource }> = ({ source }) => (
@@ -97,6 +109,9 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   message,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false)
+  const pickedSkill = useAppSelector((state) =>
+    selectSkillBehind(state, message.id)
+  )
 
   const toolCalls = useMemo(() => message.toolCalls ?? [], [message.toolCalls])
   const trace = message.contextTrace
@@ -105,18 +120,28 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   const memoryWrite = message.memoryWriteData
   const streaming = !!message.streaming
   const loopState = message.toolLoopState
+  const citedIds = useMemo(() => citedIdsIn(message.message), [message.message])
+  const toolSearches = useMemo(
+    () => retrievalTraces(message.retrievalTrace),
+    [message.retrievalTrace]
+  )
 
   const orderedCalls = useMemo(
     () => [...toolCalls].sort((a, b) => (a.round ?? 1) - (b.round ?? 1)),
     [toolCalls]
   )
-  const roundCount = new Set(orderedCalls.map((tc) => tc.round ?? 1)).size
+  // The provider's own tools run inside a round and are saved without a number.
+  const roundCount = new Set(orderedCalls.flatMap((tc) => tc.round || [])).size
 
   const activeCalls = toolCalls.filter(
     (tc) =>
       tc.status === ToolCallStatus.PENDING ||
       tc.status === ToolCallStatus.EXECUTING
   )
+  // Only a running turn can act on an answer.
+  const waitingCalls = message.streaming
+    ? toolCalls.filter((tc) => tc.status === ToolCallStatus.AWAITING_APPROVAL)
+    : []
   const failedCalls = toolCalls.filter(
     (tc) => tc.status === ToolCallStatus.FAILED
   )
@@ -124,21 +149,24 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
     (tc) => tc.status === ToolCallStatus.COMPLETED
   )
   const doneCount = failedCalls.length + completedCalls.length
-  const lastFailedRound = Math.max(0, ...failedCalls.map((tc) => tc.round))
-  const recovered =
-    failedCalls.length > 0 &&
-    completedCalls.some((tc) => tc.round > lastFailedRound)
+  const isRepaired = (failed: ToolCall) =>
+    completedCalls.some(
+      (tc) => tc.round > failed.round && taskOf(tc) === taskOf(failed)
+    )
+  const issues = failedCalls.filter((tc) => !isRepaired(tc))
+  const hasError = issues.length > 0
+  const recovered = failedCalls.length > 0 && !hasError
   const interrupted = loopState === ToolLoopState.INTERRUPTED
   const capped = loopState === ToolLoopState.CAPPED
   const hasActive = activeCalls.length > 0
-  const hasError = failedCalls.length > 0
   const live = streaming || hasActive
 
   useEffect(() => {
-    if (interrupted || (!hasActive && hasError && !recovered)) {
+    // While the reply runs, the model may still put it right.
+    if (interrupted || (!live && hasError)) {
       setIsExpanded(true)
     }
-  }, [hasActive, hasError, interrupted, recovered])
+  }, [live, hasError, interrupted])
 
   if (
     !trace?.stages.length &&
@@ -150,6 +178,7 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   }
 
   const renderLiveText = () => {
+    if (waitingCalls.length) return 'Waiting for your approval'
     if (activeCalls.length === 1) {
       const active = activeCalls[0]
       const presentation = getToolPresentation(active.toolName)
@@ -167,20 +196,29 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
       return `Working across ${toolCalls.length} steps… ${doneCount} complete`
     }
     if (capped) return 'Finishing with the best available result…'
-    return message.message ? 'Writing the answer…' : 'Thinking…'
+    if (message.message) return 'Writing the answer…'
+    if (message.thinkingSummary || !pickedSkill) return 'Thinking…'
+    return `${traitsOf(pickedSkill).making ?? 'Thinking'}…`
   }
 
   const renderSummaryText = () => {
     if (interrupted) {
       return message.toolLoopNotice || 'The connection was interrupted'
     }
-    const parts: string[] = trace ? contextSummaryPieces(trace) : []
-    if (toolCalls.length) {
-      const steps = `${toolCalls.length} step${toolCalls.length === 1 ? '' : 's'}`
+    const parts: string[] = trace
+      ? contextSummaryPieces(trace, toolSearches)
+      : []
+    const notRun = toolCalls.filter(
+      (tc) => tc.status === ToolCallStatus.CANCELLED
+    ).length
+    const stepCount = toolCalls.length - notRun
+    if (stepCount) {
+      const steps = `${stepCount} step${stepCount === 1 ? '' : 's'}`
       parts.push(
         roundCount > 1 ? `${steps} across ${roundCount} rounds` : steps
       )
     }
+    if (notRun) parts.push(`${notRun} not run`)
     if (webSources.length) {
       parts.push(
         `${webSources.length} web source${webSources.length === 1 ? '' : 's'}`
@@ -189,7 +227,7 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
     let prefix = 'Gathered'
     if (recovered) prefix = 'Recovered — gathered'
     else if (hasError && completedCalls.length > 0) {
-      prefix = `${failedCalls.length} tool issue${failedCalls.length === 1 ? '' : 's'} — gathered`
+      prefix = `${issues.length} tool issue${issues.length === 1 ? '' : 's'} — gathered`
     } else if (hasError) {
       return 'Couldn’t complete the tool step'
     }
@@ -203,6 +241,9 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   }
 
   const renderStatusIcon = () => {
+    if (waitingCalls.length) {
+      return <CirclePause className='h-3.5 w-3.5 text-primary' />
+    }
     if (live) {
       return (
         <Loader2 className='h-3.5 w-3.5 animate-spin motion-reduce:animate-none' />
@@ -211,7 +252,7 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
     if (capped || interrupted) {
       return <CircleAlert className='h-3.5 w-3.5 text-amber-500' />
     }
-    if (hasError && !recovered) {
+    if (hasError) {
       return <XCircle className='h-3.5 w-3.5 text-destructive' />
     }
     return <CheckCircle className='h-3.5 w-3.5 text-green-500' />
@@ -220,18 +261,24 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
   // The lifecycle, in the order it actually happened: context assembly,
   // then each tool call (loop order), then the answer's sources.
   const steps: ActivityStep[] = [
-    ...(trace ? contextStageSteps(trace.stages) : []),
-    ...orderedCalls.map((tc) => ({
-      key: `tool-${tc.id}`,
-      icon: getStatusIcon(tc.status),
-      content: (
-        <ToolActivityRow
-          toolCall={tc}
-          bare
-          roundLabel={roundCount > 1 ? `round ${tc.round ?? 1}` : undefined}
-        />
-      ),
-    })),
+    ...(trace ? contextStageSteps(trace.stages, citedIds, toolSearches) : []),
+    ...orderedCalls.map((tc) => {
+      const isPutRight = tc.status === ToolCallStatus.FAILED && isRepaired(tc)
+      return {
+        key: `tool-${tc.id}`,
+        icon: getStatusIcon(tc.status, isPutRight),
+        content: (
+          <ToolActivityRow
+            toolCall={tc}
+            bare
+            roundLabel={
+              roundCount > 1 && tc.round ? `round ${tc.round}` : undefined
+            }
+            isRepaired={isPutRight}
+          />
+        ),
+      }
+    }),
     ...(webSources.length
       ? [
           {
@@ -285,14 +332,14 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
     >
       <button
         type='button'
-        className={`flex w-full cursor-pointer items-center justify-between border-none bg-transparent px-3 py-2 text-muted-foreground transition-colors hover:bg-accent ${!live && hasError && !recovered ? 'text-destructive' : ''}`}
+        className={`flex w-full cursor-pointer items-center justify-between border-none bg-transparent px-3 py-2 text-muted-foreground transition-colors hover:bg-accent ${!live && hasError ? 'text-destructive' : ''}`}
         onClick={() => setIsExpanded(!isExpanded)}
         aria-expanded={isExpanded}
       >
         <span className='flex min-w-0 items-center gap-2'>
           {renderStatusIcon()}
           <span
-            className={`truncate font-medium ${live ? 'text-shimmer' : ''}`}
+            className={`truncate font-medium ${live && !waitingCalls.length ? 'text-shimmer' : ''}`}
             aria-live='polite'
             aria-atomic='true'
           >
@@ -305,6 +352,12 @@ export const MessageActivity: React.FC<MessageActivityProps> = ({
           <ChevronRight size={14} className='shrink-0' />
         )}
       </button>
+
+      {waitingCalls.length > 0 && (
+        <div className='border-t border-border p-3'>
+          <ToolApprovalCard messageId={message.id} toolCalls={waitingCalls} />
+        </div>
+      )}
 
       {isExpanded && (
         <div className='border-t border-border p-3'>

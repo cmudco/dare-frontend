@@ -14,7 +14,7 @@ flowchart TB
     browser["Browser"]
 
     subgraph frontend["DARE Frontend"]
-        router["React Router v6\nRoutes -> Pages -> Feature Components"]
+        router["React Router v7\nRoutes -> Pages -> Feature Components"]
         features["Feature Components\nConversation, WorkflowBuilder, FileManager, Artifacts, Auth, Layout"]
         ui["UI Primitives\nRadix, Tailwind, brand tokens"]
         redux["Redux Toolkit Store\nDomain slices + async thunks"]
@@ -41,6 +41,7 @@ flowchart TB
 | `src/routes/`         | `AppRoutes.tsx`, `ProtectedRoute.tsx` and `RouteListener.tsx`                                                    |
 | `src/pages/`          | Top-level pages                                                                                                  |
 | `src/components/`     | UI by feature (`Conversation/`, `WorkflowBuilder/`, `FileManager/`, `Artifacts/`, …) and `ui/` shadcn primitives |
+| `src/frame/`          | What draws visuals, pages, slides and documents inside the locked frame; see [artifacts.md](artifacts.md)        |
 | `src/redux/`          | The store, one `<feature>Slice.ts` per domain, `asyncThunks/`, `middleware/`, `types/` and `workflowBuilder/`    |
 | `src/api/`            | HTTP calls, one file per domain                                                                                  |
 | `src/schemas/`        | Zod schemas for inbound `/workflow` and `/assistant` socket events                                               |
@@ -70,11 +71,20 @@ Component → dispatch(thunk) → src/api/<domain>.ts → baseRequest → axios 
 
 - **Base URL.** `src/config/environment.ts` reads `VITE_DJANGO_BACKEND_URL`; `src/api/config.ts`
   re-exports it.
-- **Auth.** `baseRequest` in `src/utils/requests/index.ts` adds `Authorization: Bearer <token>`
-  from `localStorage`. On a `401` it hands off to `tokenExpirationService`
-  (`src/services/tokenExpirationService.ts`), which also checks token health every 15 seconds. When
-  the token is no longer valid it clears the stored tokens, queues a "Session Expired" toast and
-  signs the user out. There is no refresh-token interceptor.
+- **Auth.** `src/utils/authTokens.ts` owns the session. The refresh token is an HttpOnly cookie the
+  backend sets; the access token (15 minutes) lives in that module's memory, so every page load
+  starts with a renewal. `localStorage` holds only a random session id, which is no credential.
+  `sessionToken()` and `accessToken()` renew a token before it lapses. `baseRequest` in
+  `src/utils/requests/index.ts` sends it, and on a `401` renews once and retries, unless the session
+  that sent the request has ended or been replaced meanwhile. Raw `fetch` calls use `accessToken()`
+  and the three sockets pass `socketAuth`, so every reconnection gets a fresh token.
+  Wrap a request that starts a session in `signIn()`. Sign-in, renewal and sign-out share one Web
+  Lock across tabs, because each rewrites the cookie. A tab whose session another tab ended or
+  replaced reloads. Only a refused renewal ends the session: `tokenExpirationService`, which also
+  checks token health every 15 seconds, then shows a "Session Expired" toast and signs out.
+  `userLogout` closes the sockets and resets the whole store as soon as it is dispatched (one reset
+  in `src/redux/store.ts`, so slices need none of their own), and `baseRequest` drops responses that
+  arrive after their session ended. A revocation the backend missed is retried on the next start.
 - **Errors.** `getErrorMessage` in `src/utils/errorHandler.ts` turns DRF error shapes into
   user-facing messages.
 - **Types.** Response interfaces in `src/redux/types/` define the wire shapes.
@@ -133,13 +143,19 @@ has the full contract: payload shapes, directions and error codes.
 - `npm run build` runs `tsc -b && vite build`, then builds `docs-site/` (a static Next.js export)
   and copies it into `dist/docs` and `dist/_next`. In development, a small Vite plugin serves
   `docs-site/out` at `/docs`.
+- `vite.frame.ts` builds `src/frame/` into `public/frame/<hash>/` before `dev` and before
+  every build.
 - Vite fingerprints asset names, so production can cache them as immutable (see
   [docs/how-to/deploy.md](../how-to/deploy.md)).
-- **Sentry** reports browser errors, traces and session replays (inputs masked) when
-  `VITE_SENTRY_DSN` is set; it is initialized in `src/main.tsx`.
+- **Sentry** reports browser errors, traces and session replays (text and inputs masked, media
+  blocked) when `VITE_SENTRY_DSN` is set; it is initialized in `src/main.tsx`. It never receives
+  Redux state, actions or console output, because they hold chats, files and transcripts. It
+  stays off on pages whose address is a credential: the password reset and email confirmation links
+  (`CREDENTIAL_PAGES`).
 
 ## Further reading
 
+- [docs/explanation/artifacts.md](artifacts.md): how the browser draws what a model makes
 - [docs/reference/configuration.md](../reference/configuration.md): Vite environment variables
 - [docs/reference/rules.md](../reference/rules.md): coding rules and project conventions
 - [.github/CONTRIBUTING.md](../../.github/CONTRIBUTING.md): the PR process

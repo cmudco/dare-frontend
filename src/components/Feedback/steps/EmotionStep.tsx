@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion'
-import { EMOTION_OPTIONS, type Emotion } from '../types'
+import type { Emotion } from '@/redux/types/feedback'
+import { EMOTION_OPTIONS } from '../types'
 import {
   emojiVariants,
   staggerContainerVariants,

@@ -49,7 +49,7 @@ flowchart TB
     browser["Browser"]
 
     subgraph frontend["DARE Frontend (React 18)"]
-        routes["React Router v6\nRoutes -> Pages"]
+        routes["React Router v7\nRoutes -> Pages"]
         components["Feature Components\nConversation, Workflows, Files, Artifacts"]
         primitives["UI Primitives\nRadix + Tailwind"]
         store["Redux Toolkit Store\nSlices + async thunks"]
@@ -80,12 +80,13 @@ events. [docs/explanation/architecture.md](/docs/explanation/frontend-architectu
 - **File-grounded RAG.** Upload documents and reference them in chat.
 - **Visual workflow builder.** Design and run multi-step AI workflows as a DAG.
 - **Prompt templates.** Reusable, parameterized prompts.
-- **Artifacts.** Rich rendering for code, diagrams and documents the model emits.
+- **Visuals and files.** The model draws in its reply and makes pages, PowerPoint decks and Word
+  documents.
 - **MCP integration.** Connect Model Context Protocol servers for tool use.
 
 ## Quick start
 
-You need Node.js 22+ and a running [DARE backend](https://github.com/cmudco/dare-backend/) on
+You need Node.js 22.12+ and a running [DARE backend](https://github.com/cmudco/dare-backend/) on
 `http://localhost:8000`.
 
 ```bash
@@ -122,7 +123,7 @@ production.
 - **React 18** and **TypeScript**
 - **Vite** for the dev server and build
 - **Redux Toolkit** for state
-- **React Router v6**
+- **React Router v7**
 - **Tailwind CSS v4** and **shadcn/ui** (Radix UI primitives)
 - **Socket.IO client** for live chat and workflow streaming
 - **Formik + Yup** for forms
@@ -136,6 +137,7 @@ production.
   - `api/`: API layer, one file per domain
   - `components/`: UI by feature (`Conversation/`, `WorkflowBuilder/`, `FileManager/`,
     `Artifacts/`, `Layout/`, and `ui/` primitives)
+  - `frame/`: what draws visuals, pages, slides and documents in a sandboxed frame
   - `redux/`: store, slices, async thunks, Socket.IO middleware, types and workflow-canvas state
   - `pages/`, `routes/`, `schemas/` (Zod), `config/`, `themes/` and `utils/`
 - `docs/`: tutorial, how-to, reference and explanation pages
@@ -166,35 +168,6 @@ Scotty dog mark, header lockup and footer badge, separately from the software li
 
 DARE integrates with third-party APIs (Anthropic, OpenAI, Google and others). Each provider's own
 terms of service govern your use of its API.
-
-## Contributors
-
-DARE is built and maintained by contributors at Carnegie Mellon University and in the open-source community.
-
-**Creators**
-
-&lt;table&gt;
-  &lt;tr&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src="https://ui-avatars.com/api/?name=Sayeed+Choudhury&size=100&background=162B4B&color=fff" width="100" height="100" style="border-radius:50%" alt="Sayeed Choudhury" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Sayeed Choudhury&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Creator&lt;/td&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src=".github/assets/team/vince.png" width="100" height="100" style="border-radius:50%" alt="Vincent Sha" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Vincent Sha&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Creator&lt;/td&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src=".github/assets/team/george.png" width="100" height="100" style="border-radius:50%" alt="George Cann" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;George Cann&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Creator&lt;/td&gt;
-  &lt;/tr&gt;
-&lt;/table&gt;
-
-**Team**
-
-&lt;table&gt;
-  &lt;tr&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src=".github/assets/team/carl.png" width="100" height="100" style="border-radius:50%" alt="Carl Skipper" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Carl Skipper&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Contributor&lt;/td&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src="https://ui-avatars.com/api/?name=Muhammad+Abdurrehman&size=100&background=162B4B&color=fff" width="100" height="100" style="border-radius:50%" alt="Muhammad Abdurrehman" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Muhammad Abdurrehman&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Team Lead&lt;/td&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src="https://ui-avatars.com/api/?name=Brian+Wingenroth&size=100&background=162B4B&color=fff" width="100" height="100" style="border-radius:50%" alt="Brian Wingenroth" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Brian Wingenroth&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Developer&lt;/td&gt;
-  &lt;/tr&gt;
-  &lt;tr&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src="https://ui-avatars.com/api/?name=Farhat+Abbas&size=100&background=162B4B&color=fff" width="100" height="100" style="border-radius:50%" alt="Farhat Abbas" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Farhat Abbas&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Developer&lt;/td&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src="https://ui-avatars.com/api/?name=Hariss+M&size=100&background=162B4B&color=fff" width="100" height="100" style="border-radius:50%" alt="Hariss M." /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Hariss M.&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;Developer&lt;/td&gt;
-    &lt;td align="center" valign="top" width="33.33%"&gt;&lt;img src="https://ui-avatars.com/api/?name=Eira+Khan&size=100&background=162B4B&color=fff" width="100" height="100" style="border-radius:50%" alt="Eira Khan" /&gt;&lt;br /&gt;&lt;sub&gt;&lt;b&gt;Eira Khan&lt;/b&gt;&lt;/sub&gt;&lt;br /&gt;QA&lt;/td&gt;
-  &lt;/tr&gt;
-&lt;/table&gt;
 
 ## License
 

@@ -2,6 +2,7 @@ import type {
   Project,
   ProjectDraft,
   ProjectUpdate,
+  PublishedProject,
   SourceSize,
   SourceSizeRequest,
 } from '@/redux/types/project'
@@ -26,6 +27,18 @@ export const updateProjectAPI = async (
     url: `api/projects/${projectId}/`,
     method: METHOD.PATCH,
     data: update,
+  })
+
+export const getPublishedProjectsAPI = async (): Promise<PublishedProject[]> =>
+  baseRequest<PublishedProject[]>({
+    url: 'api/projects/published/',
+    method: METHOD.GET,
+  })
+
+export const cloneProjectAPI = async (projectId: number): Promise<Project> =>
+  baseRequest<Project>({
+    url: `api/projects/${projectId}/clone/`,
+    method: METHOD.POST,
   })
 
 export const getSourceSizeAPI = async (

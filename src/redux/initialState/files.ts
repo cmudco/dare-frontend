@@ -5,6 +5,7 @@ export const initialState: FileState = {
   viewerCapabilityRequests: {},
   reprocessingRequests: {},
   files: [],
+  filesStatus: 'loading',
   folders: [],
   loading: false,
   error: null,

@@ -17,15 +17,24 @@
  *   backend applies camelize() before socket emission.
  */
 
-import { createAction, type Middleware } from '@reduxjs/toolkit'
+import {
+  createAction,
+  type Middleware,
+  type ThunkDispatch,
+  type UnknownAction,
+} from '@reduxjs/toolkit'
 import { io, Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
+import { socketAuth } from '@/utils/authTokens'
 import { SOCKET_RECONNECT_POLICY } from '@/config/socket'
 import { debugLog } from '@/utils/debugLogger'
 import {
   captureSocketFailure,
+  captureSocketStillDown,
+  closeCodeOf,
   recordSocketLifecycle,
 } from '@/utils/socketObservability'
+import { reconnectOnWake } from '@/utils/socketWake'
 import {
   WorkflowEventSchema,
   WorkflowStatusSchema,
@@ -45,7 +54,6 @@ import {
   workflowStatus,
   stepStarted,
   stepStreaming,
-  stepCompleted,
   executionComplete,
   stepError,
   validationRequired,
@@ -59,9 +67,14 @@ import {
   workflowToolCallResult,
   workflowToolRoundsCapped,
   workflowContextTrace,
-  workflowArtifactCreated,
-  workflowArtifactUpdated,
 } from '@/redux/workflowBuilder/actions'
+import {
+  receiveArtifact,
+  receiveCompletedStep,
+  receiveRun,
+} from '@/redux/asyncThunks/receivedArtifacts'
+import type { RootState } from '@/redux/store'
+import type { WorkflowRunPayload } from '@/redux/types/workflow'
 
 // ════════════════════════════════════════════════════════════════════════════
 // SOCKET INTERFACE
@@ -130,9 +143,7 @@ type TypedWorkflowSocket = Socket<
 // socket events instead.
 // ════════════════════════════════════════════════════════════════════════════
 
-export const workflowSocketConnect = createAction<{ jwtToken: string }>(
-  'workflowSocket/connect'
-)
+export const workflowSocketConnect = createAction('workflowSocket/connect')
 export const workflowSocketDisconnect = createAction(
   'workflowSocket/disconnect'
 )
@@ -179,7 +190,7 @@ export const workflowSocketSubmitValidation = createAction<{
 const eventDispatchMap: Record<WorkflowEvent['type'], (payload: any) => any> = {
   step_started: stepStarted,
   step_streaming: stepStreaming,
-  step_completed: stepCompleted,
+  step_completed: receiveCompletedStep,
   execution_complete: executionComplete,
   step_error: stepError,
   validation_required: validationRequired,
@@ -192,8 +203,7 @@ const eventDispatchMap: Record<WorkflowEvent['type'], (payload: any) => any> = {
   tool_call_result: workflowToolCallResult,
   tool_rounds_capped: workflowToolRoundsCapped,
   context_trace: workflowContextTrace,
-  artifact_created: workflowArtifactCreated,
-  artifact_updated: workflowArtifactUpdated,
+  artifact_saved: receiveArtifact,
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -212,18 +222,18 @@ const eventDispatchMap: Record<WorkflowEvent['type'], (payload: any) => any> = {
  */
 export function createWorkflowSocketMiddleware(): Middleware {
   let socket: TypedWorkflowSocket | null = null
+  let stopReconnectOnWake: (() => void) | null = null
   const subscriptions = new Set<number>()
 
   return (store) => (next) => (action: unknown) => {
-    const dispatch = store.dispatch
+    const dispatch: ThunkDispatch<RootState, unknown, UnknownAction> =
+      store.dispatch
 
     // ─────────────────────────────────────────────────────────────────────
     // Connection
     // ─────────────────────────────────────────────────────────────────────
 
     if (workflowSocketConnect.match(action)) {
-      const { jwtToken } = action.payload
-
       // Already connected or connecting - don't create another socket
       if (socket) {
         debugLog('🔧 Workflow socket already exists, skipping connection')
@@ -245,13 +255,14 @@ export function createWorkflowSocketMiddleware(): Middleware {
       // Use websocket first, with polling fallback for compatibility
       socket = io(socketUrl, {
         path: '/socket.io/',
-        auth: { token: jwtToken },
+        auth: socketAuth,
         transports: ['websocket', 'polling'],
+        multiplex: false,
         reconnection: true,
-        reconnectionAttempts: SOCKET_RECONNECT_POLICY.maxAttempts,
         reconnectionDelay: SOCKET_RECONNECT_POLICY.initialDelayMs,
         reconnectionDelayMax: SOCKET_RECONNECT_POLICY.maxDelayMs,
       }) as TypedWorkflowSocket
+      stopReconnectOnWake = reconnectOnWake(socket)
 
       // Connection events
       socket.on('connect', () => {
@@ -273,10 +284,14 @@ export function createWorkflowSocketMiddleware(): Middleware {
         })
       })
 
-      socket.on('disconnect', (reason) => {
+      socket.on('disconnect', (reason, details) => {
         debugLog('🔧 Workflow Socket.IO disconnected:', reason)
         const active = socket?.active ?? false
-        recordSocketLifecycle('workflow', 'disconnected', { reason, active })
+        recordSocketLifecycle('workflow', 'disconnected', {
+          reason,
+          active,
+          closeCode: closeCodeOf(details),
+        })
         dispatch(wsDisconnected())
 
         if (reason === 'io server disconnect') {
@@ -292,36 +307,28 @@ export function createWorkflowSocketMiddleware(): Middleware {
 
       socket.on('connect_error', (error) => {
         console.error('🔧 Workflow Socket.IO error:', error.message)
-        captureSocketFailure('workflow', 'connect', error, {
+        const context = {
           active: socket?.active,
+          error: error.message,
           transport: socket?.io.engine?.transport.name,
-        })
+        }
+        recordSocketLifecycle('workflow', 'connect_error', context)
+        // Inactive means the server refused the handshake and no retry follows.
+        if (!socket?.active)
+          captureSocketFailure('workflow', 'connect', error, context)
       })
 
       socket.io.on('reconnect_attempt', (attempt) => {
         recordSocketLifecycle('workflow', 'reconnect_attempt', {
           attempt,
         })
+        captureSocketStillDown('workflow', attempt)
       })
 
       socket.io.on('reconnect_error', (error) => {
-        captureSocketFailure('workflow', 'reconnect', error, {
-          active: socket?.active,
+        recordSocketLifecycle('workflow', 'reconnect_error', {
+          error: error.message,
         })
-      })
-
-      socket.io.on('reconnect_failed', () => {
-        const error = new Error(
-          `Workflow socket could not reconnect after ${SOCKET_RECONNECT_POLICY.maxAttempts} attempts`
-        )
-        recordSocketLifecycle('workflow', 'reconnect_exhausted', {
-          attempt: SOCKET_RECONNECT_POLICY.maxAttempts,
-        })
-        captureSocketFailure('workflow', 'reconnect_exhausted', error, {
-          active: socket?.active,
-          attempt: SOCKET_RECONNECT_POLICY.maxAttempts,
-        })
-        dispatch(wsDisconnected())
       })
 
       // Incoming workflow events → validate with Zod, then dispatch as Redux actions
@@ -357,10 +364,12 @@ export function createWorkflowSocketMiddleware(): Middleware {
         debugLog('📡 [WorkflowSocket] workflow_status:', result.data)
         // Zod .passthrough() adds an index signature incompatible with
         // the strict WorkflowRun type — cast is safe post-validation
+        const run = result.data as unknown as WorkflowRunPayload
         dispatch(
-          workflowStatus(
-            result.data as unknown as Parameters<typeof workflowStatus>[0]
-          )
+          workflowStatus({
+            ...dispatch(receiveRun(run)),
+            type: 'workflow_status',
+          })
         )
       })
 
@@ -368,6 +377,8 @@ export function createWorkflowSocketMiddleware(): Middleware {
     }
 
     if (workflowSocketDisconnect.match(action)) {
+      stopReconnectOnWake?.()
+      stopReconnectOnWake = null
       if (socket) {
         socket.disconnect()
         socket = null
@@ -482,10 +493,9 @@ export function createWorkflowSocketMiddleware(): Middleware {
           dispatch(
             workflowSubscribed({
               workflowId,
-              latestRun:
-                (response.latestRun as Parameters<
-                  typeof workflowSubscribed
-                >[0]['latestRun']) || null,
+              latestRun: response.latestRun
+                ? dispatch(receiveRun(response.latestRun as WorkflowRunPayload))
+                : null,
             })
           )
         } else {

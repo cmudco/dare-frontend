@@ -15,6 +15,9 @@ import {
   uploadNewFile,
 } from '../../redux/asyncThunks/file'
 import VisionModelSelect from './VisionModelSelect'
+import { askAboutMessage } from '@/redux/asyncThunks/askDare'
+import UploadFailureNotice, { type UploadFailure } from './UploadFailureNotice'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import DocumentProcessingSelect from './DocumentProcessingSelect'
 import { toast } from '@/utils/toast'
 import { addTag, getTags } from '../../redux/asyncThunks/tag'
@@ -40,8 +43,15 @@ import {
   SelectItem,
 } from '../ui/select'
 import { Badge } from '../ui/badge'
-import { getTagColor, isAllowedFileType } from '@/utils/files'
 import {
+  countFiles,
+  getTagColor,
+  isAllowedFileType,
+  notUploadedMessage,
+} from '@/utils/files'
+import {
+  ALLOWED_FILE_EXTENSIONS,
+  ALLOWED_TYPES_LABEL,
   MAX_FILE_SIZE,
   MAX_FILE_SIZE_MB,
   DocumentProcessingMode,
@@ -56,9 +66,11 @@ const FileUploadModal: React.FC = () => {
   )
   const [selectedFiles, setSelectedFiles] = useState<File[]>([])
   const [fileErrors, setFileErrors] = useState<string[]>([])
+  const [failure, setFailure] = useState<UploadFailure | null>(null)
   const [newTag, setNewTag] = useState<string>('')
   const [isChunkPopoverOpen, setIsChunkPopoverOpen] = useState(false)
   const dispatch = useDispatch<AppDispatch>()
+  const enableOcr = useFeatureFlag('enableOcr', true)
 
   const {
     selectedTags,
@@ -95,13 +107,29 @@ const FileUploadModal: React.FC = () => {
 
   const handleUploadClick = async () => {
     if (selectedFiles.length > 0) {
-      await dispatch(
+      const result = await dispatch(
         uploadNewFile({
           files: selectedFiles,
           tags: selectedTags,
           processingMode,
         })
-      ).unwrap()
+      )
+      // Rejected only when the session ended, which leaves this page too.
+      if (!uploadNewFile.fulfilled.match(result)) return
+      const { uploaded, failedPositions, failureReason } = result.payload
+      if (failedPositions.length > 0) {
+        const files = failedPositions.map((position) => selectedFiles[position])
+        setSelectedFiles(files)
+        setFailure({
+          files,
+          uploadedCount: uploaded.length,
+          reason: failureReason,
+        })
+        toast.error(notUploadedMessage(files.length, selectedFiles.length))
+        dispatch(getFiles())
+        return
+      }
+      setFailure(null)
       dispatch(resetSelectedTags())
       dispatch(closeModal())
       dispatch(getFiles())
@@ -114,6 +142,7 @@ const FileUploadModal: React.FC = () => {
   }
 
   const handleFileSelection = (files: FileList | null) => {
+    setFailure(null)
     if (files && files.length > 0) {
       if (error) {
         dispatch(setError(''))
@@ -135,7 +164,7 @@ const FileUploadModal: React.FC = () => {
         }
         if (!isAllowedFileType(file)) {
           errors.push(
-            `File "${file.name}" type not allowed and has been discarded. Allowed types are: docx, doc, pdf, txt, md, json, csv, xls, xlsx, images, videos, audio (mp3, wav, m4a, flac, aac, wma, opus)`
+            `“${file.name}” is not a supported type and was left out. Supported types: ${ALLOWED_TYPES_LABEL}.`
           )
           continue
         }
@@ -170,16 +199,19 @@ const FileUploadModal: React.FC = () => {
     }
   }
 
+  const close = () => {
+    setSelectedFiles([])
+    setFileErrors([])
+    setFailure(null)
+    setIsChunkPopoverOpen(false)
+    dispatch(closeModal())
+  }
+
   return (
     <Dialog
       open={isModalOpen}
       onOpenChange={(open) => {
-        if (!open) {
-          setSelectedFiles([])
-          setFileErrors([])
-          setIsChunkPopoverOpen(false)
-          dispatch(closeModal())
-        }
+        if (!open) close()
       }}
     >
       <DialogContent className='mx-auto max-h-[90vh] w-[90vw] max-w-md overflow-y-auto rounded-lg bg-card p-6 shadow-lg'>
@@ -345,11 +377,13 @@ const FileUploadModal: React.FC = () => {
                 <span className='text-sm font-medium text-green-700 dark:text-green-300'>
                   {selectedFiles.length} file(s) ready to upload
                 </span>
-                <ul className='max-h-24 w-full overflow-auto text-xs text-muted-foreground'>
-                  {selectedFiles.map((file, index) => (
-                    <li key={index}>{file.name}</li>
-                  ))}
-                </ul>
+                {!failure && (
+                  <ul className='max-h-24 w-full overflow-auto text-xs text-muted-foreground'>
+                    {selectedFiles.map((file, index) => (
+                      <li key={index}>{file.name}</li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ) : error ? (
               <div className='flex items-center justify-center space-x-2'>
@@ -368,7 +402,7 @@ const FileUploadModal: React.FC = () => {
               id='fileInput'
               type='file'
               multiple
-              accept='.pdf,.doc,.docx,.txt,.md,.json,.csv,.xls,.xlsx,.ipynb,.jpg,.jpeg,.png,.gif,.webp,.bmp,.tif,.tiff,.mp4,.webm,.mov,.avi,.mpeg,.ogg,.mp3,.wav,.m4a,.flac,.aac,.wma,.opus'
+              accept={ALLOWED_FILE_EXTENSIONS.join(',')}
               onChange={handleFileChange}
               className='hidden'
             />
@@ -391,6 +425,7 @@ const FileUploadModal: React.FC = () => {
               </p>
             </div>
           </div>
+          {failure && <UploadFailureNotice failure={failure} />}
           {fileErrors.length > 0 && (
             <div className='text-center text-sm text-destructive'>
               <p>Some files were discarded due to errors:</p>
@@ -399,9 +434,20 @@ const FileUploadModal: React.FC = () => {
                   <li key={index}>{err}</li>
                 ))}
               </ul>
+              <Button
+                variant='outline'
+                size='sm'
+                className='mt-2 h-7 px-2.5 text-xs text-foreground'
+                onClick={() => {
+                  close()
+                  dispatch(askAboutMessage(fileErrors.join(' ')))
+                }}
+              >
+                Ask DARE
+              </Button>
             </div>
           )}
-          {processingMode === DocumentProcessingMode.Advanced && (
+          {enableOcr && processingMode === DocumentProcessingMode.Advanced && (
             <div className='space-y-1.5'>
               <div className='flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1'>
                 <Label htmlFor='upload-vision-model'>Vision model</Label>
@@ -461,21 +507,18 @@ const FileUploadModal: React.FC = () => {
         </div>
 
         <DialogFooter className='flex justify-end gap-2'>
-          <Button
-            variant='outline'
-            onClick={() => {
-              setSelectedFiles([])
-              setFileErrors([])
-              dispatch(closeModal())
-            }}
-          >
+          <Button variant='outline' onClick={close}>
             Cancel
           </Button>
           <Button
             onClick={handleUploadClick}
             disabled={selectedFiles.length === 0 || loading}
           >
-            {loading ? 'Uploading...' : 'Upload files'}
+            {loading
+              ? 'Uploading...'
+              : failure
+                ? `Retry ${countFiles(failure.files.length)}`
+                : 'Upload files'}
           </Button>
         </DialogFooter>
       </DialogContent>

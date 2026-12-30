@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { ChevronLeft, SkipForward } from 'lucide-react'
-import { CATEGORY_OPTIONS, type FeedbackCategory } from '../types'
+import type { FeedbackCategory } from '@/redux/types/feedback'
+import { CATEGORY_OPTIONS } from '../types'
 import {
   categoryCardVariants,
   staggerContainerVariants,

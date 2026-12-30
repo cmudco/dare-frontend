@@ -10,16 +10,14 @@ const getStoredConversationSettings = (): ConversationSettings => {
   }
 }
 
-export const initialState: UserState = {
+export const loadInitialState = (): UserState => ({
   user: null,
   isAuthenticated: false,
   loading: true,
   error: null,
-  temp_token: '',
-  token: '',
   userLoading: true,
   successMessage: null,
   stats: null,
   chunkSettings: null,
   conversationSettings: getStoredConversationSettings(),
-}
+})

@@ -7,12 +7,22 @@ import {
   MessagesSquare,
   ScrollText,
   Search,
+  Shapes,
   Wrench,
+  type LucideIcon,
 } from 'lucide-react'
 import { RagMode } from '@/utils/constants/conversation'
-import type { ContextTraceStage } from '@/redux/types/conversation'
+import type {
+  ContextTraceStage,
+  RetrievalTrace,
+} from '@/redux/types/conversation'
 import { StepHeader } from '../Timeline'
-import { formatChars, formatMs, keptSnippetCount } from './activitySummary'
+import {
+  formatChars,
+  formatMs,
+  keptSnippetCount,
+  stageSources,
+} from './activitySummary'
 import { NaiveSnippets, SourceSnippets } from './SnippetList'
 
 /** Same vocabulary as the retrieval-mode cards in settings. */
@@ -20,46 +30,34 @@ const MODE_LABELS: Record<string, string> = {
   [RagMode.NAIVE]: 'Fast',
   [RagMode.ADVANCED]: 'Thorough',
   [RagMode.AGENTIC]: 'Autonomous',
+  [RagMode.GRAPH]: 'Graph',
 }
 
-const STAGE_ICONS: Record<ContextTraceStage['kind'], React.ReactNode> = {
-  prompt: <ScrollText className='h-3.5 w-3.5' />,
-  referencedConversations: <MessagesSquare className='h-3.5 w-3.5' />,
-  summaries: <FileText className='h-3.5 w-3.5' />,
-  files: <FileText className='h-3.5 w-3.5' />,
-  retrieval: <Search className='h-3.5 w-3.5' />,
-  memory: <Brain className='h-3.5 w-3.5' />,
-  history: <History className='h-3.5 w-3.5' />,
-  media: <Image className='h-3.5 w-3.5' />,
-  tools: <Wrench className='h-3.5 w-3.5' />,
-}
-
-const stageTitle = (stage: ContextTraceStage): string => {
-  switch (stage.kind) {
-    case 'prompt':
-      return 'System prompt'
-    case 'referencedConversations':
-      return 'Referenced conversations'
-    case 'summaries':
-      return 'Conversation summaries'
-    case 'files':
-      return 'Files read in full'
-    case 'retrieval':
-      return 'Document retrieval'
-    case 'memory':
-      return 'Memories recalled'
-    case 'history':
-      return 'Conversation history'
-    case 'media':
-      return 'Media attached'
-    case 'tools':
-      return 'Tools available'
-  }
+const STAGES: Record<
+  ContextTraceStage['kind'],
+  { title: string; icon: LucideIcon }
+> = {
+  prompt: { title: 'System prompt', icon: ScrollText },
+  referencedConversations: {
+    title: 'Referenced conversations',
+    icon: MessagesSquare,
+  },
+  summaries: { title: 'Conversation summaries', icon: FileText },
+  files: { title: 'Files read in full', icon: FileText },
+  retrieval: { title: 'Document retrieval', icon: Search },
+  memory: { title: 'Memories recalled', icon: Brain },
+  history: { title: 'Conversation history', icon: History },
+  media: { title: 'Media attached', icon: Image },
+  tools: { title: 'Tools available', icon: Wrench },
+  skills: { title: 'What DARE can make', icon: Shapes },
+  skill: { title: 'How to make it', icon: Shapes },
 }
 
 const stageDetail = (stage: ContextTraceStage): string => {
   switch (stage.kind) {
     case 'prompt':
+    case 'skills':
+    case 'skill':
       return stage.chars != null ? formatChars(stage.chars) : ''
     case 'referencedConversations':
     case 'summaries':
@@ -100,52 +98,61 @@ export interface ActivityStep {
  * retrieval lists the kept snippets with relative score bars.
  */
 export const contextStageSteps = (
-  stages: ContextTraceStage[]
+  stages: ContextTraceStage[],
+  citedIds: ReadonlySet<string>,
+  toolSearches: RetrievalTrace[]
 ): ActivityStep[] =>
-  stages.map((stage) => ({
-    key: `context-${stage.kind}`,
-    icon: STAGE_ICONS[stage.kind],
-    content: (
-      <>
-        <div className='flex min-w-0 items-start justify-between gap-2'>
-          <StepHeader title={stageTitle(stage)}>
-            <span className='font-normal text-muted-foreground'>
-              {stageDetail(stage)}
+  stages.map((stage) => {
+    const { title, icon: Icon } = STAGES[stage.kind]
+    return {
+      key: `context-${stage.kind}`,
+      icon: <Icon className='h-3.5 w-3.5' />,
+      content: (
+        <>
+          <div className='flex min-w-0 items-start justify-between gap-2'>
+            <StepHeader title={title}>
+              <span className='font-normal text-muted-foreground'>
+                {stageDetail(stage)}
+              </span>
+            </StepHeader>
+            <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
+              {formatMs(stage.ms)}
             </span>
-          </StepHeader>
-          <span className='shrink-0 text-xs text-muted-foreground tabular-nums'>
-            {formatMs(stage.ms)}
-          </span>
-        </div>
-
-        {stage.kind === 'files' && stage.files && (
-          <div className='mt-1.5 space-y-0.5'>
-            {stage.files.map((file) => (
-              <div
-                key={file.name}
-                className='flex items-center justify-between gap-2 text-xs text-muted-foreground'
-              >
-                <span className='min-w-0 truncate'>{file.name}</span>
-                <span className='shrink-0 tabular-nums'>
-                  {file.sandbox
-                    ? 'in sandbox'
-                    : file.chars != null
-                      ? formatChars(file.chars)
-                      : ''}
-                </span>
-              </div>
-            ))}
           </div>
-        )}
 
-        {stage.kind === 'retrieval' &&
-          stage.sources?.map((source, sourceIndex) => (
-            <SourceSnippets key={sourceIndex} source={source} />
-          ))}
+          {stage.kind === 'files' && stage.files && (
+            <div className='mt-1.5 space-y-0.5'>
+              {stage.files.map((file) => (
+                <div
+                  key={file.name}
+                  className='flex items-center justify-between gap-2 text-xs text-muted-foreground'
+                >
+                  <span className='min-w-0 truncate'>{file.name}</span>
+                  <span className='shrink-0 tabular-nums'>
+                    {file.sandbox
+                      ? 'in sandbox'
+                      : file.chars != null
+                        ? formatChars(file.chars)
+                        : ''}
+                  </span>
+                </div>
+              ))}
+            </div>
+          )}
 
-        {stage.kind === 'retrieval' && stage.snippets && (
-          <NaiveSnippets snippets={stage.snippets} />
-        )}
-      </>
-    ),
-  }))
+          {stage.kind === 'retrieval' &&
+            stageSources(stage, toolSearches).map((source, sourceIndex) => (
+              <SourceSnippets
+                key={sourceIndex}
+                source={source}
+                citedIds={citedIds}
+              />
+            ))}
+
+          {stage.kind === 'retrieval' && stage.snippets && (
+            <NaiveSnippets snippets={stage.snippets} />
+          )}
+        </>
+      ),
+    }
+  })

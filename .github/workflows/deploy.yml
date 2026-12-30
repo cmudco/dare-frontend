@@ -61,11 +61,15 @@ jobs:
           echo "Building the project..."
           npm run build
 
-          echo "Clearing existing frontend files..."
-          sudo rm -rf /var/www/dare-frontend/*
+          # Open tabs still request the previous build's hashed files, so builds overlap
+          # for two weeks. Assets go first: index.html must never point at a missing file.
+          echo "Publishing the build next to the previous ones..."
+          sudo mkdir -p /var/www/dare-frontend/assets
+          sudo cp -R ~/dare-frontend/dist/assets/. /var/www/dare-frontend/assets/
+          sudo cp -R ~/dare-frontend/dist/. /var/www/dare-frontend/
 
-          echo "Moving built files to web directory..."
-          sudo mv ~/dare-frontend/dist/* /var/www/dare-frontend/
+          echo "Removing files no build has shipped for two weeks..."
+          sudo find /var/www/dare-frontend -not -path '*/.*' -type f -mtime +14 -delete
 
           echo "Setting correct ownership and permissions..."
           sudo chown -R www-data:www-data /var/www/dare-frontend

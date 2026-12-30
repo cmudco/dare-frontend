@@ -13,6 +13,10 @@
  */
 
 import { z } from 'zod'
+import type { Artifact } from '@/redux/types/artifact'
+import type { ArtifactKind } from '@/utils/constants/artifact'
+import { ToolCallStatus } from '@/utils/constants/toolCalls'
+import { ToolArgumentsSchema } from './toolCalls'
 
 // ════════════════════════════════════════════════════════════════════════════
 // SHARED SCHEMAS
@@ -53,36 +57,36 @@ const ToolCallSchema = z
     serverSlug: z.string(),
     origin: z.string(),
     toolName: z.string(),
-    arguments: z.record(z.string(), z.unknown()).optional(),
+    arguments: ToolArgumentsSchema.optional(),
     roundIndex: z.number().optional(),
-    status: z.string(),
+    status: z.enum(ToolCallStatus),
     result: z.string().nullable().optional(),
     error: z.string().nullable().optional(),
     executionTimeMs: z.number().optional(),
   })
   .passthrough()
 
-const WorkflowArtifactSchema = z
-  .object({
-    id: z.number(),
-    artifactGroupId: z.number().nullable().optional(),
-    title: z.string(),
-    content: z.string(),
-    artifactType: z.string(),
-    filename: z.string(),
-    contentType: z.string(),
-    sourceTool: z.string().optional(),
-    version: z.number().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-  })
-  .passthrough()
+const ArtifactSchema = z.object({
+  id: z.number(),
+  groupId: z.number(),
+  // One that this tab does not know yet still gets a card.
+  kind: z.custom<ArtifactKind>((kind) => typeof kind === 'string'),
+  title: z.string(),
+  version: z.number(),
+  content: z.string().nullable(),
+  language: z.string().nullable(),
+  messageId: z.number().nullable(),
+  isDraft: z.boolean(),
+  position: z.number().nullable(),
+  conversationId: z.string().nullable(),
+}) satisfies z.ZodType<Artifact>
 
 const StepCompletedMetadataSchema = z
   .object({
     snippets: z.array(SnippetSchema).default([]),
     webSearchSources: z.array(WebSearchSourceSchema).default([]),
     toolCalls: z.array(ToolCallSchema).default([]),
-    artifacts: z.array(WorkflowArtifactSchema).default([]),
+    artifacts: z.array(ArtifactSchema).default([]),
     retrievalTrace: z.unknown().nullable().optional(),
     contextTrace: z.unknown().nullable().optional(),
   })
@@ -215,7 +219,7 @@ export const WorkflowToolCallExecutingSchema = z
     origin: z.string(),
     round: z.number(),
     status: z.literal('executing'),
-    arguments: z.record(z.string(), z.unknown()).optional(),
+    arguments: ToolArgumentsSchema.optional(),
   })
   .passthrough()
 
@@ -228,7 +232,11 @@ export const WorkflowToolCallResultSchema = z
     serverSlug: z.string(),
     origin: z.string(),
     round: z.number(),
-    status: z.enum(['completed', 'failed']),
+    status: z.enum([
+      ToolCallStatus.COMPLETED,
+      ToolCallStatus.FAILED,
+      ToolCallStatus.CANCELLED,
+    ]),
     error: z.string().nullable().optional(),
     dareResult: z.unknown().optional(),
     mcpResult: z.unknown().optional(),
@@ -252,43 +260,11 @@ export const WorkflowContextTraceSchema = z
   })
   .passthrough()
 
-// ── Artifact events (same payloads as chat's, with workflow correlation) ────
-
-export const WorkflowArtifactCreatedSchema = z
-  .object({
-    type: z.literal('artifact_created'),
-    ...workflowToolCorrelation,
-    artifactId: z.number(),
-    messageId: z.number().nullable().optional(),
-    artifactGroupId: z.number().nullable().optional(),
-    filename: z.string(),
-    title: z.string(),
-    contentType: z.string(),
-    content: z.string(),
-    artifactType: z.string(),
-    version: z.number().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-  })
-  .passthrough()
-
-export const WorkflowArtifactUpdatedSchema = z
-  .object({
-    type: z.literal('artifact_updated'),
-    ...workflowToolCorrelation,
-    artifactId: z.number(),
-    parentArtifactId: z.number().nullable().optional(),
-    messageId: z.number().nullable().optional(),
-    artifactGroupId: z.number().nullable().optional(),
-    updateType: z.string().optional(),
-    filename: z.string(),
-    title: z.string(),
-    contentType: z.string(),
-    content: z.string(),
-    artifactType: z.string(),
-    version: z.number().optional(),
-    metadata: z.record(z.string(), z.unknown()).optional(),
-  })
-  .passthrough()
+/** The same event as in a chat; here it also names the step. */
+export const ArtifactSavedSchema = ArtifactSchema.extend({
+  type: z.literal('artifact_saved'),
+  ...workflowToolCorrelation,
+})
 
 // workflow_status: full WorkflowRunV2Serializer output.
 // Backend applies camelize() before socket emission, so all keys are camelCase
@@ -317,7 +293,7 @@ const NodeStateSchema = z
     snippets: z.array(SnippetSchema).default([]),
     webSearchSources: z.array(WebSearchSourceSchema).default([]),
     toolCalls: z.array(ToolCallSchema).default([]),
-    artifacts: z.array(WorkflowArtifactSchema).default([]),
+    artifacts: z.array(ArtifactSchema).default([]),
     retrievalTrace: z.unknown().nullable().optional(),
     contextTrace: z.unknown().nullable().optional(),
   })
@@ -359,8 +335,7 @@ export const WorkflowEventSchema = z.discriminatedUnion('type', [
   WorkflowToolCallResultSchema,
   WorkflowToolRoundsCappedSchema,
   WorkflowContextTraceSchema,
-  WorkflowArtifactCreatedSchema,
-  WorkflowArtifactUpdatedSchema,
+  ArtifactSavedSchema,
 ])
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -387,12 +362,6 @@ export type WorkflowToolCallResultEvent = z.infer<
 >
 export type WorkflowContextTraceEvent = z.infer<
   typeof WorkflowContextTraceSchema
->
-export type WorkflowArtifactCreatedEvent = z.infer<
-  typeof WorkflowArtifactCreatedSchema
->
-export type WorkflowArtifactUpdatedEvent = z.infer<
-  typeof WorkflowArtifactUpdatedSchema
 >
 export type WorkflowStatusEvent = z.infer<typeof WorkflowStatusSchema>
 export type WorkflowEvent = z.infer<typeof WorkflowEventSchema>

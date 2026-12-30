@@ -1,4 +1,7 @@
+import { useEffect } from 'react'
 import { motion } from 'framer-motion'
+import { hubClosed } from '@/redux/feedbackSlice'
+import { useAppDispatch } from '@/redux/hooks'
 import {
   checkmarkVariants,
   circleVariants,
@@ -6,6 +9,13 @@ import {
 } from '../animations'
 
 export function ThankYouStep() {
+  const dispatch = useAppDispatch()
+
+  useEffect(() => {
+    const timer = setTimeout(() => dispatch(hubClosed()), 3000)
+    return () => clearTimeout(timer)
+  }, [dispatch])
+
   return (
     <div className='flex flex-col items-center justify-center py-6'>
       {/* Animated checkmark */}
@@ -24,7 +34,7 @@ export function ThankYouStep() {
             repeat: Infinity,
             ease: 'easeInOut',
           }}
-          className='absolute inset-0 rounded-full bg-linear-to-r from-green-500/30 to-emerald-500/30'
+          className='absolute inset-0 rounded-full bg-success/30'
         />
 
         {/* Circle background */}
@@ -32,11 +42,11 @@ export function ThankYouStep() {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', stiffness: 200, damping: 15 }}
-          className='absolute inset-0 flex items-center justify-center rounded-full bg-linear-to-br from-green-500 to-emerald-600 shadow-lg shadow-green-500/30'
+          className='absolute inset-0 flex items-center justify-center rounded-full bg-success shadow-lg shadow-success/30'
         >
           {/* Checkmark SVG */}
           <svg
-            className='h-10 w-10 text-white'
+            className='h-10 w-10 text-background'
             viewBox='0 0 24 24'
             fill='none'
             stroke='currentColor'
@@ -52,24 +62,6 @@ export function ThankYouStep() {
             />
           </svg>
         </motion.div>
-
-        {/* Sparkles */}
-        <motion.div
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.4 }}
-          className='absolute -top-1 -right-1'
-        >
-          <span className='text-2xl'>✨</span>
-        </motion.div>
-        <motion.div
-          initial={{ opacity: 0, scale: 0 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.5 }}
-          className='absolute -bottom-1 -left-1'
-        >
-          <span className='text-xl'>✨</span>
-        </motion.div>
       </motion.div>
 
       {/* Thank you text */}
@@ -80,8 +72,9 @@ export function ThankYouStep() {
         className='text-center'
       >
         <h3 className='mb-2 text-xl font-bold text-foreground'>Thank You!</h3>
-        <p className='mb-4 max-w-[200px] text-sm text-muted-foreground'>
-          Your feedback helps make DARE better for everyone
+        <p className='mb-4 max-w-[240px] text-sm text-muted-foreground'>
+          Your feedback helps make DARE better for everyone. If the team
+          answers, you'll find it in your notifications.
         </p>
       </motion.div>
 

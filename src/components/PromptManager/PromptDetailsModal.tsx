@@ -1,5 +1,4 @@
 import React from 'react'
-import MDEditor from '@uiw/react-md-editor'
 import {
   Dialog,
   DialogContent,
@@ -12,8 +11,7 @@ import { Button } from '../ui/button'
 import { Eye, Copy, User, Calendar, Hash } from 'lucide-react'
 import { PublishedPrompt } from '@/redux/types/prompt'
 import { formatDate } from '@/utils/constants/prompts'
-import { useColorMode } from '@/hooks/useColorMode'
-import { isHtmlContent, isPlainTextContent } from '@/utils/contentUtils'
+import PromptContent from './PromptContent'
 
 interface PromptDetailsModalProps {
   isOpen: boolean
@@ -28,8 +26,6 @@ const PromptDetailsModal: React.FC<PromptDetailsModalProps> = ({
   onClose,
   onClone,
 }) => {
-  const colorMode = useColorMode()
-
   if (!prompt) return null
 
   return (
@@ -103,20 +99,7 @@ const PromptDetailsModal: React.FC<PromptDetailsModalProps> = ({
               Prompt Content
             </p>
             <div className='max-h-80 overflow-y-auto rounded-lg border border-border bg-muted/20 p-4'>
-              {isHtmlContent(prompt.content) ? (
-                <div
-                  className='prose prose-sm max-w-none wrap-anywhere dark:prose-invert [&_pre]:whitespace-pre-wrap'
-                  dangerouslySetInnerHTML={{ __html: prompt.content }}
-                />
-              ) : isPlainTextContent(prompt.content) ? (
-                <pre className='font-mono text-sm break-all whitespace-pre-wrap text-foreground'>
-                  {prompt.content}
-                </pre>
-              ) : (
-                <div data-color-mode={colorMode}>
-                  <MDEditor.Markdown source={prompt.content} />
-                </div>
-              )}
+              <PromptContent content={prompt.content} />
             </div>
           </div>
         </div>

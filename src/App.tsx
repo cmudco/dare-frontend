@@ -10,7 +10,10 @@ import SharingDialog from '@/components/shared/SharingDialog'
 import PageTourOverlay from '@/components/ConversationTour/PageTourOverlay'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { clearOldDrafts } from './redux/conversationSlice'
+import { useAskBeforeUnload } from './hooks/useAskBeforeUnload'
 import { useSocketConnection } from './hooks/useSocketConnection'
+import { finishSignOut, whenSessionChangesElsewhere } from './utils/authTokens'
+import { catchUpOnNews } from './redux/asyncThunks/notification'
 import { fetchFeatureFlags, clearFeatureFlags } from './redux/featureFlagsSlice'
 
 function App() {
@@ -23,6 +26,18 @@ function App() {
 
   // Socket.IO connection management
   useSocketConnection()
+  useAskBeforeUnload()
+
+  useEffect(() => {
+    finishSignOut().catch((error) =>
+      console.error(
+        'Revoking the last session failed; it will be retried:',
+        error
+      )
+    )
+    // Reloading starts this tab over as whoever is signed in now, if anyone.
+    return whenSessionChangesElsewhere(() => window.location.reload())
+  }, [])
 
   useEffect(() => {
     dispatch(clearOldDrafts(1 * 24 * 60 * 60 * 1000))
@@ -34,11 +49,7 @@ function App() {
 
   useEffect(() => {
     const handleTokenExpiration = async () => {
-      try {
-        await dispatch(userLogout()).unwrap()
-      } catch {
-        // Continue with redirect even if logout fails
-      }
+      await dispatch(userLogout())
 
       const currentPath = window.location.pathname
 
@@ -54,8 +65,12 @@ function App() {
     }
 
     if (isAuthenticated && user) {
+      // Password and SSO sign-in end here, so close the session-expired toast.
+      tokenExpirationService.dismissExpiredToastIfShown()
       tokenExpirationService.startMonitoring(handleTokenExpiration)
       dispatch(fetchFeatureFlags())
+      // The socket brings what comes later, and may take long to connect.
+      dispatch(catchUpOnNews())
     } else {
       tokenExpirationService.stopMonitoring()
       dispatch(clearFeatureFlags())

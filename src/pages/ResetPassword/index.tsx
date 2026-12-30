@@ -1,5 +1,5 @@
 import React from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useParams, useSearchParams } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
 import AuthCard from '../../components/Auth/AuthCard'
 import {
@@ -9,9 +9,9 @@ import {
 import { FormikValues } from 'formik'
 import { AppDispatch } from '../../redux/store'
 import { resetPassword } from '../../redux/asyncThunks/user'
+import { loginUrlAfterEmailLink } from '@/utils/loginUrl'
 
 const ResetPasswordScreen: React.FC = () => {
-  const navigate = useNavigate()
   const dispatch = useDispatch<AppDispatch>()
   const { token, uid } = useParams<{ token: string; uid: string }>()
   const [searchParams] = useSearchParams()
@@ -27,12 +27,7 @@ const ResetPasswordScreen: React.FC = () => {
     try {
       const resultAction = await dispatch(resetPassword(formData)).unwrap()
       if (resultAction) {
-        const callbackUrl = searchParams.get('callbackurl')
-        if (callbackUrl) {
-          window.location.href = `${callbackUrl}/login`
-        } else {
-          navigate('/login')
-        }
+        window.location.href = loginUrlAfterEmailLink(searchParams)
       }
     } catch (error) {
       console.error('Password reset failed:', error)

@@ -1,3 +1,5 @@
+import { accessToken } from '@/utils/authTokens'
+
 /**
  * Handing a signed-in user over to Research Tools.
  *
@@ -8,7 +10,8 @@
  */
 
 const RESEARCH_TOOLS_URL = import.meta.env.VITE_RESEARCH_TOOLS_URL as
-  string | undefined
+  | string
+  | undefined
 
 /** Whether the handover is configured for this deployment. */
 export const isResearchToolsEnabled = (): boolean => Boolean(RESEARCH_TOOLS_URL)
@@ -17,10 +20,10 @@ export const isResearchToolsEnabled = (): boolean => Boolean(RESEARCH_TOOLS_URL)
  * The URL that signs this user into Research Tools, or null if there is no
  * token to hand over or no Research Tools configured.
  */
-export const researchToolsSignInUrl = (): string | null => {
+export const researchToolsSignInUrl = async (): Promise<string | null> => {
   if (!RESEARCH_TOOLS_URL) return null
 
-  const token = localStorage.getItem('token')
+  const token = await accessToken()
   if (!token) return null
 
   const base = RESEARCH_TOOLS_URL.replace(/\/+$/, '')

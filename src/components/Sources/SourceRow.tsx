@@ -2,6 +2,7 @@ import {
   EllipsisVerticalIcon,
   Eye,
   FolderMinus,
+  Hash,
   RefreshCw,
   ScanText,
   Share2,
@@ -25,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import TagsDisplay from '@/components/FileManager/TagsDisplay'
+import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { useAppSelector } from '@/redux/hooks'
 import { ContentMatch, MyFile, MyFolder } from '@/redux/types/files'
 import { Tag } from '@/redux/types/tags'
@@ -43,6 +45,7 @@ export type SourceRowAction =
   | 'share'
   | 'reprocess'
   | 'reviewOcr'
+  | 'tokens'
   | 'removeFromFolder'
   | 'delete'
 
@@ -73,8 +76,10 @@ const SourceRow = ({
 }: SourceRowProps) => {
   const searchQuery = useAppSelector((state) => state.files.searchQuery.trim())
   const name = file.name || 'Unnamed'
+  const enableOcr = useFeatureFlag('enableOcr', true)
   const ocrActionable =
-    file.ocr?.status === 'awaiting_approval' || file.ocr?.status === 'partial'
+    enableOcr &&
+    (file.ocr?.status === 'awaiting_approval' || file.ocr?.status === 'partial')
 
   return (
     <li
@@ -156,6 +161,12 @@ const SourceRow = ({
               <Eye className='mr-2 h-4 w-4' />
               View
             </DropdownMenuItem>
+            {!file.isMedia && (
+              <DropdownMenuItem onClick={() => onAction('tokens', file)}>
+                <Hash className='mr-2 h-4 w-4' />
+                Tokens
+              </DropdownMenuItem>
+            )}
             <DropdownMenuItem onClick={() => onAction('tag', file)}>
               <TagIcon className='mr-2 h-4 w-4' />
               {file.tags.length === 0 ? 'Add tags' : 'Edit tags'}
@@ -171,7 +182,9 @@ const SourceRow = ({
               onClick={() => onAction('reprocess', file)}
             >
               <RefreshCw className='mr-2 h-4 w-4' />
-              Reprocess document
+              {file.status === FileStatus.STORED
+                ? 'Index for search'
+                : 'Reprocess document'}
             </DropdownMenuItem>
             {canRemoveFromFolder && (
               <DropdownMenuItem

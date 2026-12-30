@@ -5,7 +5,7 @@ is no server runtime. To run it locally instead, see [docs/tutorials/quickstart.
 
 ## Prerequisites
 
-- **Node.js 22+ and npm 9+** on the build machine. `npm run build` also builds the docs site,
+- **Node.js 22.12+ and npm 9+** on the build machine. `npm run build` also builds the docs site,
   which needs Node 22. The host that serves `dist/` needs nothing but static file serving.
 - **A running [DARE backend](../../../dare-backend/)** that the browser can reach at the URLs you
   configure.
@@ -21,6 +21,9 @@ is no server runtime. To run it locally instead, see [docs/tutorials/quickstart.
 - Configure SPA fallback: rewrite every unmatched path to `/index.html`.
 - Add the frontend's origin to the backend's `CORS_ALLOWED_ORIGINS` and `CSRF_TRUSTED_ORIGINS`.
 - Serve `index.html` with `Cache-Control: no-cache`.
+- Keep each build's `assets/` files for a while after the next deploy. An open tab still loads
+  its own build's hashed files; when they are gone, it shows an error until it is reloaded.
+- Do the same for `frame/`, and send the headers that [visuals and files](#visuals-and-files) need.
 - Apply the [hardening notes](../../.github/SECURITY.md#hardening-notes) in the security policy.
 
 ## Static host
@@ -70,7 +73,7 @@ server {
     index index.html;
 
     # Content-hashed assets can be cached for a year
-    location /assets/ {
+    location ~ ^/(assets|frame)/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
@@ -115,6 +118,25 @@ docker build \
 docker run -d -p 80:80 --name dare-frontend dare-frontend
 ```
 
+## Visuals and files
+
+`dist/frame/<hash>/` holds the scripts that draw visuals, pages, slides and documents. The folder's
+name changes whenever its content does, so cache it for a year like `assets/`. A build also ships the
+older folders it finds in `public/frame/`, for tabs that were open before the deploy; remove them from
+the build machine when they pile up.
+
+The scripts run in a sandboxed frame that has no origin of its own and inherits the page's content
+policy. If you set these headers, they have to leave it room:
+
+- **`Content-Security-Policy`** on the page: `script-src` with the site's own address and
+  `'unsafe-inline'` (a nonce or a hash beside it switches it off again), `style-src 'unsafe-inline'`,
+  `font-src data:` and `img-src data: blob:`.
+- **`Cross-Origin-Resource-Policy`** on `/frame/`: not `same-origin`.
+- **`Cross-Origin-Embedder-Policy`** on the page: not `require-corp`.
+
+The frame adds a stricter policy of its own. PDF files that connected tools make need `blob:` in
+`frame-src` and `data:` in `connect-src`.
+
 ## Socket.IO
 
 Socket.IO connects to the `VITE_DJANGO_BACKEND_URL` origin (a trailing `/api` is stripped) at
@@ -148,8 +170,8 @@ npm run build
 DARE's own servers deploy over SSH from GitHub Actions. Staging deploys on every push to `dev`
 (`.github/workflows/deploy-staging.yml`, which runs the server's `deploy_fe.sh`, a copy of
 `devops/deploy.sh`). Production is a manual run of `.github/workflows/deploy.yml`: it pulls `main`
-on the server, runs `npm run build` with Node 22, moves `dist/*` into `/var/www/dare-frontend`
-and restarts Nginx.
+on the server, runs `npm run build` with Node 22, copies `dist/` into `/var/www/dare-frontend`
+next to the previous builds, removes files no build has shipped for two weeks, and restarts Nginx.
 
 ## Troubleshooting
 
@@ -161,6 +183,9 @@ and restarts Nginx.
   origin upgrades (status `101`) and inspect the WebSocket frames in dev tools.
 - **The build fails with type errors.** The types drifted from a backend API change. Update
   `src/redux/types/` and rerun `npm run app:build` for the full report.
+- **An open tab shows "An error has occurred" after a deploy.** The deploy
+  deleted the hashed files that tab's build still loads. Copy the new build over the web root
+  instead of clearing it first, as `devops/deploy.sh` does.
 - **Old code is served after a deploy.** A CDN or browser cache holds the old `index.html`. Serve
   `index.html` with `Cache-Control: no-cache`; Vite fingerprints the assets.
 - **A `VITE_*` value is ignored.** Vite inlines it at build time. Rebuild with the new value.

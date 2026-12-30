@@ -6,7 +6,6 @@ import {
   resetConversation,
   updateActiveConversation,
   updateSearchQuery,
-  updateSelectedTags,
   setHistorySidebarCollapsed,
   setActiveTab,
 } from '../../redux/conversationSlice'
@@ -18,10 +17,12 @@ import {
   fetchSharedConversations,
 } from '../../redux/asyncThunks/conversation'
 import { AppDispatch, RootState } from '../../redux/store'
+import { selectOpenArtifact } from '../../redux/artifactSlice'
 import ConversationList from './ConversationList'
 import { useNavigate } from 'react-router-dom'
 import { Button } from '../ui/button'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useSharedTabLink } from '@/hooks/useSharedTabLink'
 import { ConversationTab } from '@/utils/constants/conversation'
 import { fetchSharedWithMe } from '@/redux/asyncThunks/sharing'
 import { ShareableEntityType, SharedItem } from '@/redux/types/sharing'
@@ -42,8 +43,8 @@ const ConversationHistory = () => {
   const searchQuery = useSelector(
     (state: RootState) => state.conversation?.searchQuery || ''
   )
-  const sidecarOpen = useSelector(
-    (state: RootState) => state.artifact.sidecarOpen
+  const isArtifactOpen = useSelector(
+    (state: RootState) => selectOpenArtifact(state) !== null
   )
   const activeTab = useSelector(
     (state: RootState) => state.conversation.activeTab
@@ -76,7 +77,6 @@ const ConversationHistory = () => {
   }
 
   const handleCreateConversation = () => {
-    dispatch(updateSelectedTags([]))
     dispatch(createConversation())
       .unwrap()
       .then((newConversation) => {
@@ -99,13 +99,18 @@ const ConversationHistory = () => {
     }
   }
 
+  useSharedTabLink(() => {
+    setIsCollapsed(false)
+    handleTabChange(ConversationTab.SHARED_WITH_ME)
+  })
+
   const handleSharedConversationClick = async (item: SharedItem) => {
     try {
       const conversation = await dispatch(
         fetchConversationById(item.objectId)
       ).unwrap()
-      await dispatch(fetchConversationMessages(item.objectId)).unwrap()
       dispatch(updateActiveConversation(conversation))
+      await dispatch(fetchConversationMessages(item.objectId)).unwrap()
       navigate(`/conversation/${item.objectId}`)
     } catch (error) {
       toast.error(
@@ -120,14 +125,12 @@ const ConversationHistory = () => {
     }
 
     try {
-      await dispatch(
-        fetchConversationMessages(forkConversationItem.objectId)
-      ).unwrap()
       const forkedConversation = await dispatch(
         forkConversation(forkConversationItem.objectId)
       ).unwrap()
       setForkConversationItem(null)
       dispatch(updateActiveConversation(forkedConversation))
+      dispatch(fetchConversationMessages(forkedConversation.conversationId))
       navigate(`/conversation/${forkedConversation.conversationId}`)
     } catch (error) {
       setForkConversationItem(null)
@@ -137,8 +140,8 @@ const ConversationHistory = () => {
     }
   }
 
-  // Hide conversation history when artifact sidecar is open
-  if (sidecarOpen && enableArtifacts) {
+  // An open artifact needs the room.
+  if (isArtifactOpen && enableArtifacts) {
     return null
   }
 

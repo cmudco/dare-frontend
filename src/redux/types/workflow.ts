@@ -1,4 +1,7 @@
+import type { ToolArguments } from '@/schemas/toolCalls'
+import type { ToolCallStatus } from '@/utils/constants/toolCalls'
 import { WorkflowRunStepStatus } from '@/utils/constants/workflows'
+import type { Artifact } from './artifact'
 import type { ContextTrace } from './conversation'
 import { type Node, type Edge } from '@xyflow/react'
 import { OutputDisplayMode } from './workflowBuilder'
@@ -38,30 +41,13 @@ export interface WorkflowStepToolCall {
   serverSlug: string
   origin: string
   toolName: string
-  arguments?: Record<string, unknown>
+  arguments?: ToolArguments
   roundIndex?: number
   round?: number
-  status: string
+  status: ToolCallStatus
   result?: string | null
   error?: string | null
   executionTimeMs?: number
-}
-
-/**
- * Artifact created during a workflow step's LLM turn.
- * Field set mirrors the artifact_created socket payload / step serializer.
- */
-export interface WorkflowStepArtifact {
-  id: number
-  artifactGroupId?: number | null
-  title: string
-  content: string
-  artifactType: string
-  filename: string
-  contentType: string
-  sourceTool?: string
-  version?: number
-  metadata?: Record<string, unknown>
 }
 
 /**
@@ -148,7 +134,7 @@ export interface NodeState {
   snippets: WorkflowStepSnippet[] // RAG snippets retrieved for this step
   webSearchSources: WorkflowStepWebSearchSource[] // Web search citations for this step
   toolCalls?: WorkflowStepToolCall[] // Tool calls made by this step's LLM turn
-  artifacts?: WorkflowStepArtifact[] // Artifacts created by this step's LLM turn
+  artifactIds?: number[] // What this step's LLM turn made; see artifactSlice
   retrievalTrace?: unknown // RAG pipeline trace (advanced/agentic modes)
   contextTrace?: ContextTrace | null // Context-assembly trace (same shape as chat)
 }
@@ -173,6 +159,14 @@ export interface WorkflowRun {
   pendingValidation?: PendingValidation | null // Flat pending validation from backend
 }
 
+/** A run as the server sends it: each step comes with what it made. */
+export interface WorkflowRunPayload extends Omit<WorkflowRun, 'nodeStates'> {
+  nodeStates?: Record<
+    string,
+    Omit<NodeState, 'artifactIds'> & { artifacts?: Artifact[] }
+  >
+}
+
 export interface Workflow {
   id: number
   user: string
@@ -182,7 +176,7 @@ export interface Workflow {
   displayOrder?: number
   nodes: Node[]
   edges: Edge[]
-  latestRun?: WorkflowRun | null
+  latestRun?: WorkflowRunPayload | null
   lastRunId?: number | null
 
   // Dynamic properties from StartNodeData
@@ -234,7 +228,7 @@ export interface UpdateWorkflowDTO {
 }
 
 export interface GetActivePartialRunResponse {
-  partialRun: WorkflowRun | null
+  partialRun: WorkflowRunPayload | null
   executedStepNodeIds: string[]
 }
 

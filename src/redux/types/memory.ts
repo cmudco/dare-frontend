@@ -65,6 +65,8 @@ export interface MemorySearchResult {
   query: string
   items: MemoryItem[]
   categories: MemoryCategory[]
+  /** How many are on hold, and so never searched. */
+  held: number
 }
 
 /** One turn of a session-search hit, with the matched line flagged */

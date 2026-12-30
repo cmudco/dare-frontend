@@ -1,15 +1,16 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import { initialState } from './initialState/user'
-import { User, ConversationSettings } from './types/user'
+import { loadInitialState } from './initialState/user'
+import { User, UserState, ConversationSettings } from './types/user'
+import { AuthResponse } from './types/auth'
+import type { RootState } from './store'
+import { InteractionMode } from '@/utils/constants/interactionMode'
 import {
   forgotPassword,
   userLogin,
+  ssoLogin,
   userRegister,
   resetPassword,
-  setup2FA,
-  verifyCode,
   getUserData,
-  userLogout,
   verifyEmailRegistration,
   getUserStats,
   changePassword,
@@ -20,16 +21,19 @@ import {
   updateUserProfile,
 } from './asyncThunks/user'
 
+const signedIn = (state: UserState, action: PayloadAction<AuthResponse>) => {
+  state.loading = false
+  state.user = action.payload.user
+  state.isAuthenticated = true
+  state.error = null
+}
+
 const userSlice = createSlice({
   name: 'user',
-  initialState,
+  initialState: loadInitialState,
   reducers: {
     updateUser(state, action: PayloadAction<User>) {
       state.user = action.payload
-    },
-    logout(state) {
-      state.user = null
-      state.isAuthenticated = false
     },
     resetError(state) {
       state.error = null
@@ -59,9 +63,11 @@ const userSlice = createSlice({
       .addCase(verifyEmailRegistration.fulfilled, (state, action) => {
         state.loading = false
         state.error = null
-        state.successMessage = action.payload?.alreadyVerified
-          ? 'Your email is already verified'
-          : 'Email verified successfully'
+        state.successMessage = action.payload?.approvalRequired
+          ? 'Email verified. Administrator approval is still required.'
+          : action.payload?.alreadyVerified
+            ? 'Your email is already verified'
+            : 'Email verified successfully'
       })
       .addCase(verifyEmailRegistration.rejected, (state, action) => {
         state.loading = false
@@ -71,15 +77,8 @@ const userSlice = createSlice({
         state.loading = true
         state.error = null
       })
-      .addCase(userLogin.fulfilled, (state, action) => {
-        state.loading = false
-        state.user = action.payload.user
-        state.isAuthenticated = true
-        state.error = null
-        state.token = action.payload.access
-        localStorage.setItem('token', state.token)
-        localStorage.setItem('refreshToken', action.payload.refresh)
-      })
+      .addCase(userLogin.fulfilled, signedIn)
+      .addCase(ssoLogin.fulfilled, signedIn)
       .addCase(userLogin.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
@@ -101,8 +100,6 @@ const userSlice = createSlice({
         state.loading = false
         state.userLoading = false
         state.error = action.payload as string
-        localStorage.removeItem('token')
-        localStorage.removeItem('refresh_token')
       })
       .addCase(getUserStats.pending, (state) => {
         state.loading = true
@@ -116,22 +113,6 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(userLogout.pending, (state) => {
-        state.loading = true
-        state.error = null
-      })
-      .addCase(userLogout.fulfilled, (state) => {
-        state.user = null
-        state.isAuthenticated = false
-        state.token = ''
-        state.temp_token = ''
-        state.loading = false
-        state.error = null
-      })
-      .addCase(userLogout.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
-      })
 
       .addCase(userRegister.pending, (state) => {
         state.loading = true
@@ -139,6 +120,8 @@ const userSlice = createSlice({
       })
       .addCase(userRegister.fulfilled, (state) => {
         state.loading = false
+        state.user = null
+        state.isAuthenticated = false
         state.error = null
       })
       .addCase(userRegister.rejected, (state, action) => {
@@ -157,20 +140,6 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(verifyCode.pending, (state) => {
-        state.loading = true
-        state.error = null
-      })
-      .addCase(verifyCode.fulfilled, (state, action) => {
-        state.loading = false
-        state.token = action.payload.token
-        localStorage.setItem('token', state.token)
-        state.error = null
-      })
-      .addCase(verifyCode.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
-      })
       .addCase(resetPassword.pending, (state) => {
         state.loading = true
         state.error = null
@@ -183,18 +152,6 @@ const userSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(setup2FA.pending, (state) => {
-        state.loading = true
-        state.error = null
-      })
-      .addCase(setup2FA.fulfilled, (state) => {
-        state.loading = false
-      })
-      .addCase(setup2FA.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
-      })
-
       .addCase(changePassword.pending, (state) => {
         state.loading = true
         state.error = null
@@ -287,7 +244,10 @@ const userSlice = createSlice({
   },
 })
 
-export const { updateUser, logout, resetError, updateConversationSettings } =
+export const { updateUser, resetError, updateConversationSettings } =
   userSlice.actions
+
+export const selectDefaultInteractionMode = (state: RootState) =>
+  state.user.user?.interactionMode ?? InteractionMode.AUGMENTED
 
 export default userSlice.reducer

@@ -1,6 +1,6 @@
 import { useState } from 'react'
-import { Check, Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
+import { isDeleteAction } from '@/constants/assistant'
+import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { runProposalCommand } from '@/redux/asyncThunks/assistant'
 import type {
@@ -12,15 +12,28 @@ import {
   ProposalCommand,
   ProposalStatus,
 } from '@/utils/constants/assistant'
+import { CardNote } from './CardFace'
+import { PROPOSAL_ICONS } from './cardIcons'
 import { ProposalActionRow } from './ProposalActionRow'
+import { CommandButton } from './CommandButton'
+import { ProposalFrame } from './ProposalFrame'
 
-export function ProposalCard({ proposal }: { proposal: AssistantProposal }) {
+// Rows of a plan that show before it is opened.
+const ROWS_SHOWN = 3
+
+interface ProposalCardProps {
+  proposal: AssistantProposal
+  /** Already on a card that says what it is for. */
+  isFlat?: boolean
+}
+
+/** Changes that belong together, as one decision. */
+export function ProposalCard({ proposal, isFlat = false }: ProposalCardProps) {
   const dispatch = useAppDispatch()
-  const busy = useAppSelector((state) =>
-    state.assistant.busyProposal?.proposalId === proposal.id
-      ? state.assistant.busyProposal
-      : null
+  const busy = useAppSelector(
+    (state) => state.assistant.busyProposals[proposal.id]
   )
+  const [isOpen, setIsOpen] = useState(false)
   // Picks made in the card, by action id; unpicked agents use their first option.
   const [picks, setPicks] = useState<Record<string, string>>({})
   const chosenModel = (action: ProposalAction) =>
@@ -48,44 +61,75 @@ export function ProposalCard({ proposal }: { proposal: AssistantProposal }) {
             : undefined,
       })
     )
-  const discarded = proposal.status === ProposalStatus.DISCARDED
+  const isPutAside = proposal.status === ProposalStatus.DISCARDED
   const anyApplied = proposal.actions.some(
     (action) => action.status === ProposalActionStatus.APPLIED
   )
   const allApplied = proposal.status === ProposalStatus.APPLIED
+  const canUndo = proposal.actions.some(
+    (action) => action.canUndo && action.status === ProposalActionStatus.APPLIED
+  )
 
-  const footerButton = (
-    command: ProposalCommand,
-    label: string,
-    variant: 'default' | 'ghost' | 'outline' = 'default'
-  ) => (
-    <Button
-      type='button'
-      size='sm'
-      variant={variant}
-      className='h-7 text-xs'
-      disabled={busy !== null}
-      onClick={() => run(command)}
+  const isPlan = proposal.actions.length > 1
+  const isOutline = isPlan && !isOpen
+  // A long plan starts as an outline, which never leaves out what needs a second look.
+  const shown = proposal.actions.filter(
+    ({ type, canUndo, notice }, index) =>
+      !isOutline ||
+      index < ROWS_SHOWN ||
+      isDeleteAction(type) ||
+      !canUndo ||
+      notice
+  )
+
+  const button = (command: ProposalCommand, label: string, isMain = false) => (
+    <CommandButton
+      proposalId={proposal.id}
+      command={command}
+      onRun={run}
+      main={isMain}
     >
-      {busy?.actionId === null && busy.command === command && (
-        <Loader2 className='mr-1 h-3 w-3 animate-spin' />
-      )}
       {label}
-    </Button>
+    </CommandButton>
+  )
+
+  const footer = (
+    <>
+      {allApplied && <CardNote isDone>Done</CardNote>}
+      {!anyApplied && button(ProposalCommand.DISCARD, 'Not now')}
+      {canUndo && button(ProposalCommand.UNDO, isPlan ? 'Undo all' : 'Undo')}
+      {!allApplied &&
+        button(
+          ProposalCommand.APPLY,
+          anyApplied ? 'Apply the rest' : isPlan ? 'Apply all' : 'Apply',
+          true
+        )}
+    </>
   )
 
   return (
-    <div className='mt-2 rounded-xl border border-border bg-card p-3'>
-      <p className='text-xs font-medium text-foreground'>{proposal.summary}</p>
+    <ProposalFrame
+      proposal={proposal}
+      icon={PROPOSAL_ICONS[proposal.actions[0].type]}
+      isFlat={isFlat}
+      onRun={run}
+      footer={footer}
+    >
       <ul
-        className={`mt-2 max-h-72 space-y-2.5 overflow-y-auto pr-1 ${discarded ? 'opacity-60' : ''}`}
+        className={cn(
+          'mt-3 space-y-2.5',
+          !isOutline && 'max-h-72 overflow-y-auto pr-1',
+          isPutAside && 'opacity-60'
+        )}
       >
-        {proposal.actions.map((action) => (
+        {shown.map((action) => (
           <ProposalActionRow
             key={action.id}
             action={action}
-            canToggle={!discarded}
-            disabled={busy !== null}
+            isOutline={isOutline}
+            // One change is applied and undone with the buttons below.
+            canToggle={isOpen && !isPutAside}
+            disabled={!!busy || isPutAside}
             busy={busy?.actionId === action.id}
             onToggle={() =>
               run(
@@ -102,39 +146,20 @@ export function ProposalCard({ proposal }: { proposal: AssistantProposal }) {
           />
         ))}
       </ul>
-
-      <div className='mt-3 flex items-center justify-end gap-2'>
-        {discarded && (
-          <>
-            <span className='mr-auto text-[11px] text-muted-foreground'>
-              Discarded
-            </span>
-            {footerButton(ProposalCommand.RESTORE, 'Restore', 'outline')}
-          </>
-        )}
-        {!discarded && allApplied && (
-          <span className='mr-auto flex items-center gap-1 text-[11px] text-muted-foreground'>
-            <Check className='h-3 w-3' />
-            All changes applied
-          </span>
-        )}
-        {!discarded &&
-          !anyApplied &&
-          footerButton(ProposalCommand.DISCARD, 'Discard', 'ghost')}
-        {!discarded &&
-          anyApplied &&
-          footerButton(
-            ProposalCommand.UNDO,
-            'Undo all',
-            allApplied ? 'default' : 'ghost'
-          )}
-        {!discarded &&
-          !allApplied &&
-          footerButton(
-            ProposalCommand.APPLY,
-            anyApplied ? 'Apply the rest' : 'Apply all'
-          )}
-      </div>
-    </div>
+      {isPlan && (
+        <button
+          type='button'
+          aria-expanded={isOpen}
+          onClick={() => setIsOpen(!isOpen)}
+          className='mt-2.5 text-xs font-medium text-muted-foreground underline-offset-2 hover:text-foreground hover:underline'
+        >
+          {isOpen
+            ? 'Show less'
+            : proposal.actions.length > shown.length
+              ? `See all ${proposal.actions.length} changes`
+              : 'Show details'}
+        </button>
+      )}
+    </ProposalFrame>
   )
 }

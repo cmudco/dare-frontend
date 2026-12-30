@@ -5,11 +5,15 @@ import { Info, Settings } from 'lucide-react'
 import { MODEL_CONFIG } from '@/config/modelConfig'
 import { TOOLTIP_CONTENT } from '@/constants/tooltipContent'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useSetManualTool } from '@/hooks/useSetManualTool'
 import {
   getActiveModels,
+  saveModelSettings,
   updateConversation,
 } from '@/redux/asyncThunks/conversation'
 import {
+  selectInteractionMode,
+  selectProviderTools,
   updateAudioTranscriptionEnabled,
   updateImageGenerationEnabled,
   updateModelSettings,
@@ -27,6 +31,11 @@ import {
   TooltipTrigger,
 } from '../ui/tooltip'
 import ModelSettingsFields from './ModelSettingsFields'
+import {
+  InteractionMode,
+  PROVIDER_TOOL_SETTINGS,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
 import { defaultMaxTokensFor } from '@/utils/modelConfigUtils'
 
 const ModelConfigurationPanel: React.FC = () => {
@@ -37,28 +46,16 @@ const ModelConfigurationPanel: React.FC = () => {
   const enableImageGeneration = useFeatureFlag('enableImageGeneration')
   const enableAudioTranscription = useFeatureFlag('enableAudioTranscription')
 
-  const defaultWebSearch = useSelector(
-    (state: RootState) => state.conversation.webSearchEnabled
-  )
-  const defaultWebFetch = useSelector(
-    (state: RootState) => state.conversation.webFetchEnabled
-  )
-  const defaultCodeSandbox = useSelector(
-    (state: RootState) => state.conversation.codeSandboxEnabled
-  )
-  const defaultArtifacts = useSelector(
-    (state: RootState) => state.conversation.artifactsEnabled
-  )
+  const providerTools = useSelector(selectProviderTools)
+  const interactionMode = useSelector(selectInteractionMode)
+  const setManualTool = useSetManualTool()
   const settings: ModelSettings = {
     temperature: activeConversation?.temperature ?? MODEL_CONFIG.temperature,
     effort: activeConversation?.effort ?? null,
     maxTokens: activeConversation?.maxTokens ?? MODEL_CONFIG.maxTokens,
     historyLimit: activeConversation?.historyLimit ?? MODEL_CONFIG.historyLimit,
-    webSearchEnabled: activeConversation?.webSearchEnabled ?? defaultWebSearch,
-    webFetchEnabled: activeConversation?.webFetchEnabled ?? defaultWebFetch,
-    codeSandboxEnabled:
-      activeConversation?.codeSandboxEnabled ?? defaultCodeSandbox,
-    artifactsEnabled: activeConversation?.artifactsEnabled ?? defaultArtifacts,
+    ...providerTools,
+    artifactsEnabled: activeConversation?.artifactsEnabled ?? false,
   }
   const imageGenerationEnabled = useSelector(
     (state: RootState) =>
@@ -96,15 +93,14 @@ const ModelConfigurationPanel: React.FC = () => {
   const automaticDefaultKeyRef = React.useRef<string | null>(null)
 
   const applySettings = (patch: Partial<ModelSettings>) => {
-    dispatch(updateModelSettings(patch))
-    if (activeConversation) {
-      dispatch(
-        updateConversation({
-          conversationId: activeConversation.conversationId,
-          updates: patch,
-        })
-      )
+    const tool = Object.values(ProviderTool).find(
+      (item) => PROVIDER_TOOL_SETTINGS[item] in patch
+    )
+    if (tool && interactionMode === InteractionMode.MANUAL) {
+      setManualTool(tool, !!patch[PROVIDER_TOOL_SETTINGS[tool]])
+      return
     }
+    dispatch(saveModelSettings(patch))
   }
 
   React.useEffect(() => {
@@ -141,22 +137,11 @@ const ModelConfigurationPanel: React.FC = () => {
   const handleImageGenerationToggle = (checked: boolean) => {
     dispatch(updateImageGenerationEnabled(checked))
 
-    // Auto-select DALL-E model when enabled
     if (checked) {
-      const dalleModel =
-        allModels.find(
-          (model) =>
-            model.identifier === 'dall-e-3' ||
-            model.name.toLowerCase().includes('dall-e-3')
-        ) ||
-        allModels.find(
-          (model) =>
-            model.identifier === 'dall-e-2' ||
-            model.name.toLowerCase().includes('dall-e-2')
-        )
+      const imageModel = allModels.find((model) => model.isImageGenerator)
 
-      if (dalleModel) {
-        dispatch(updateSelectedModel(String(dalleModel.id)))
+      if (imageModel) {
+        dispatch(updateSelectedModel(String(imageModel.id)))
       }
     }
 
@@ -217,6 +202,7 @@ const ModelConfigurationPanel: React.FC = () => {
         conversationId: activeConversation.conversationId,
         updates: {
           ...defaults,
+          manualTools: [],
           imageGenerationEnabled: false,
           audioTranscriptionEnabled: false,
         },

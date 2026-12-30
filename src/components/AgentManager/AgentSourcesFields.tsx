@@ -2,7 +2,6 @@ import React, { useMemo } from 'react'
 import { useSelector } from 'react-redux'
 import { BookOpen, Database, FileText, X } from 'lucide-react'
 
-import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
 import RagModeSelector from '@/components/Conversation/RagModeSelector'
 import { Badge } from '@/components/ui/badge'
@@ -31,7 +30,6 @@ type SourcesSetup = Pick<
   | 'maxContextSnippets'
   | 'documentSimilarityThreshold'
   | 'mcpServers'
-  | 'dareToolSlugs'
 >
 
 interface AgentSourcesFieldsProps {
@@ -104,13 +102,13 @@ const FilePicker: React.FC<FilePickerProps> = ({
   </div>
 )
 
-/** What the agent can read and call: files, libraries, retrieval, MCP and DARE tools. */
+/** What the agent can read and call: files, libraries, retrieval and MCP tools. */
 const AgentSourcesFields: React.FC<AgentSourcesFieldsProps> = ({
   setup,
   onChange,
 }) => {
   const enableMcp = useFeatureFlag('enableMcp')
-  const enableArtifacts = useFeatureFlag('enableArtifacts')
+  const enableRag = useFeatureFlag('enableRag', true)
   const allFiles = useSelector((state: RootState) => state.files.files)
   const allLibraries = useSelector(selectLibraries)
   const files = useMemo(
@@ -136,115 +134,111 @@ const AgentSourcesFields: React.FC<AgentSourcesFieldsProps> = ({
 
   return (
     <div className='space-y-5'>
-      <FilePicker
-        id='agent-content-files'
-        label='Full-text files'
-        hint='Sent whole with every message.'
-        icon={<FileText className='h-3.5 w-3.5' />}
-        files={files}
-        selectedIds={setup.contentFiles}
-        onChange={(contentFiles) => onChange({ contentFiles })}
-      />
-      <FilePicker
-        id='agent-embedding-files'
-        label='Searched files'
-        hint='Searched for the passages relevant to each message.'
-        icon={<Database className='h-3.5 w-3.5' />}
-        files={files}
-        selectedIds={setup.embeddingFiles}
-        onChange={(embeddingFiles) => onChange({ embeddingFiles })}
-      />
+      {enableRag && (
+        <div className='space-y-5'>
+          <FilePicker
+            id='agent-content-files'
+            label='Full-text files'
+            hint='Sent whole with every message.'
+            icon={<FileText className='h-3.5 w-3.5' />}
+            files={files}
+            selectedIds={setup.contentFiles}
+            onChange={(contentFiles) => onChange({ contentFiles })}
+          />
+          <FilePicker
+            id='agent-embedding-files'
+            label='Searched files'
+            hint='Searched for the passages relevant to each message.'
+            icon={<Database className='h-3.5 w-3.5' />}
+            files={files}
+            selectedIds={setup.embeddingFiles}
+            onChange={(embeddingFiles) => onChange({ embeddingFiles })}
+          />
 
-      {libraries.length > 0 && (
-        <div className='space-y-2'>
-          <Label className='flex items-center gap-2'>
-            <BookOpen className='h-3.5 w-3.5' />
-            Shared libraries
-          </Label>
-          <div className='flex flex-wrap gap-2'>
-            {libraries.map((library) => {
-              const selected = setup.libraries.includes(library.id)
-              return (
-                <Button
-                  key={library.id}
-                  type='button'
-                  size='sm'
-                  variant={selected ? 'default' : 'outline'}
-                  aria-pressed={selected}
-                  onClick={() => toggleLibrary(library.id)}
-                >
-                  {library.name}
-                </Button>
-              )
-            })}
-          </div>
+          {libraries.length > 0 && (
+            <div className='space-y-2'>
+              <Label className='flex items-center gap-2'>
+                <BookOpen className='h-3.5 w-3.5' />
+                Shared libraries
+              </Label>
+              <div className='flex flex-wrap gap-2'>
+                {libraries.map((library) => {
+                  const selected = setup.libraries.includes(library.id)
+                  return (
+                    <Button
+                      key={library.id}
+                      type='button'
+                      size='sm'
+                      variant={selected ? 'default' : 'outline'}
+                      aria-pressed={selected}
+                      onClick={() => toggleLibrary(library.id)}
+                    >
+                      {library.name}
+                    </Button>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+
+          {hasSources && (
+            <div className='space-y-4 rounded-lg border border-border p-3'>
+              <div className='space-y-2'>
+                <Label>Retrieval</Label>
+                <RagModeSelector
+                  value={setup.ragMode}
+                  onChange={(ragMode) => onChange({ ragMode })}
+                />
+              </div>
+              <div className='space-y-2'>
+                <div className='flex items-center justify-between'>
+                  <Label>Passages per message</Label>
+                  <span className='rounded-md bg-muted px-2 py-0.5 font-mono text-sm'>
+                    {setup.maxContextSnippets}
+                  </span>
+                </div>
+                <Slider
+                  value={[setup.maxContextSnippets]}
+                  min={1}
+                  max={20}
+                  step={1}
+                  onValueChange={(values) =>
+                    onChange({ maxContextSnippets: values[0] })
+                  }
+                  aria-label='Passages per message'
+                />
+              </div>
+              <div className='space-y-2'>
+                <div className='flex items-center justify-between'>
+                  <Label>Minimum relevance</Label>
+                  <span className='rounded-md bg-muted px-2 py-0.5 font-mono text-sm'>
+                    {setup.documentSimilarityThreshold.toFixed(2)}
+                  </span>
+                </div>
+                <Slider
+                  value={[setup.documentSimilarityThreshold]}
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  onValueChange={(values) =>
+                    onChange({ documentSimilarityThreshold: values[0] })
+                  }
+                  aria-label='Minimum relevance'
+                />
+              </div>
+            </div>
+          )}
         </div>
       )}
 
-      {hasSources && (
-        <div className='space-y-4 rounded-lg border border-border p-3'>
-          <div className='space-y-2'>
-            <Label>Retrieval</Label>
-            <RagModeSelector
-              value={setup.ragMode}
-              onChange={(ragMode) => onChange({ ragMode })}
-            />
-          </div>
-          <div className='space-y-2'>
-            <div className='flex items-center justify-between'>
-              <Label>Passages per message</Label>
-              <span className='rounded-md bg-muted px-2 py-0.5 font-mono text-sm'>
-                {setup.maxContextSnippets}
-              </span>
-            </div>
-            <Slider
-              value={[setup.maxContextSnippets]}
-              min={1}
-              max={20}
-              step={1}
-              onValueChange={(values) =>
-                onChange({ maxContextSnippets: values[0] })
-              }
-              aria-label='Passages per message'
-            />
-          </div>
-          <div className='space-y-2'>
-            <div className='flex items-center justify-between'>
-              <Label>Minimum relevance</Label>
-              <span className='rounded-md bg-muted px-2 py-0.5 font-mono text-sm'>
-                {setup.documentSimilarityThreshold.toFixed(2)}
-              </span>
-            </div>
-            <Slider
-              value={[setup.documentSimilarityThreshold]}
-              min={0}
-              max={1}
-              step={0.05}
-              onValueChange={(values) =>
-                onChange({ documentSimilarityThreshold: values[0] })
-              }
-              aria-label='Minimum relevance'
-            />
-          </div>
-        </div>
-      )}
-
-      {(enableMcp || enableArtifacts) && (
+      {enableMcp && (
         <div className='space-y-2'>
           <Label>Tools</Label>
           <div className='flex flex-wrap items-center gap-2'>
-            {enableMcp && (
-              <MCPServerSelector
-                selectedIds={setup.mcpServers}
-                onChange={(mcpServers) => onChange({ mcpServers })}
-              />
-            )}
-            {enableArtifacts && (
-              <DareToolSelector
-                selectedSlugs={setup.dareToolSlugs}
-                onChange={(dareToolSlugs) => onChange({ dareToolSlugs })}
-              />
-            )}
+            <MCPServerSelector
+              selectedIds={setup.mcpServers}
+              onChange={(mcpServers) => onChange({ mcpServers })}
+            />
           </div>
         </div>
       )}

@@ -1,7 +1,10 @@
 import { Label } from '@/components/ui/label'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import type { SourceSizeState } from '@/hooks/useSourceSize'
-import { ProjectSourceMode } from '@/utils/constants/project'
+import {
+  PROJECT_SOURCE_MODE_LABELS,
+  ProjectSourceMode,
+} from '@/utils/constants/project'
 import { formatTokenEstimate } from './projectSources'
 
 interface Props {
@@ -35,13 +38,13 @@ const SourceModeChoice = ({ value, onChange, sizeState, hasFiles }: Props) => {
   const options = [
     {
       mode: ProjectSourceMode.SEARCH,
-      label: 'Search relevant passages',
+      label: PROJECT_SOURCE_MODE_LABELS[ProjectSourceMode.SEARCH],
       note: 'Finds the passages that match each question. Best for many or large files.',
       disabled: false,
     },
     {
       mode: ProjectSourceMode.FULL,
-      label: 'Read full files',
+      label: PROJECT_SOURCE_MODE_LABELS[ProjectSourceMode.FULL],
       note: fullFilesNote(sizeState, hasFiles),
       disabled: !fullAllowed && value !== ProjectSourceMode.FULL,
     },

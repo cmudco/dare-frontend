@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { UploadCloud } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import { ACCEPTED_SOURCE_EXTENSIONS } from '@/utils/constants/research'
+import { DOCUMENT_FILE_EXTENSIONS } from '@/utils/constants/file'
 import type { ProjectDraftFile } from '@/redux/types/research'
 
 const formatBytes = (bytes: number): string => {
@@ -14,9 +14,7 @@ const formatBytes = (bytes: number): string => {
 const extensionOf = (name: string): string =>
   name.split('.').pop()?.toLowerCase() ?? ''
 
-// Single source of truth for the input's `accept` filter — derived from the
-// shared allowlist so the two can't drift apart.
-const ACCEPT_ATTR = ACCEPTED_SOURCE_EXTENSIONS.map((ext) => `.${ext}`).join(',')
+const ACCEPT_ATTR = DOCUMENT_FILE_EXTENSIONS.join(',')
 
 interface Props {
   onAdd: (files: ProjectDraftFile[]) => void
@@ -30,9 +28,10 @@ const FileDropzone = ({ onAdd }: Props) => {
 
   const handleFiles = (fileList: FileList | null) => {
     if (!fileList) return
-    const allowed = ACCEPTED_SOURCE_EXTENSIONS as readonly string[]
     const accepted: ProjectDraftFile[] = Array.from(fileList)
-      .filter((file) => allowed.includes(extensionOf(file.name)))
+      .filter((file) =>
+        DOCUMENT_FILE_EXTENSIONS.includes(`.${extensionOf(file.name)}`)
+      )
       .map((file) => ({
         id: crypto.randomUUID(),
         name: file.name,

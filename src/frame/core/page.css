@@ -1,0 +1,295 @@
+/* :where keeps these rules weak, so a page's own styles win. */
+:where([data-kind='page']) {
+  body {
+    padding: 24px;
+    font-size: 15px;
+  }
+
+  h1 {
+    margin: 0 0 6px;
+    font-size: 24px;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  h2 {
+    margin: 28px 0 8px;
+    font-size: 16px;
+  }
+
+  h3 {
+    margin: 20px 0 6px;
+  }
+
+  h3,
+  .drawing > h3 {
+    font-size: 15px;
+  }
+
+  p,
+  table,
+  .bars {
+    margin: 0 0 12px;
+  }
+
+  small {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  label {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  label > :is(input, select, textarea):not(:only-child, [type='range']) {
+    margin-inline: 6px;
+  }
+
+  /* Flex would tear a sentence with a bold word into columns. */
+  label:where(:has(> :is(input, select, textarea):only-child)) {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+  }
+
+  /* Words and value go above a slider, which gets the whole width. */
+  label:where(:has(> input[type='range'])) {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px 4px;
+  }
+
+  .row > label:where(:has(> input[type='range'])) {
+    flex: 1 1 200px;
+  }
+
+  button,
+  select,
+  textarea,
+  input:not([type='range'], [type='checkbox'], [type='radio']) {
+    min-height: 34px;
+    padding: 3px 14px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--card);
+  }
+
+  button,
+  select {
+    cursor: pointer;
+  }
+
+  /* Safari gives it no min-height. */
+  select {
+    height: 34px;
+  }
+
+  /*
+   * The browser's arrow touches the border, so it is drawn here. A page's own
+   * background and padding must leave it alone.
+   */
+  select:not([multiple], [size]) {
+    --arrow: transparent 45%, var(--muted-foreground) 0 60%, transparent 0;
+
+    padding-right: 32px !important;
+    appearance: none;
+    background-image:
+      linear-gradient(45deg, var(--arrow)),
+      linear-gradient(-45deg, var(--arrow)) !important;
+    background-position:
+      right 17px center,
+      right 12px center !important;
+    background-size: 6px 6px !important;
+    background-repeat: no-repeat !important;
+  }
+
+  /* With limits, a browser makes the field as narrow as its largest number. */
+  input[type='number'][max] {
+    width: 8em;
+  }
+
+  button:hover {
+    background: var(--muted);
+  }
+
+  button:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  input:focus-visible {
+    outline: 2px solid var(--foreground);
+    outline-offset: 2px;
+  }
+
+  button[aria-pressed='true'] {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: var(--primary-foreground);
+  }
+
+  button:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  input {
+    accent-color: var(--chart-1);
+  }
+
+  /*
+   * Native tracks turn white in dark mode, so every part is drawn here. One
+   * selector that a browser does not know voids a list, so each has its rule.
+   */
+  input[type='range'] {
+    width: 200px;
+    height: 20px;
+    margin: 0;
+    overflow: hidden;
+    appearance: none;
+    background: none;
+  }
+
+  :where(label) > input[type='range'] {
+    order: 1;
+    width: 100%;
+  }
+
+  input[type='range']::-webkit-slider-runnable-track {
+    height: 4px;
+    background: var(--border);
+  }
+
+  input[type='range']::-moz-range-track {
+    height: 4px;
+    background: var(--border);
+  }
+
+  input[type='range']::-moz-range-progress {
+    height: 4px;
+    background: var(--chart-1);
+  }
+
+  /* No selector finds the filled part here: the thumb draws it to its left. */
+  input[type='range']::-webkit-slider-thumb {
+    width: 16px;
+    height: 16px;
+    margin-top: -6px;
+    border-image: linear-gradient(var(--chart-1) 0 0) 0 fill / 6px 0 / 0 0 0
+      9999px;
+    border-radius: 50%;
+    appearance: none;
+    background: var(--chart-1);
+  }
+
+  input[type='range']::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    border: 0;
+    border-radius: 50%;
+    background: var(--chart-1);
+  }
+
+  /* A block can scroll. The rows in it still fill it, as wide as ::before. */
+  table {
+    display: block;
+    width: 100%;
+    overflow-x: auto;
+    container-type: inline-size;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+  }
+
+  table::before {
+    display: table-caption;
+    width: 100cqw;
+    content: '';
+  }
+
+  th {
+    color: var(--muted-foreground);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+  }
+
+  td,
+  th {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 20px;
+    align-items: center;
+    margin: 16px 0;
+  }
+
+  .seg {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--muted);
+  }
+
+  .seg button {
+    min-height: 30px;
+    border: 0;
+    border-radius: 7px;
+    background: none;
+  }
+
+  .seg button[aria-pressed='true'] {
+    background: var(--background);
+    color: var(--foreground);
+    box-shadow: 0 1px 2px color-mix(in srgb, var(--foreground) 12%, transparent);
+  }
+
+  .stats {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px 36px;
+    margin: 16px 0;
+  }
+
+  .stat b {
+    display: block;
+    font-size: 26px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .stat span {
+    color: var(--muted-foreground);
+    font-size: 13px;
+  }
+
+  .note {
+    margin: 16px 0;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--muted);
+  }
+
+  .note > :where(:first-child) {
+    margin-top: 0;
+  }
+
+  .note > :where(:last-child) {
+    margin-bottom: 0;
+  }
+
+  .cols {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 16px 28px;
+  }
+
+  .cols + .cols {
+    margin-top: 16px;
+  }
+}

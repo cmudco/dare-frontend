@@ -64,6 +64,8 @@ Only add a file or abstraction when it owns a distinct responsibility. A small f
 - Use interfaces for object shapes and discriminated unions for true variants.
 - Avoid `any`, unchecked casts, and broad `Record<string, unknown>` state.
 - Use enums or existing domain constants for finite server values; do not scatter string literals.
+- A finite value has one table with its label, icon, place and view in one row; no `switch` on it
+  elsewhere.
 - Optional fields must represent a real optional state, not uncertainty about the contract.
 - Compatibility transforms live in one named adapter with a removal condition.
 - If a feature has not shipped, remove obsolete contracts instead of supporting old and new shapes indefinitely.
@@ -78,6 +80,8 @@ Only add a file or abstraction when it owns a distinct responsibility. A small f
 - Prefer composition over large boolean-prop matrices.
 - Every asynchronous view has explicit loading, empty, error, and success states.
 - Interactive controls need an accessible name, keyboard behavior, focus handling, and disabled state.
+- Code written by a model runs only in `LockedFrame`. One exception stands: `html` and `svg` blocks
+  in a reply may load parts from the network, so they run in the sandboxed iframe of `HtmlView`.
 
 ## 6. Effects are synchronization, not orchestration
 
@@ -88,6 +92,7 @@ Only add a file or abstraction when it owns a distinct responsibility. A small f
 - Split unrelated effects; combine only behavior with the same trigger and cleanup.
 - Clean up subscriptions, timers, observers, and socket listeners.
 - Avoid state-setting effects when a selector or render-time derivation is sufficient.
+- A library over 100 KB is loaded where it is used, with a dynamic import, never in the main bundle.
 
 ## 7. Socket and streaming behavior
 
@@ -189,6 +194,7 @@ A feature is ready only when:
 - every field has one type, owner, default, transformation, and consumer;
 - send, regenerate, REST history, and socket events agree on one state shape;
 - no dead state, duplicate transform, unused flag, or compatibility branch was introduced;
+- a bug fix removes its root cause: when a small refactor makes the bad state impossible, it replaces the guard, catch, retry, or special case;
 - loading, empty, error, retry, and accessibility behavior are complete;
 - lint, formatting, type checks, relevant tests, and production build pass;
 - the diff contains no unrelated user work;
@@ -247,7 +253,7 @@ Leave touched code cleaner than you found it, but keep cleanup evidence-driven a
 
 **Tests**
 
-- No test runner is installed. The one automated test, `scripts/test-ensemble-state.mjs`, runs the
-  ensemble reducer under `node:test` with esbuild.
+- No test runner is installed. The `scripts/test-*.mjs` files run reducers and pure functions under
+  `node:test` with esbuild; `npm run check:frame` checks the locked frame in a real browser.
 - When you add tests, unit-test pure utilities and reducers, test components with React Testing
   Library, and mock API calls and Socket.IO at the module boundary.

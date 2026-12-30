@@ -20,7 +20,7 @@ import { cn } from '@/lib/utils'
 import { useAppSelector } from '@/redux/hooks'
 import { selectLibraries } from '@/redux/librarySlice'
 import type { Project, ProjectUpdate } from '@/redux/types/project'
-import { FileStatus } from '@/utils/constants/file'
+import { DOCUMENT_FILE_EXTENSIONS, FileStatus } from '@/utils/constants/file'
 import { ProjectSourceMode } from '@/utils/constants/project'
 import { formatRelativeDate } from '@/utils/dateUtils'
 import { getFileExtension } from '@/utils/files'
@@ -136,7 +136,7 @@ const ProjectSourceList = ({
         type='file'
         multiple
         hidden
-        accept='.pdf,.doc,.docx,.txt,.md,.json,.csv,.xls,.xlsx,.ipynb'
+        accept={DOCUMENT_FILE_EXTENSIONS.join(',')}
         onChange={(e) => {
           if (e.target.files?.length) onUpload(Array.from(e.target.files))
           e.target.value = ''
@@ -146,10 +146,10 @@ const ProjectSourceList = ({
         <div className='flex items-center gap-3 px-3 pb-2 text-xs text-muted-foreground'>
           <p className='min-w-0 flex-1'>
             {tooLargeTokens !== null
-              ? `Too large to read in full (${formatTokenEstimate(tooLargeTokens)}), so new chats search instead.`
+              ? `Too large to read in full (${formatTokenEstimate(tooLargeTokens)}), so new chats use embedding search instead.`
               : effectiveMode === ProjectSourceMode.FULL
                 ? 'New chats read these files in full.'
-                : 'New chats search these sources for relevant passages.'}
+                : 'New chats use embedding search on these sources.'}
           </p>
           <button
             type='button'

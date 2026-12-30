@@ -5,12 +5,18 @@ import { Badge } from '@/components/ui/badge'
 import { cn } from '@/lib/utils'
 import { AGENT_TEMPLATES_PATH } from '@/routes/paths'
 import type { ProposedAgent } from '@/schemas/assistantSocket'
-import { AgentModelRole } from '@/utils/constants/assistant'
+import { AgentModelRole, AgentTool } from '@/utils/constants/assistant'
 
 const ROLE_LABELS: Record<AgentModelRole, string> = {
   [AgentModelRole.QUALITY]: 'Best quality',
   [AgentModelRole.BALANCED]: 'Balanced',
   [AgentModelRole.BUDGET]: 'Budget',
+}
+
+const TOOL_LABELS: Record<AgentTool, string> = {
+  [AgentTool.WEB_FETCH]: 'Read web pages',
+  [AgentTool.CODE_SANDBOX]: 'Run code',
+  [AgentTool.ARTIFACTS]: 'Visuals and files',
 }
 
 type ModelOption = ProposedAgent['options'][number]
@@ -63,6 +69,19 @@ export function ProposedAgentDetails({
             Web search
           </Badge>
           {agent.webSearchWhy && <span>{agent.webSearchWhy}</span>}
+        </p>
+      )}
+      {agent.tools.length > 0 && (
+        <p className='flex flex-wrap gap-1.5'>
+          {agent.tools.map((tool) => (
+            <Badge
+              key={tool}
+              variant='outline'
+              className='px-1.5 py-0 text-[10px] font-normal'
+            >
+              {TOOL_LABELS[tool]}
+            </Badge>
+          ))}
         </p>
       )}
       <p>{applied ? 'Model' : 'Pick a model'}</p>

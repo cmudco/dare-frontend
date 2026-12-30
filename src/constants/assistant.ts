@@ -3,7 +3,15 @@
  * while (and after) each assistant tool runs, and proposed-change titles.
  */
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
-import { ProposalActionType } from '@/utils/constants/assistant'
+import type {
+  AssistantProposal,
+  ProposalAction,
+} from '@/schemas/assistantSocket'
+import type { ToolArguments } from '@/schemas/toolCalls'
+import {
+  ProposalActionStatus,
+  ProposalActionType,
+} from '@/utils/constants/assistant'
 
 export interface AssistantPageIntro {
   title: string
@@ -17,9 +25,9 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     {
       title: 'Questions about your dashboard?',
       suggestions: [
-        'Summarise my usage so far',
+        'What needs my attention?',
+        'Which model do I spend the most on?',
         'What does Environmental Impact measure?',
-        'How are input and output tokens counted?',
       ],
     },
   ],
@@ -29,7 +37,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
       title: 'Questions about this chat?',
       suggestions: [
         "What's set up in this chat?",
-        'How do I attach files to a chat?',
+        'Why did my last reply fail?',
         'Which retrieval mode should I use?',
       ],
     },
@@ -79,12 +87,24 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     },
   ],
   [
+    /^\/knowledge-graphs/,
+    {
+      title: 'Working with knowledge graphs?',
+      suggestions: [
+        "Why isn't my graph finished?",
+        'How do I use a graph in a chat?',
+        'What do relationships add to a graph?',
+      ],
+    },
+  ],
+  [
     /^\/workflows/,
     {
       title: 'Building a workflow?',
       suggestions: [
         'How do I build a workflow?',
         'What can a workflow step do?',
+        'Did my last run fail?',
       ],
     },
   ],
@@ -100,7 +120,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     },
   ],
   [
-    /^\/billing|^\/group-wallet/,
+    /^\/billing|^\/groups/,
     {
       title: 'Questions about billing?',
       suggestions: [
@@ -137,7 +157,7 @@ const PAGE_INTROS: [RegExp, AssistantPageIntro][] = [
     {
       title: 'Connecting integrations?',
       suggestions: [
-        'What is an MCP integration?',
+        'Which services have I connected?',
         'How do I connect an MCP server?',
         'How do I use MCP tools in a chat?',
       ],
@@ -170,9 +190,23 @@ const DEFAULT_INTRO: AssistantPageIntro = {
   title: 'How can I help?',
   suggestions: [
     'What can DARE do?',
-    'Where should I start?',
+    'What needs my attention?',
     'Which model should I use?',
   ],
+}
+
+/** The cards in Ask DARE. */
+export const hubCardClass =
+  'rounded-3xl border border-foreground/12 bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_14px_34px_-18px_rgb(0_0_0/0.25)]'
+
+/** Asked for the user when they press “See why” on something that stopped. Saved chats
+ * are recognised by this text, so a new wording changes how they show. */
+export const WHAT_HAPPENED = 'What happened, and what can I do?'
+
+/** In a project's channel the page behind the sidebar does not matter. */
+export const PROJECT_INTRO: AssistantPageIntro = {
+  title: 'Ask me anything about this project.',
+  suggestions: ["What's in this project?", 'What could I do next here?'],
 }
 
 const TOUR_SUGGESTION = 'Walk me through this page'
@@ -185,6 +219,8 @@ export const assistantIntroFor = (pathname: string): AssistantPageIntro => {
   if (!getTourPageKeyFromPath(pathname)) return intro
   return { ...intro, suggestions: [TOUR_SUGGESTION, ...intro.suggestions] }
 }
+
+const RUN_ACTION = 'run_action'
 
 const TOOL_STEPS: Record<string, { running: string; done: string }> = {
   search_platform_docs: {
@@ -220,46 +256,109 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Looking through your prompts',
     done: 'Looked through your prompts',
   },
+  list_my_graphs: {
+    running: 'Checking your knowledge graphs',
+    done: 'Checked your knowledge graphs',
+  },
+  list_my_workflows: {
+    running: 'Checking your workflows',
+    done: 'Checked your workflows',
+  },
+  list_my_research: {
+    running: 'Checking your research projects',
+    done: 'Checked your research projects',
+  },
+  list_my_connections: {
+    running: 'Checking your connected services',
+    done: 'Checked your connected services',
+  },
+  get_usage_breakdown: {
+    running: 'Adding up your usage',
+    done: 'Added up your usage',
+  },
+  list_suggestions: {
+    running: 'Looking for what needs attention',
+    done: 'Looked for what needs attention',
+  },
   propose_changes: {
     running: 'Drafting the changes',
     done: 'Drafted the changes',
   },
+  search_actions: {
+    running: 'Looking up what I can do',
+    done: 'Looked up what I can do',
+  },
   start_page_tour: {
     running: 'Getting the tour ready',
     done: 'Opened the page tour',
+  },
+  offer_next_steps: {
+    running: 'Thinking of what comes next',
+    done: 'Offered what comes next',
   },
 }
 
 /** One-line description of a tool step, e.g. `Searched the DARE docs for "x"`. */
 export function describeToolStep(
   name: string,
-  args: Record<string, unknown>,
+  args: ToolArguments,
   running: boolean
 ): string {
+  if (name === RUN_ACTION && typeof args?.name === 'string') {
+    const action = args.name.replace(/_/g, ' ')
+    return `${running ? 'Working on' : 'Worked on'} “${action}”`
+  }
   const step = TOOL_STEPS[name]
   const base = step ? (running ? step.running : step.done) : 'Using a tool'
-  const query = typeof args.query === 'string' ? args.query : null
+  const query = typeof args?.query === 'string' ? args.query : null
   return query ? `${base} for “${query}”` : base
 }
 
-const ACTION_TITLES: Record<ProposalActionType, (name: string) => string> = {
-  [ProposalActionType.ADD_TO_FOLDER]: (name) => `Add to folder “${name}”`,
-  [ProposalActionType.REMOVE_FROM_FOLDER]: (name) =>
+const ACTION_TITLES: Record<
+  ProposalActionType,
+  (action: ProposalAction) => string
+> = {
+  [ProposalActionType.ADD_TO_FOLDER]: ({ name, files }) =>
+    files.length > 0 ? `Add to folder “${name}”` : `Create folder “${name}”`,
+  [ProposalActionType.REMOVE_FROM_FOLDER]: ({ name }) =>
     `Remove from folder “${name}”`,
-  [ProposalActionType.ADD_TAG]: (name) => `Tag with “${name}”`,
-  [ProposalActionType.REMOVE_TAG]: (name) => `Remove tag “${name}”`,
+  [ProposalActionType.ADD_TAG]: ({ name, files }) =>
+    files.length > 0 ? `Tag with “${name}”` : `Create tag “${name}”`,
+  [ProposalActionType.REMOVE_TAG]: ({ name }) => `Remove tag “${name}”`,
   [ProposalActionType.DELETE_FILES]: () => 'Delete files',
-  [ProposalActionType.CREATE_PROJECT]: (name) => `Create project “${name}”`,
-  [ProposalActionType.ADD_TO_PROJECT]: (name) => `Add to project “${name}”`,
-  [ProposalActionType.REMOVE_FROM_PROJECT]: (name) =>
+  [ProposalActionType.CREATE_PROJECT]: ({ name }) => `Create project “${name}”`,
+  [ProposalActionType.ADD_TO_PROJECT]: ({ name }) => `Add to project “${name}”`,
+  [ProposalActionType.REMOVE_FROM_PROJECT]: ({ name }) =>
     `Remove from project “${name}”`,
-  [ProposalActionType.DELETE_PROJECT]: (name) => `Delete project “${name}”`,
+  [ProposalActionType.DELETE_PROJECT]: ({ name }) => `Delete project “${name}”`,
   [ProposalActionType.DELETE_CONVERSATIONS]: () => 'Delete chats',
-  [ProposalActionType.CREATE_AGENT]: (name) => `Create agent “${name}”`,
+  [ProposalActionType.ADD_GRAPH_TO_CHATS]: ({ name }) => `Use graph “${name}”`,
+  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: ({ name }) =>
+    `Stop using graph “${name}”`,
+  [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
+    'Search instead of reading in full',
+  [ProposalActionType.REPROCESS_FILES]: () => 'Read again from the start',
+  [ProposalActionType.CREATE_AGENT]: ({ name }) => `Create agent “${name}”`,
+  [ProposalActionType.RUN_ACTION]: ({ name }) => name,
 }
 
-export const proposalActionTitle = (type: ProposalActionType, name: string) =>
-  ACTION_TITLES[type](name)
+export const proposalActionTitle = (action: ProposalAction) =>
+  ACTION_TITLES[action.type](action)
+
+/** The questions Ask DARE filled in for chats it just made, for their message box. */
+export const waitingQuestions = (proposals: AssistantProposal[]) =>
+  proposals
+    .flatMap(({ actions }) => actions)
+    .flatMap(({ status, run }) =>
+      run?.question && status === ProposalActionStatus.APPLIED
+        ? [
+            {
+              conversationId: run.page.replace('/conversation/', ''),
+              text: run.question,
+            },
+          ]
+        : []
+    )
 
 export const isDeleteAction = (type: ProposalActionType) =>
   type === ProposalActionType.DELETE_FILES ||

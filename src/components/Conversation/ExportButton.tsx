@@ -43,7 +43,7 @@ const ExportButton: React.FC = () => {
       title='Export conversation as PDF'
     >
       <Download className='h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground' />
-      <span className='text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground'>
+      <span className='text-sm font-medium text-muted-foreground transition-colors group-hover:text-foreground @md/box:@max-2xl/box:sr-only'>
         Export
       </span>
     </Button>

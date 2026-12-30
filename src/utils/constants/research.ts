@@ -138,38 +138,6 @@ export enum StandardsTemplate {
 }
 
 /**
- * Accepted source file extensions for a project. Kept deliberately broad —
- * documents, slides, spreadsheets, web/markup and data files. The backend
- * source pipeline is the authoritative gate on what can actually be ingested.
- */
-export const ACCEPTED_SOURCE_EXTENSIONS = [
-  // Documents
-  'pdf',
-  'doc',
-  'docx',
-  'rtf',
-  'odt',
-  'txt',
-  'md',
-  // Slides
-  'ppt',
-  'pptx',
-  // Spreadsheets / data
-  'csv',
-  'tsv',
-  'xls',
-  'xlsx',
-  'json',
-  // Notebooks
-  'ipynb',
-  // Web / markup
-  'html',
-  'htm',
-  // E-books
-  'epub',
-] as const
-
-/**
  * Memory layers — values IDENTICAL to the backend `MemoryLayer`. Researcher-wide
  * memory follows the scholar into every project; project memory never leaves
  * this one; procedures are learned methods the agent runs as skills.

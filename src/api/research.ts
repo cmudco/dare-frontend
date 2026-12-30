@@ -1,6 +1,7 @@
 import { baseRequest } from '@/utils/requests'
 import { METHOD } from '@/utils/constants/requests'
 import { config } from '@/config/environment'
+import { accessToken } from '@/utils/authTokens'
 import type {
   AgentRunDetail,
   CreateResearchProjectPayload,
@@ -299,7 +300,7 @@ export const streamThreadMessage = async (
   handlers: ChatStreamHandlers,
   signal?: AbortSignal
 ): Promise<void> => {
-  const token = localStorage.getItem('token')
+  const token = await accessToken()
   let response: Response
   try {
     response = await fetch(
@@ -434,7 +435,7 @@ export const getResearchOkfBundleAPI = async (
 export const downloadOkfBundleAPI = async (
   projectId: number
 ): Promise<void> => {
-  const token = localStorage.getItem('token')
+  const token = await accessToken()
   const response = await fetch(
     `${config.apiUrl}/api/research/projects/${projectId}/okf-export/`,
     { headers: token ? { Authorization: `Bearer ${token}` } : {} }

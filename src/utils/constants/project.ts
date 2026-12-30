@@ -9,7 +9,7 @@ export enum ProjectSourceMode {
 }
 
 export const PROJECT_SOURCE_MODE_LABELS: Record<ProjectSourceMode, string> = {
-  [ProjectSourceMode.SEARCH]: 'Search',
+  [ProjectSourceMode.SEARCH]: 'Embedding search',
   [ProjectSourceMode.FULL]: 'Full files',
 }
 

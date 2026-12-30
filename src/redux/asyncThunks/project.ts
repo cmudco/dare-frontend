@@ -1,5 +1,6 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
+  cloneProjectAPI,
   createProjectAPI,
   deleteProjectAPI,
   getProjectsAPI,
@@ -9,8 +10,10 @@ import {
   getProjectConversationsAPI,
   updateConversationAPI,
 } from '@/api/conversation'
+import type { RootState } from '../store'
 import type { Conversation } from '../types/conversation'
 import type {
+  DeletedProject,
   DeleteProjectRequest,
   MoveConversationsRequest,
   MoveConversationsResult,
@@ -55,6 +58,19 @@ export const createProject = createAsyncThunk<
   }
 })
 
+/** Copies a project the user owns or was shared into their own account. */
+export const cloneProject = createAsyncThunk<
+  Project,
+  number,
+  { rejectValue: string }
+>('project/cloneProject', async (projectId, thunkAPI) => {
+  try {
+    return await cloneProjectAPI(projectId)
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
 export const updateProject = createAsyncThunk<
   Project,
   { projectId: number; update: ProjectUpdate },
@@ -68,13 +84,18 @@ export const updateProject = createAsyncThunk<
 })
 
 export const deleteProject = createAsyncThunk<
+  DeletedProject,
   DeleteProjectRequest,
-  DeleteProjectRequest,
-  { rejectValue: string }
+  { rejectValue: string; state: RootState }
 >('project/deleteProject', async (request, thunkAPI) => {
+  const { projectId, deleteConversations } = request
   try {
-    await deleteProjectAPI(request.projectId, request.deleteConversations)
-    return request
+    await deleteProjectAPI(projectId, deleteConversations)
+    const { conversations } = thunkAPI.getState().conversation
+    const conversationIds = conversations
+      .filter(({ project }) => deleteConversations && project === projectId)
+      .map(({ conversationId }) => conversationId)
+    return { ...request, conversationIds }
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)
   }

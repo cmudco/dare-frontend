@@ -1,5 +1,7 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
+import { createSelector, createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/conversation'
+import { loadDraftsFromLocalStorage } from '../utils/draftStorage'
+import type { RootState } from './store'
 import {
   getConversations,
   fetchConversationById,
@@ -13,9 +15,9 @@ import {
   updateConversationSortOrder,
   deleteMultipleConversations,
   cloneConversation,
-  updateConversationSelectedIds,
   updateConversationFeedbackTracking,
   deleteMessage,
+  dismissNextAction,
   fetchConversationSummaries,
   fetchSharedConversations,
   toggleFavoriteConversation,
@@ -24,14 +26,19 @@ import {
   fetchConversationMessages,
   applyAgentToConversation,
   switchChatSourceMode,
+  attachChatFiles,
+  detachChatFile,
 } from './asyncThunks/conversation'
 import {
   deleteProject,
   moveConversationsToProject,
 } from './asyncThunks/project'
 import {
+  ApprovalDraft,
   ModelSettings,
   ConversationState,
+  SearchSettings,
+  SourceIds,
   Message,
   Conversation,
   ConversationSummary,
@@ -39,43 +46,89 @@ import {
   PickerModel,
   ImageGenerationSettings,
   AudioTranscriptionSettings,
-  ToolCallStatus,
   WalletMeta,
-  RagMode,
   MemoryWriteData,
   EnsembleBriefs,
   EnsembleDepth,
   EnsembleRole,
+  isSenderMessage,
 } from './types/conversation'
-import { ToolCallOrigin, ToolLoopState } from '@/utils/constants/dareTools'
-import { ConversationTab } from '@/utils/constants/conversation'
-import { EMPTY_BRIEFS } from '@/utils/ensemble'
+import {
+  ToolCallOrigin,
+  ToolCallStatus,
+  ToolLoopState,
+} from '@/utils/constants/toolCalls'
+import { ConversationTab, SenderType } from '@/utils/constants/conversation'
+import {
+  addTokenTotals,
+  EMPTY_TOKEN_TOTALS,
+  tokenTotals,
+  usageRounds,
+} from '@/utils/usageDetails'
+import { EMPTY_BRIEFS, isEnsembleActive } from '@/utils/ensemble'
 import type {
   ToolCallPendingEvent,
+  ToolCallAwaitingApprovalEvent,
   ToolCallArgsProgressEvent,
   ToolCallExecutingEvent,
+  ToolApprovalsAnsweredEvent,
   ToolCallResultEvent,
   ToolRoundsCappedEvent,
   ContextTraceEvent,
   DeliberationEvent,
 } from './types/toolEvents'
-import { MyFile, MyFolder } from './types/files'
-import { Tag } from './types/tags'
+import { MyFile } from './types/files'
 import { SharedLibrary } from './types/library'
 import { Prompt } from './types/prompt'
 import {
   filterPickerEntriesByImageGeneration,
   syncPickerEntriesWithMode,
 } from './utils/modelSyncHelpers'
-import { userLogin, userLogout } from './asyncThunks/user'
+import { fetchMyAssessments } from './asyncThunks/assessment'
 import { ProjectSourceMode } from '@/utils/constants/project'
+import {
+  InteractionMode,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
+import { selectDefaultInteractionMode } from './userSlice'
+import { refreshChangedViews } from './asyncThunks/assistant'
+import { FileStatus } from '@/utils/constants/file'
+
+const isTextMode = (state: ConversationState) =>
+  !state.imageGenerationEnabled && !state.audioTranscriptionEnabled
 
 /** Make `conversation` the active chat and mirror its toggles and model choice. */
 function setActiveConversation(
   state: ConversationState,
   conversation: Conversation | null
 ) {
+  const left = state.activeConversation
+  if (left && left.conversationId !== conversation?.conversationId) {
+    // The list is not reloaded on every switch, so it keeps the model picked
+    // for the chat being left: the one the server reports once it has answered.
+    const entry = state.conversations.find(
+      (c) => c.conversationId === left.conversationId
+    )
+    const model = isTextMode(state) ? state.selectedModel : state.textModeModel
+    if (entry && model) entry.selectedModelRef = model
+    if (entry) {
+      const { depth, responderIds, chairmanId } = state.ensemble
+      entry.ensemble = isEnsembleActive(state.ensemble)
+        ? { depth, responderIds, chairmanId }
+        : null
+    }
+  }
   state.activeConversation = conversation
+  // Later saves echo the chat back; only a switch may replace local picks.
+  if (left?.conversationId !== conversation?.conversationId) {
+    selectSources(state, [], conversation)
+    selectLibraries(state, [], conversation)
+    state.ensemble = conversation?.ensemble
+      ? { ...conversation.ensemble, briefs: EMPTY_BRIEFS }
+      : initialState.ensemble
+    state.chatAttachments = []
+    state.pickedSkill = null
+  }
   if (conversation) {
     // Update toggle states from conversation
     state.webSearchEnabled = conversation.webSearchEnabled ?? false
@@ -84,15 +137,30 @@ function setActiveConversation(
     state.imageGenerationEnabled = conversation.imageGenerationEnabled ?? false
     state.audioTranscriptionEnabled =
       conversation.audioTranscriptionEnabled ?? false
-    state.artifactsEnabled = conversation.artifactsEnabled ?? false
     state.memoryEnabled = conversation.memoryEnabled ?? false
 
     const desired = conversation.selectedModelRef ?? null
 
+    state.textModeModel = null
     syncPickerEntriesWithMode(state, desired)
     // Preserve the saved choice until the catalog arrives and validates it.
     if (!state.pickerEntries.length) state.selectedModel = desired
   }
+}
+
+/** Change image or audio mode, keeping the chat model to restore on the way back to text. */
+function switchModelMode(state: ConversationState, enterMode: () => void) {
+  if (isTextMode(state)) state.textModeModel = state.selectedModel
+  enterMode()
+  if (!isTextMode(state)) {
+    syncPickerEntriesWithMode(state, state.selectedModel)
+    return
+  }
+  syncPickerEntriesWithMode(
+    state,
+    state.textModeModel ?? state.activeConversation?.selectedModelRef
+  )
+  state.textModeModel = null
 }
 
 function selectModel(state: ConversationState, modelId: string | null) {
@@ -109,26 +177,28 @@ function selectModel(state: ConversationState, modelId: string | null) {
   }
 }
 
+/** The items with these ids, in the ids' order; ones not loaded are left out. */
+function lookUp<T extends { id: number }>(items: T[], ids: number[] = []) {
+  const byId = new Map(items.map((item) => [item.id, item]))
+  return ids.flatMap((id) => byId.get(id) ?? [])
+}
+
 function selectSources(
   state: ConversationState,
   files: MyFile[],
-  fileIds: number[],
-  embeddingIds: number[]
+  picked: SourceIds | null
 ) {
-  state.selectedFiles = files.filter((file) => fileIds.includes(file.id))
-  state.selectedEmbeddings = files.filter((file) =>
-    embeddingIds.includes(file.id)
-  )
+  state.selectedFiles = lookUp(files, picked?.selectedFileIds)
+  state.selectedEmbeddings = lookUp(files, picked?.selectedEmbeddingIds)
+  state.selectedMediaFiles = lookUp(files, picked?.selectedMediaIds)
 }
 
 function selectLibraries(
   state: ConversationState,
   libraries: SharedLibrary[],
-  libraryIds: number[]
+  picked: SourceIds | null
 ) {
-  state.selectedLibraries = libraries.filter((library) =>
-    libraryIds.includes(library.id)
-  )
+  state.selectedLibraries = lookUp(libraries, picked?.selectedLibraryIds)
 }
 
 export /** Move the given files into the full-text or the search selection. */
@@ -147,17 +217,34 @@ const moveFilesToSourceMode = (
   const embeddings = state.selectedEmbeddings.filter(
     (file) => !ids.has(file.id)
   )
-  if (mode === ProjectSourceMode.FULL) files.push(...moving.values())
-  else embeddings.push(...moving.values())
+  moving.forEach((file) => {
+    // A file with no search index can only be read in full.
+    const full =
+      mode === ProjectSourceMode.FULL || file.status === FileStatus.STORED
+    ;(full ? files : embeddings).push(file)
+  })
   state.selectedFiles = files
   state.selectedEmbeddings = embeddings
 }
 
+const saveDraft = (
+  state: ConversationState,
+  { conversationId, text }: { conversationId: string; text: string }
+) => {
+  state.conversationDrafts = [
+    ...state.conversationDrafts.filter(
+      (draft) => draft.conversationId !== conversationId
+    ),
+    { conversationId, draft: text, timestamp: Date.now() },
+  ]
+}
+
 const conversationSlice = createSlice({
   name: 'conversation',
-  initialState: {
+  initialState: (): ConversationState => ({
     ...initialState,
-  },
+    conversationDrafts: loadDraftsFromLocalStorage(),
+  }),
   reducers: {
     updateSearchQuery(state, action: PayloadAction<string>) {
       state.searchQuery = action.payload
@@ -168,34 +255,11 @@ const conversationSlice = createSlice({
     ) {
       setActiveConversation(state, action.payload)
     },
-    loadSelectedFilesFromIds(
-      state,
-      action: PayloadAction<{
-        files: MyFile[]
-        selectedFileIds: number[]
-        selectedEmbeddingIds: number[]
-        selectedMediaIds?: number[]
-      }>
-    ) {
-      const { files, selectedFileIds, selectedEmbeddingIds, selectedMediaIds } =
-        action.payload
-
-      selectSources(state, files, selectedFileIds, selectedEmbeddingIds)
-      if (selectedMediaIds) {
-        state.selectedMediaFiles = files.filter((file) =>
-          selectedMediaIds.includes(file.id)
-        )
-      }
+    loadSelectedFiles(state, action: PayloadAction<MyFile[]>) {
+      selectSources(state, action.payload, state.activeConversation)
     },
-    loadSelectedLibrariesFromIds(
-      state,
-      action: PayloadAction<{
-        libraries: SharedLibrary[]
-        selectedLibraryIds: number[]
-      }>
-    ) {
-      const { libraries, selectedLibraryIds } = action.payload
-      selectLibraries(state, libraries, selectedLibraryIds)
+    loadSelectedLibraries(state, action: PayloadAction<SharedLibrary[]>) {
+      selectLibraries(state, action.payload, state.activeConversation)
     },
     updateSelectedModel(state, action: PayloadAction<string | null>) {
       selectModel(state, action.payload)
@@ -258,23 +322,25 @@ const conversationSlice = createSlice({
         briefs: EMPTY_BRIEFS,
       }
     },
-    updateSelectedFiles(state, action: PayloadAction<MyFile[]>) {
-      state.selectedFiles = action.payload
-    },
-    updateSelectedEmbeddings(state, action: PayloadAction<MyFile[]>) {
-      state.selectedEmbeddings = action.payload
-    },
-    updateSelectedMediaFiles(state, action: PayloadAction<MyFile[]>) {
-      state.selectedMediaFiles = action.payload
-    },
-    updateSelectedTags(state, action: PayloadAction<Tag[]>) {
-      state.selectedTags = action.payload
-    },
-    updateSelectedFolders(state, action: PayloadAction<MyFolder[]>) {
-      state.selectedFolders = action.payload
-    },
-    updateSelectedLibraries(state, action: PayloadAction<SharedLibrary[]>) {
-      state.selectedLibraries = action.payload
+    updateSources(
+      state,
+      action: PayloadAction<{
+        picked: SourceIds
+        files: MyFile[]
+        libraries: SharedLibrary[]
+      }>
+    ) {
+      const { picked, files, libraries } = action.payload
+      if (!state.activeConversation) return
+      Object.assign(state.activeConversation, picked)
+      // A copied chat's shared files may still be loading in the picker.
+      const shown = [
+        ...state.selectedFiles,
+        ...state.selectedEmbeddings,
+        ...state.selectedMediaFiles,
+      ]
+      selectSources(state, [...shown, ...files], state.activeConversation)
+      selectLibraries(state, libraries, state.activeConversation)
     },
     setSourcePickerOpen(state, action: PayloadAction<boolean>) {
       state.sourcePickerOpen = action.payload
@@ -323,44 +389,53 @@ const conversationSlice = createSlice({
       if (patch.codeSandboxEnabled !== undefined) {
         state.codeSandboxEnabled = patch.codeSandboxEnabled
       }
-      if (patch.artifactsEnabled !== undefined) {
-        state.artifactsEnabled = patch.artifactsEnabled
-      }
       if (state.activeConversation)
         Object.assign(state.activeConversation, patch)
     },
-    updateMaxContextSnippets(state, action: PayloadAction<number>) {
-      if (state.activeConversation) {
-        state.activeConversation.maxContextSnippets = action.payload
+    /** Keeps what the user changed on an approval card until they answer it. */
+    draftApproval(
+      state,
+      action: PayloadAction<{ toolCallId: string; draft: ApprovalDraft }>
+    ) {
+      const { toolCallId, draft } = action.payload
+      state.approvalDrafts[toolCallId] = {
+        ...state.approvalDrafts[toolCallId],
+        ...draft,
       }
     },
-    updateDocumentSimilarityThreshold(state, action: PayloadAction<number>) {
-      if (state.activeConversation) {
-        state.activeConversation.documentSimilarityThreshold = action.payload
-      }
+    updateManualTool(
+      state,
+      action: PayloadAction<{
+        conversationId: string
+        tool: ProviderTool
+        on: boolean
+      }>
+    ) {
+      const { conversationId, tool, on } = action.payload
+      const chat = state.activeConversation
+      if (chat?.conversationId !== conversationId) return
+      const others = (chat.manualTools ?? []).filter((item) => item !== tool)
+      chat.manualTools = on ? [...others, tool] : others
     },
-    updateRagMode(state, action: PayloadAction<RagMode>) {
+    updateSearchSettings(
+      state,
+      action: PayloadAction<Partial<SearchSettings>>
+    ) {
       if (state.activeConversation) {
-        state.activeConversation.ragMode = action.payload
+        Object.assign(state.activeConversation, action.payload)
       }
     },
     updateImageGenerationEnabled(state, action: PayloadAction<boolean>) {
-      // Update global and conversation-level state
-      state.imageGenerationEnabled = action.payload
-      if (state.activeConversation) {
-        state.activeConversation.imageGenerationEnabled = action.payload
-      }
-
-      syncPickerEntriesWithMode(state, state.selectedModel)
+      switchModelMode(state, () => {
+        state.imageGenerationEnabled = action.payload
+        if (state.activeConversation) {
+          state.activeConversation.imageGenerationEnabled = action.payload
+        }
+      })
     },
     updateSelectedMcpServers(state, action: PayloadAction<number[]>) {
       if (state.activeConversation) {
         state.activeConversation.selectedMcpServerIds = action.payload
-      }
-    },
-    updateSelectedDareTools(state, action: PayloadAction<string[]>) {
-      if (state.activeConversation) {
-        state.activeConversation.selectedDareToolSlugs = action.payload
       }
     },
     /**
@@ -374,13 +449,12 @@ const conversationSlice = createSlice({
       state.imageGenerationSettings = action.payload
     },
     updateAudioTranscriptionEnabled(state, action: PayloadAction<boolean>) {
-      // Update global and conversation-level state
-      state.audioTranscriptionEnabled = action.payload
-      if (state.activeConversation) {
-        state.activeConversation.audioTranscriptionEnabled = action.payload
-      }
-
-      syncPickerEntriesWithMode(state, state.selectedModel)
+      switchModelMode(state, () => {
+        state.audioTranscriptionEnabled = action.payload
+        if (state.activeConversation) {
+          state.activeConversation.audioTranscriptionEnabled = action.payload
+        }
+      })
     },
     updateAudioTranscriptionSettings(
       state,
@@ -444,8 +518,7 @@ const conversationSlice = createSlice({
       state.activeConversationMessages = []
       state.selectedFiles = []
       state.selectedEmbeddings = []
-      state.selectedTags = []
-      state.selectedFolders = []
+      state.selectedMediaFiles = []
       state.selectedLibraries = []
       state.memoryEnabled = false
       state.ensemble = { ...initialState.ensemble, responderIds: [] }
@@ -458,7 +531,6 @@ const conversationSlice = createSlice({
       state.webSearchEnabled = false
       state.webFetchEnabled = false
       state.codeSandboxEnabled = false
-      state.artifactsEnabled = false
 
       // Reset to text models — no auto-select (conversationModel is undefined → null)
       syncPickerEntriesWithMode(state)
@@ -498,21 +570,31 @@ const conversationSlice = createSlice({
       state,
       action: PayloadAction<{ conversationId: string; text: string }>
     ) {
+      saveDraft(state, action.payload)
+    },
+    /** A question Ask DARE filled in, below what the user has already typed. */
+    questionPrepared(
+      state,
+      action: PayloadAction<{ conversationId: string; text: string }>
+    ) {
       const { conversationId, text } = action.payload
-      const existingIndex = state.conversationDrafts.findIndex(
-        (d) => d.conversationId === conversationId
-      )
-      const draft = {
-        conversationId,
-        draft: text,
-        timestamp: Date.now(),
-      }
-
-      if (existingIndex >= 0) {
-        state.conversationDrafts[existingIndex] = draft
-      } else {
-        state.conversationDrafts.push(draft)
-      }
+      // While a message is edited the box holds that, and the draft waits.
+      const isInBox =
+        state.activeConversation?.conversationId === conversationId &&
+        state.editMessageId === null
+      const typed = isInBox
+        ? state.conversationInput
+        : (state.conversationDrafts.find(
+            (draft) => draft.conversationId === conversationId
+          )?.draft ?? '')
+      if (typed.includes(text)) return
+      const joined = [typed.trim(), text].filter(Boolean).join('\n\n')
+      saveDraft(state, { conversationId, text: joined })
+      if (isInBox) state.conversationInput = joined
+    },
+    /** Editing borrows the message box; null gives it back. */
+    messageEdited(state, action: PayloadAction<string | null>) {
+      state.editMessageId = action.payload
     },
     loadDraftForConversation(state, action: PayloadAction<string>) {
       const conversationId = action.payload
@@ -557,6 +639,13 @@ const conversationSlice = createSlice({
     clearAttachedImages(state) {
       state.attachedImages = []
     },
+    /** Picks what the next message makes; null leaves it to the chat's switch. */
+    pickSkill(state, action: PayloadAction<string | null>) {
+      state.pickedSkill = action.payload
+    },
+    clearChatAttachments(state) {
+      state.chatAttachments = []
+    },
     setHistorySidebarCollapsed(state, action: PayloadAction<boolean>) {
       state.historySidebarCollapsed = action.payload
     },
@@ -573,11 +662,21 @@ const conversationSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, (state) => {
-        state.ensemble = initialState.ensemble
-      })
-      .addCase(userLogin.pending, (state) => {
-        state.ensemble = initialState.ensemble
+      // A running assessment shows only its own chats; drop the rest at once
+      // instead of waiting for the list to reload.
+      .addCase(fetchMyAssessments.fulfilled, (state, action) => {
+        const running = action.payload.running
+        if (!running) return
+        state.conversations = state.conversations.filter(
+          (conversation) => conversation.assessment === running.id
+        )
+        if (
+          state.activeConversation &&
+          state.activeConversation.assessment !== running.id
+        ) {
+          state.activeConversation = null
+          state.activeConversationMessages = []
+        }
       })
     builder
       .addCase(getConversations.pending, (state) => {
@@ -698,26 +797,72 @@ const conversationSlice = createSlice({
         state.loading = false
         state.error = action.payload as string
       })
-      .addCase(updateConversation.pending, (state) => {
+      .addCase(updateConversation.pending, (state, action) => {
         state.loading = true
         state.error = null
+        state.latestConversationSave[action.meta.arg.conversationId] =
+          action.meta.requestId
       })
       .addCase(updateConversation.fulfilled, (state, action) => {
         state.loading = false
+        const { conversationId } = action.payload
         const index = state.conversations.findIndex(
-          (conv) => conv.conversationId === action.payload.conversationId
+          (conv) => conv.conversationId === conversationId
         )
         if (index !== -1) {
           state.conversations[index] = action.payload
         }
+        // A newer save is still on its way: the open chat already shows its
+        // edit, and this older reply would put the previous value back.
         if (
-          state.activeConversation?.conversationId ===
-          action.payload.conversationId
-        ) {
+          state.latestConversationSave[conversationId] !== action.meta.requestId
+        )
+          return
+        delete state.latestConversationSave[conversationId]
+        if (state.activeConversation?.conversationId === conversationId) {
           state.activeConversation = action.payload
         }
       })
+      .addCase(refreshChangedViews.fulfilled, (state, action) => {
+        const open = state.activeConversation
+        // The user may have opened another chat meanwhile, or a save of this
+        // one is under way and its reply will bring the change along.
+        if (
+          !action.payload ||
+          action.payload.conversation.conversationId !== open?.conversationId ||
+          state.latestConversationSave[open.conversationId]
+        )
+          return
+        const { conversation, libraries } = action.payload
+        // A copied chat can hold files of its first owner, which are in no list.
+        const files = [
+          ...state.selectedFiles,
+          ...state.selectedEmbeddings,
+          ...state.selectedMediaFiles,
+          ...action.payload.files,
+        ]
+        // Only an agent brings a model; otherwise the one picked here stays.
+        const picked =
+          conversation.selectedAgent === open.selectedAgent
+            ? state.selectedModel
+            : null
+        setActiveConversation(state, conversation)
+        if (picked) selectModel(state, picked)
+        selectSources(state, files, conversation)
+        selectLibraries(state, libraries, conversation)
+      })
+      .addCase(dismissNextAction.fulfilled, (state, action) => {
+        const message = state.activeConversationMessages.find(
+          ({ id }) => id === action.meta.arg
+        )
+        if (message) message.nextAction = null
+      })
       .addCase(updateConversation.rejected, (state, action) => {
+        const { conversationId } = action.meta.arg
+        if (
+          state.latestConversationSave[conversationId] === action.meta.requestId
+        )
+          delete state.latestConversationSave[conversationId]
         state.loading = false
         state.error = action.payload as string
       })
@@ -735,13 +880,8 @@ const conversationSlice = createSlice({
         }
         setActiveConversation(state, conversation)
         if (modelRef) selectModel(state, modelRef)
-        selectSources(
-          state,
-          files,
-          conversation.selectedFileIds ?? [],
-          conversation.selectedEmbeddingIds ?? []
-        )
-        selectLibraries(state, libraries, conversation.selectedLibraryIds ?? [])
+        selectSources(state, files, conversation)
+        selectLibraries(state, libraries, conversation)
       })
       .addCase(moveConversationsToProject.fulfilled, (state, action) => {
         action.payload.moved.forEach((moved) => {
@@ -893,30 +1033,52 @@ const conversationSlice = createSlice({
             : ProjectSourceMode.FULL
         )
       })
-      .addCase(updateConversationSelectedIds.pending, (state) => {
-        state.loading = true
-        state.error = null
+      .addCase(attachChatFiles.pending, (state, action) => {
+        const { requestId, arg } = action.meta
+        state.chatAttachments.push(
+          ...arg.files.map((file, index) => ({
+            key: `${requestId}-${index}`,
+            requestId,
+            name: file.name,
+            fileId: null,
+          }))
+        )
       })
-      .addCase(updateConversationSelectedIds.fulfilled, (state, action) => {
-        state.loading = false
-        // Update the active conversation with the new data
+      .addCase(attachChatFiles.fulfilled, (state, action) => {
+        const { requestId, arg } = action.meta
+        // A reply for a chat the user has since left belongs to that chat.
+        if (state.activeConversation?.conversationId !== arg.conversationId) {
+          return
+        }
+        const { files, selectedFileIds } = action.payload
+        state.activeConversation.selectedFileIds = selectedFileIds
+        state.chatAttachments
+          .filter((item) => item.requestId === requestId)
+          .forEach((item, index) => {
+            item.fileId = files[index].id
+          })
+        const known = new Set(state.selectedFiles.map((file) => file.id))
+        state.selectedFiles.push(...files.filter((file) => !known.has(file.id)))
+      })
+      .addCase(attachChatFiles.rejected, (state, action) => {
+        state.chatAttachments = state.chatAttachments.filter(
+          (item) => item.requestId !== action.meta.requestId
+        )
+      })
+      .addCase(detachChatFile.fulfilled, (state, action) => {
+        const fileId = action.meta.arg
         if (
           state.activeConversation?.conversationId ===
           action.payload.conversationId
         ) {
           state.activeConversation = action.payload
         }
-        // Update the conversation in the conversations list
-        const index = state.conversations.findIndex(
-          (conv) => conv.conversationId === action.payload.conversationId
+        state.selectedFiles = state.selectedFiles.filter(
+          (file) => file.id !== fileId
         )
-        if (index !== -1) {
-          state.conversations[index] = action.payload
-        }
-      })
-      .addCase(updateConversationSelectedIds.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload as string
+        state.chatAttachments = state.chatAttachments.filter(
+          (item) => item.fileId !== fileId
+        )
       })
       .addCase(
         updateConversationFeedbackTracking.fulfilled,
@@ -998,10 +1160,23 @@ const conversationSlice = createSlice({
         // Add forked conversation to user's list and switch to "mine" tab
         state.conversations.unshift(action.payload)
         state.activeTab = ConversationTab.MINE
-        state.activeConversation = action.payload
+        setActiveConversation(state, action.payload)
       })
       .addCase(fetchConversationMessages.fulfilled, (state, action) => {
-        state.activeConversationMessages = action.payload
+        // The person may have opened another chat while these were on their way.
+        if (state.activeConversation?.conversationId !== action.meta.arg) return
+        // A reply still running server-side is stored empty until it ends;
+        // keep the text already streamed here until its next chunk lands.
+        const streamed = new Map(
+          state.activeConversationMessages
+            .filter((msg) => msg.streaming && msg.message)
+            .map((msg) => [String(msg.id), msg.message])
+        )
+        state.activeConversationMessages = action.payload.map((msg) =>
+          !msg.message && streamed.has(String(msg.id))
+            ? { ...msg, message: streamed.get(String(msg.id)) ?? '' }
+            : msg
+        )
         const pending = new Set(state.pendingActiveGenerationIds)
         state.activeConversationMessages.forEach((message) => {
           if (pending.has(String(message.id))) message.streaming = true
@@ -1049,6 +1224,10 @@ const conversationSlice = createSlice({
               ...action.payload,
             }
             const message = state.activeConversationMessages[existingIndex]
+            // The placeholder that opens a new run carries no tool calls.
+            if (message.streaming && action.payload.regenerate) {
+              message.toolCalls = []
+            }
             if (
               !message.streaming &&
               message.toolLoopState !== ToolLoopState.INTERRUPTED
@@ -1113,8 +1292,7 @@ const conversationSlice = createSlice({
       )
       .addMatcher(
         (action): action is { type: string; payload: Partial<Message> } =>
-          action.type === 'socket/edit_message' ||
-          action.type === 'socket/regenerate_response',
+          action.type === 'socket/edit_message',
         (state, action) => {
           const index = state.activeConversationMessages.findIndex(
             (msg) => msg.id === action.payload.id
@@ -1198,9 +1376,15 @@ const conversationSlice = createSlice({
           }
         }
       )
-      // Tool Call Executing - arguments complete, tool is running
+      // Arguments complete: the call waits for the user, or is running
       .addMatcher(
-        (action): action is { type: string; payload: ToolCallExecutingEvent } =>
+        (
+          action
+        ): action is {
+          type: string
+          payload: ToolCallAwaitingApprovalEvent | ToolCallExecutingEvent
+        } =>
+          action.type === 'socket/tool_call_awaiting_approval' ||
           action.type === 'socket/tool_call_executing',
         (state, action) => {
           const { messageId, toolCallId } = action.payload
@@ -1219,7 +1403,8 @@ const conversationSlice = createSlice({
           let toolCall = msg.toolCalls.find((tc) => tc.id === toolCallId)
           if (
             toolCall?.status === ToolCallStatus.COMPLETED ||
-            toolCall?.status === ToolCallStatus.FAILED
+            toolCall?.status === ToolCallStatus.FAILED ||
+            toolCall?.status === ToolCallStatus.CANCELLED
           ) {
             return
           }
@@ -1230,13 +1415,40 @@ const conversationSlice = createSlice({
               toolName: action.payload.toolName,
               serverSlug: action.payload.serverSlug,
               origin: action.payload.origin,
-              status: ToolCallStatus.EXECUTING,
+              status: action.payload.status,
               round: action.payload.round,
             }
             msg.toolCalls.push(toolCall)
           }
-          toolCall.status = ToolCallStatus.EXECUTING
+          // A new request starts from what the AI sent, whatever an earlier one held.
+          if (action.payload.status === ToolCallStatus.AWAITING_APPROVAL)
+            delete state.approvalDrafts[toolCallId]
+          toolCall.status = action.payload.status
           toolCall.arguments = action.payload.arguments
+        }
+      )
+      .addMatcher(
+        (
+          action
+        ): action is { type: string; payload: ToolApprovalsAnsweredEvent } =>
+          action.type === 'socket/tool_approvals_answered',
+        (state, action) => {
+          const { messageId, calls, approvedTools, manualTools } =
+            action.payload
+          const message = state.activeConversationMessages.find(
+            ({ id }) => Number(id) === messageId
+          )
+          if (!message || !state.activeConversation) return
+          state.activeConversation.approvedTools = approvedTools
+          state.activeConversation.manualTools = manualTools
+          for (const answered of calls) {
+            delete state.approvalDrafts[answered.id]
+            const call = message.toolCalls?.find(({ id }) => id === answered.id)
+            // The turn may already have moved on with it.
+            if (call?.status !== ToolCallStatus.AWAITING_APPROVAL) continue
+            call.status = answered.status
+            call.arguments = answered.arguments
+          }
         }
       )
       // Tool Call Result - tool finished (completed or failed)
@@ -1246,6 +1458,7 @@ const conversationSlice = createSlice({
         (state, action) => {
           const { messageId, toolCallId, status, origin, error } =
             action.payload
+          delete state.approvalDrafts[toolCallId]
           if (messageId == null) return
           const msg = state.activeConversationMessages.find(
             (m) => m.id.toString() === messageId.toString()
@@ -1269,10 +1482,7 @@ const conversationSlice = createSlice({
             }
             msg.toolCalls.push(toolCall)
           }
-          toolCall.status =
-            status === ToolCallStatus.COMPLETED
-              ? ToolCallStatus.COMPLETED
-              : ToolCallStatus.FAILED
+          toolCall.status = status
           // Exactly one result field is set, keyed by origin
           switch (origin) {
             case ToolCallOrigin.DARE:
@@ -1368,32 +1578,11 @@ const conversationSlice = createSlice({
           action
         ): action is {
           type: string
-          payload: { artifactId: number; messageId?: number }
-        } => action.type === 'socket/artifact_created',
-        (state, action) => {
-          const { artifactId, messageId } = action.payload
-          if (messageId == null) return
-          const message = state.activeConversationMessages.find(
-            (item) => item.id.toString() === messageId.toString()
-          )
-          if (!message) return
-          const ids = message.artifactIds?.length
-            ? message.artifactIds
-            : message.artifactId != null
-              ? [message.artifactId]
-              : []
-          message.artifactIds = Array.from(new Set([...ids, artifactId]))
-          message.artifactId ??= artifactId
-        }
-      )
-      .addMatcher(
-        (
-          action
-        ): action is {
-          type: string
           payload: { error?: string; message?: string }
         } =>
-          action.type === 'socket/error' || action.type === 'websocket/error',
+          // Not websocket/error: a dropped connection does not end the turn,
+          // which keeps running server-side and resumes on reconnect.
+          action.type === 'socket/error',
         (state, action) => {
           const notice =
             action.payload?.message ||
@@ -1404,6 +1593,7 @@ const conversationSlice = createSlice({
             const activeCalls = message.toolCalls?.filter(
               (toolCall) =>
                 toolCall.status === ToolCallStatus.PENDING ||
+                toolCall.status === ToolCallStatus.AWAITING_APPROVAL ||
                 toolCall.status === ToolCallStatus.EXECUTING
             )
             if (!message.streaming && !activeCalls?.length) return
@@ -1432,12 +1622,7 @@ export const {
   updateSearchQuery,
   updateActiveConversation,
   updateSelectedModel,
-  updateSelectedFiles,
-  updateSelectedEmbeddings,
-  updateSelectedMediaFiles,
-  updateSelectedTags,
-  updateSelectedFolders,
-  updateSelectedLibraries,
+  updateSources,
   setSourcePickerOpen,
   updateMemoryEnabled,
   updateImageGenerationEnabled,
@@ -1446,9 +1631,9 @@ export const {
   updateAudioTranscriptionSettings,
   setIsTranscribingAudio,
   updateModelSettings,
-  updateMaxContextSnippets,
-  updateDocumentSimilarityThreshold,
-  updateRagMode,
+  draftApproval,
+  updateManualTool,
+  updateSearchSettings,
   toggleDropdown,
   setHoveredModel,
   updateConversationInput,
@@ -1467,9 +1652,11 @@ export const {
   updateReferencedConversations,
   updateReferencedConversationHistoryLimit,
   updateReferencedSummaries,
-  loadSelectedFilesFromIds,
-  loadSelectedLibrariesFromIds,
+  loadSelectedFiles,
+  loadSelectedLibraries,
   saveDraftForConversation,
+  questionPrepared,
+  messageEdited,
   loadDraftForConversation,
   clearDraftForConversation,
   clearOldDrafts,
@@ -1477,10 +1664,182 @@ export const {
   addAttachedImage,
   removeAttachedImage,
   clearAttachedImages,
+  pickSkill,
+  clearChatAttachments,
   setHistorySidebarCollapsed,
   setImageGenerating,
   updateSelectedMcpServers,
-  updateSelectedDareTools,
   setActiveTab,
 } = conversationSlice.actions
+const selectMessages = (state: RootState) =>
+  state.conversation.activeConversationMessages
+
+/** The open chat's picks, as the ids it saves and sends with every message. */
+export const selectSourceIds = createSelector(
+  [(state: RootState) => state.conversation.activeConversation],
+  (chat): Required<SourceIds> => ({
+    selectedFileIds: chat?.selectedFileIds ?? [],
+    selectedEmbeddingIds: chat?.selectedEmbeddingIds ?? [],
+    selectedMediaIds: chat?.selectedMediaIds ?? [],
+    selectedFolderIds: chat?.selectedFolderIds ?? [],
+    selectedReadFolderIds: chat?.selectedReadFolderIds ?? [],
+    selectedLibraryIds: chat?.selectedLibraryIds ?? [],
+    selectedGraphIds: chat?.selectedGraphIds ?? [],
+  })
+)
+
+/** Every document read in full, picked directly or through a folder. */
+export const selectReadFileIds = createSelector(
+  [
+    (state: RootState) => state.conversation.selectedFiles,
+    (state: RootState) => selectSourceIds(state).selectedReadFolderIds,
+    (state: RootState) => state.files.folders,
+  ],
+  (files, folderIds, folders) => [
+    ...new Set([
+      ...files.map((file) => file.id),
+      ...folders
+        .filter((folder) => folderIds.includes(folder.id))
+        .flatMap((folder) => folder.files.filter((file) => !file.isMedia))
+        .map((file) => file.id),
+    ]),
+  ]
+)
+
+/** How many sources the open chat uses; a folder or a graph counts as one. */
+export const selectSourceCount = (state: RootState) => {
+  const { conversation, files } = state
+  const picked = selectSourceIds(state)
+  return (
+    new Set(
+      [...conversation.selectedFiles, ...conversation.selectedEmbeddings].map(
+        (file) => file.id
+      )
+    ).size +
+    conversation.selectedMediaFiles.length +
+    files.folders.filter(
+      (folder) =>
+        picked.selectedFolderIds.includes(folder.id) ||
+        picked.selectedReadFolderIds.includes(folder.id)
+    ).length +
+    conversation.selectedLibraries.length +
+    picked.selectedGraphIds.length
+  )
+}
+
+export const selectSelectedPickerEntry = createSelector(
+  [
+    (state: RootState) => state.conversation.pickerEntries,
+    (state: RootState) => state.conversation.selectedModel,
+  ],
+  (entries, selectedModel) =>
+    entries.find((entry) => entry.id === selectedModel)
+)
+
+export const selectFinishedReplies = createSelector(
+  [selectMessages],
+  (messages) =>
+    messages.filter(
+      (message) =>
+        message.senderType === SenderType.AI_ASSISTANT && !message.streaming
+    )
+)
+
+/** The latest reply with usage; failed and image replies used none of the window. */
+export const selectLastMeasuredReply = createSelector(
+  [selectFinishedReplies],
+  (replies) =>
+    [...replies].reverse().find((message) => usageRounds(message).length > 0)
+)
+
+export const selectChatTokenTotals = createSelector(
+  [selectFinishedReplies],
+  (replies) =>
+    replies.map(tokenTotals).reduce(addTokenTotals, EMPTY_TOKEN_TOTALS)
+)
+
+/** A dropped document still uploading; sending now would leave it out. */
+export const selectAttachmentsUploading = (state: RootState) =>
+  state.conversation.chatAttachments.some((item) => item.fileId === null)
+
+/** The open chat is someone else's, shared with this person. */
+export const selectIsVisitor = ({ conversation }: RootState) =>
+  conversation.activeConversation?.isOwner === false
+
+export const selectOpenChatId = ({ conversation }: RootState) =>
+  conversation.activeConversation?.conversationId ?? null
+
+/** Whether the reply with this id is still being written. */
+export const selectIsBeingWritten = (
+  { conversation }: RootState,
+  messageId: number | null
+) =>
+  conversation.activeConversationMessages.some(
+    ({ id, streaming }) => streaming && Number(id) === messageId
+  )
+
+/** The skill picked for the question that this reply answers. */
+export const selectSkillBehind = (
+  { conversation }: RootState,
+  replyId: string
+) => {
+  const messages = conversation.activeConversationMessages
+  const reply = messages.findIndex(({ id }) => id === replyId)
+  const earlier = messages.slice(0, reply).reverse()
+  return earlier.find(isSenderMessage)?.skill
+}
+
+/** Whether the model that answers, in a council the chairman, can use tools. */
+export const selectModelCanMake = ({
+  conversation,
+  featureFlags,
+}: RootState) => {
+  const { ensemble, modelCatalog, selectedModel } = conversation
+  const isCouncil =
+    featureFlags.flags.enableEnsemble && isEnsembleActive(ensemble)
+  const chairmanId = isCouncil ? ensemble.chairmanId : null
+  const answering = chairmanId ?? selectedModel
+  const model = modelCatalog.find(({ id }) => id === answering)
+  return model?.supportsTools !== false
+}
+
+/** The server refuses a send until this socket has joined the chat's room. */
+export const selectChatJoined = ({ conversation, socket }: RootState) =>
+  socket.connected &&
+  !!conversation.activeConversation &&
+  socket.subscribedConversations.includes(
+    conversation.activeConversation.conversationId
+  )
+
+/** The mode the open chat runs in: its own, else the user's default. */
+export const selectInteractionMode = (state: RootState) =>
+  state.conversation.activeConversation?.interactionMode ??
+  selectDefaultInteractionMode(state)
+
+/** Which provider tools the next message may use: Manual keeps its own list. */
+export const selectProviderTools = createSelector(
+  [
+    (state: RootState) => state.conversation.activeConversation,
+    selectInteractionMode,
+    (state: RootState) => state.conversation.webSearchEnabled,
+    (state: RootState) => state.conversation.webFetchEnabled,
+    (state: RootState) => state.conversation.codeSandboxEnabled,
+  ],
+  (chat, mode, webSearchEnabled, webFetchEnabled, codeSandboxEnabled) => {
+    if (mode === InteractionMode.MANUAL) {
+      const turnedOn = new Set(chat?.manualTools)
+      return {
+        webSearchEnabled: turnedOn.has(ProviderTool.WEB_SEARCH),
+        webFetchEnabled: turnedOn.has(ProviderTool.WEB_FETCH),
+        codeSandboxEnabled: turnedOn.has(ProviderTool.CODE_SANDBOX),
+      }
+    }
+    return {
+      webSearchEnabled: chat?.webSearchEnabled ?? webSearchEnabled,
+      webFetchEnabled: chat?.webFetchEnabled ?? webFetchEnabled,
+      codeSandboxEnabled: chat?.codeSandboxEnabled ?? codeSandboxEnabled,
+    }
+  }
+)
+
 export default conversationSlice.reducer

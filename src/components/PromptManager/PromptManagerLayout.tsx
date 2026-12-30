@@ -10,13 +10,22 @@ import PromptsLibraryTable from './PromptsLibraryTable'
 import SharedPromptsTable from './SharedPromptsTable'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '../ui/tabs'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useSharedTabLink } from '@/hooks/useSharedTabLink'
 import { fetchSharedWithMe } from '@/redux/asyncThunks/sharing'
 import { ShareableEntityType } from '@/redux/types/sharing'
 
 const PromptManagerLayout = () => {
   const dispatch = useDispatch<AppDispatch>()
   const [searchQuery, setSearchQuery] = useState('')
+  const [tab, setTab] = useState('my-prompts')
   const enableSharing = useFeatureFlag('enableSharing')
+
+  const showTab = (value: string) => {
+    setTab(value)
+    if (value === 'shared-with-me')
+      dispatch(fetchSharedWithMe(ShareableEntityType.Prompt))
+  }
+  useSharedTabLink(() => showTab('shared-with-me'))
 
   useEffect(() => {
     dispatch(getPrompts())
@@ -39,15 +48,7 @@ const PromptManagerLayout = () => {
             <PromptHeader onSearch={handleSearch} />
 
             {enableSharing ? (
-              <Tabs
-                defaultValue='my-prompts'
-                className='mt-6 w-full'
-                onValueChange={(value) => {
-                  if (value === 'shared-with-me') {
-                    dispatch(fetchSharedWithMe(ShareableEntityType.Prompt))
-                  }
-                }}
-              >
+              <Tabs value={tab} className='mt-6 w-full' onValueChange={showTab}>
                 <TabsList
                   data-tour='prompts-tabs'
                   className='mb-4 grid w-full max-w-md grid-cols-3'

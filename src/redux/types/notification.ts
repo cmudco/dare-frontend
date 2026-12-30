@@ -33,23 +33,19 @@ export interface Notification {
   status: NotificationStatus
   effectiveStatus: NotificationStatus
   actionType: NotificationAction
-  actionUrl?: string
+  /** A page of the app, such as /files, or a full web address. */
+  actionUrl: string | null
+  /** The step only the user can take there, as its button says it, or empty. */
+  actionLabel: string
+  /** The project it is about, when it is about exactly one. */
+  projectId: number | null
+  /** Percent done while a long job is still running, otherwise null. */
+  progress: number | null
   isBannerNotification: boolean
   isExpired: boolean
   createdAt: string
-  readAt?: string
-  effectiveReadAt?: string
-}
-
-export interface NotificationStats {
-  totalNotifications: number
-  unreadNotifications: number
-  readNotifications: number
-  archivedNotifications: number
-  systemNotifications: number
-  userNotifications: number
-  notificationsByDeliveryType: Record<string, number>
-  notificationsByCategory: Record<string, number>
+  readAt: string | null
+  effectiveReadAt: string | null
 }
 
 export interface PaginatedResponse<T> {
@@ -69,20 +65,13 @@ export interface NotificationQueryParams {
 
 export interface NotificationState {
   notifications: Notification[]
-  stats: NotificationStats | null
-  loading: boolean
-  error: string | null
-  unreadCount: number
-  showNotificationPanel: boolean
-}
-
-export interface CreateNotificationData {
-  user?: number
-  title: string
-  message: string
-  deliveryType?: NotificationDeliveryType
-  category?: NotificationCategory
-  actionType?: NotificationAction
-  actionUrl?: string
-  expiresAt?: string
+  /** Running jobs that had their pop-up; the next one is for the result. */
+  poppedJobs: number[]
+  /** Unread news the sidebar has shown that asks nothing of the user; it is read
+   * once the sidebar closes. */
+  listed: number[]
+  /** What came in since the list was last asked for, and may not be in it. */
+  arrived: number[]
+  /** The latest request for the list; an earlier one that answers late is stale. */
+  listRequest: string | null
 }

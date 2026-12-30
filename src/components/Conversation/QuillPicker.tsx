@@ -2,7 +2,7 @@
  * QuillPicker Component
  *
  * Allows users to select a CMU document template (quill) for the
- * conversation. Styled consistently with DareToolSelector.
+ * conversation.
  */
 
 import { useEffect, useRef, useState } from 'react'

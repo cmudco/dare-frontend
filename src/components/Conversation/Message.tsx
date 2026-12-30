@@ -19,12 +19,12 @@ import {
   Trash2,
   DatabaseZap,
   Download,
+  FileText,
 } from 'lucide-react'
 import clsx from 'clsx'
 import FileImage from './FileImage'
 import { fetchFileBlobAPI } from '@/api/files'
 import { triggerBrowserDownload } from '@/utils/download'
-import { linkSandboxFiles } from '@/utils/markdown'
 import { formatUsdPrecise } from '@/utils/wallets'
 import { estimatedUsageFields, sumUsage } from '../../utils/usageDetails'
 import { RootState } from '@/redux/store'
@@ -39,17 +39,23 @@ import { regenerateSocketResponse } from '@/redux/asyncThunks/socketMessages'
 import FeedbackModal from './FeedbackModal'
 import MessageMetadata from './MessageMetadata'
 import { DeleteConfirmation } from '../DeleteConfirmation'
-import { ArtifactCard } from '../Artifacts'
-import { Markdown } from '../Markdown/Markdown'
-import type { ArtifactCardState, MarkdownFence } from '../Markdown/Markdown'
-import { OpenInEditorButton } from '../Artifacts/OpenInEditorButton'
-import SnippetArtifactCard from '../Artifacts/SnippetArtifactCard'
+import ArtifactCard from '../Artifacts/ArtifactCard'
+import {
+  openArtifact,
+  selectCardsIn,
+  selectMadeBefore,
+  selectVisualsIn,
+} from '@/redux/artifactSlice'
+import { selectIsVisitor } from '@/redux/conversationSlice'
+import type { Artifact } from '@/redux/types/artifact'
+import MessageBody from './MessageBody'
 import { MessageActivity } from './MessageActivity/MessageActivity'
 import ThinkingSummary from './ThinkingSummary'
 import { DeliberationPanel } from './Deliberation/DeliberationPanel'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { debugLog } from '@/utils/debugLogger'
 
+const NO_VISUALS: Artifact[] = []
 const SANDBOX_FILE_ANCHOR = 'sandbox-file-'
 
 const Message: React.FC<MessageProps> = ({
@@ -67,12 +73,14 @@ const Message: React.FC<MessageProps> = ({
   const activeConversation = useSelector(
     (state: RootState) => state.conversation.activeConversation
   )
-  const isReadOnly = activeConversation?.isOwner === false
+  const isVisitor = useSelector(selectIsVisitor)
   const activeConversationMessages = useSelector(
     (state: RootState) => state.conversation.activeConversationMessages
   )
   const [isSnippetsOpen, setIsSnippetsOpen] = useState(false)
-  const [showOriginal, setShowOriginal] = useState(false)
+  // Holds the text the original stands in for, so a new version of the message
+  // always shows itself.
+  const [originalShownFor, setOriginalShownFor] = useState<string | null>(null)
   const [feedbackIsLike, setFeedbackIsLike] = useState<boolean | undefined>(
     undefined
   )
@@ -85,17 +93,14 @@ const Message: React.FC<MessageProps> = ({
     source: 'auto', // Just an arbitrary default
   })
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const artifactIds = Array.from(
-    new Set(
-      (message.artifactIds?.length
-        ? message.artifactIds
-        : message.artifactId != null
-          ? [message.artifactId]
-          : []
-      )
-        .map(Number)
-        .filter(Number.isFinite)
-    )
+  const visuals = useSelector((state: RootState) =>
+    selectVisualsIn(state, message.id)
+  )
+  const showOriginal = originalShownFor === message.message
+  const cards = useSelector((state: RootState) =>
+    showOriginal
+      ? selectMadeBefore(state, message.id)
+      : selectCardsIn(state, message.id)
   )
   const thinkingSummary =
     message.thinkingSummary ??
@@ -154,9 +159,8 @@ const Message: React.FC<MessageProps> = ({
   const usageIsEstimated = estimatedUsageFields(message).size > 0
 
   const toggleSnippets = () => setIsSnippetsOpen(!isSnippetsOpen)
-  const toggleVersion = () => {
-    setShowOriginal(!showOriginal)
-  }
+  const toggleVersion = () =>
+    setOriginalShownFor(showOriginal ? null : message.message)
 
   const handleReaction = (isLike: boolean) => {
     if (!message.id) return
@@ -220,12 +224,6 @@ const Message: React.FC<MessageProps> = ({
     setFeedbackModalState({ ...feedbackModalState, isOpen: false })
   }
 
-  const handleEdit = () => {
-    if (isSenderMessage(message) && onEditMessage) {
-      onEditMessage(message.id, message.message)
-    }
-  }
-
   const handleRegenerate = () => {
     if (!isSenderMessage(message)) {
       dispatch(regenerateSocketResponse({ messageId: message.id }))
@@ -238,35 +236,9 @@ const Message: React.FC<MessageProps> = ({
     }
   }
 
-  // Owners can turn assistant code into artifacts; cards show while the
-  // answer streams, but open only once the message is saved.
-  const canUseArtifacts =
-    enableArtifacts &&
-    !isReadOnly &&
-    !isSenderMessage(message) &&
-    Boolean(activeConversation?.conversationId)
-  const canOpenInEditor = canUseArtifacts && !message.streaming
-
-  const renderOpenInEditor = (fence: MarkdownFence) =>
-    activeConversation ? (
-      <OpenInEditorButton
-        conversationId={activeConversation.conversationId}
-        messageId={message.id}
-        fence={fence}
-      />
-    ) : null
-
-  const renderArtifactCard = (fence: MarkdownFence, card: ArtifactCardState) =>
-    activeConversation ? (
-      <SnippetArtifactCard
-        conversationId={activeConversation.conversationId}
-        messageId={message.id}
-        fence={fence}
-        kind={card.kind}
-        incomplete={card.incomplete || Boolean(message.streaming)}
-        onShowCode={card.onShowCode}
-      />
-    ) : null
+  const generatedDocuments = (message.files ?? []).filter(
+    (file) => file.isGenerated && !file.isMedia
+  )
 
   const downloadFile = async (file: { id: number; name: string }) => {
     const { blob } = await fetchFileBlobAPI(file.id)
@@ -288,12 +260,10 @@ const Message: React.FC<MessageProps> = ({
     event.preventDefault()
     void downloadFile(file)
   }
-  const displayMessage = linkSandboxFiles(
+  const displayMessage =
     showOriginal && message.originalMessage
       ? message.originalMessage
-      : message.message,
-    sandboxFileUrls
-  )
+      : message.message
   const buttonLabel = message.isRegenerated
     ? showOriginal
       ? 'Regenerated'
@@ -321,7 +291,7 @@ const Message: React.FC<MessageProps> = ({
           </div>
         )}
 
-        {isSenderMessage(message) && !message.streaming && !isReadOnly && (
+        {isSenderMessage(message) && !message.streaming && !isVisitor && (
           <div className='mt-2 mr-2 hidden shrink-0 flex-wrap items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:flex'>
             <button
               className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 transition-colors ${
@@ -342,19 +312,15 @@ const Message: React.FC<MessageProps> = ({
                 <Copy className='h-4 w-4' />
               )}
             </button>
-            <button
-              className={`mr-1 flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 transition-colors ${
-                message.isEdited || message.isRegenerated
-                  ? showOriginal
-                    ? 'text-foreground'
-                    : 'text-muted-foreground hover:text-foreground'
-                  : 'text-muted-foreground hover:text-foreground'
-              }`}
-              onClick={handleEdit}
-              aria-label='Edit message'
-            >
-              <PencilIcon className='h-4 w-4' />
-            </button>
+            {onEditMessage && (
+              <button
+                className='mr-1 flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 text-muted-foreground transition-colors hover:text-foreground'
+                onClick={() => onEditMessage(message.id, message.message)}
+                aria-label='Edit message'
+              >
+                <PencilIcon className='h-4 w-4' />
+              </button>
+            )}
             <button
               className='mr-1 flex h-7 min-w-[28px] items-center justify-center rounded-sm bg-transparent p-1 text-muted-foreground transition-colors hover:text-red-500'
               onClick={() => setIsDeleteModalOpen(true)}
@@ -391,7 +357,7 @@ const Message: React.FC<MessageProps> = ({
             isSenderMessage(message)
               ? 'border border-border bg-muted'
               : 'border border-border bg-card'
-          } inline-block hover:z-20`}
+          } ${visuals.length > 0 ? 'w-full' : ''} inline-block hover:z-20`}
         >
           {/* Above the answer on purpose: the drafts are the live content
               while the answer is still empty. */}
@@ -410,14 +376,13 @@ const Message: React.FC<MessageProps> = ({
               style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
             >
               <div className='contents' onClickCapture={downloadSandboxLink}>
-                <Markdown
-                  content={displayMessage}
-                  streaming={message.streaming}
-                  fenceAction={canOpenInEditor ? renderOpenInEditor : undefined}
-                  renderArtifactCard={
-                    canUseArtifacts ? renderArtifactCard : undefined
+                <MessageBody
+                  message={message}
+                  text={displayMessage}
+                  fileUrls={sandboxFileUrls}
+                  visuals={
+                    enableArtifacts && !showOriginal ? visuals : NO_VISUALS
                   }
-                  runnable={!isSenderMessage(message)}
                 />
               </div>
 
@@ -464,12 +429,6 @@ const Message: React.FC<MessageProps> = ({
                           <span className='font-medium'>Prompt:</span>{' '}
                           {message.generatedImage.prompt}
                         </p>
-                        {message.generatedImage.revisedPrompt && (
-                          <p>
-                            <span className='font-medium'>Revised:</span>{' '}
-                            {message.generatedImage.revisedPrompt}
-                          </p>
-                        )}
                         <p>
                           {message.generatedImage.model} •{' '}
                           {message.generatedImage.size} • $
@@ -538,10 +497,40 @@ const Message: React.FC<MessageProps> = ({
                 return null
               })()}
 
-              {/* One card per artifact; singular artifactId remains a legacy fallback. */}
+              {/* Sandbox files that are not charts: Markdown, CSV, Excel, PDF. */}
+              {generatedDocuments.length > 0 && (
+                <div className='not-prose mt-4 flex flex-wrap gap-2'>
+                  {generatedDocuments.map((file) => (
+                    <button
+                      key={file.id}
+                      type='button'
+                      onClick={() => downloadFile(file)}
+                      aria-label={`Download ${file.name}`}
+                      className='flex items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm hover:bg-accent'
+                    >
+                      <FileText className='h-4 w-4 text-muted-foreground' />
+                      <span className='max-w-[16rem] truncate'>
+                        {file.name}
+                      </span>
+                      <Download className='h-3.5 w-3.5 text-muted-foreground' />
+                    </button>
+                  ))}
+                </div>
+              )}
+
               {enableArtifacts &&
-                artifactIds.map((artifactId) => (
-                  <ArtifactCard key={artifactId} artifactId={artifactId} />
+                cards.map((artifact) => (
+                  <ArtifactCard
+                    key={artifact.groupId}
+                    kind={artifact.kind}
+                    title={artifact.title}
+                    detail={
+                      showOriginal
+                        ? 'from an earlier answer'
+                        : `version ${artifact.version}`
+                    }
+                    onOpen={() => dispatch(openArtifact(artifact))}
+                  />
                 ))}
             </div>
           </div>
@@ -556,7 +545,7 @@ const Message: React.FC<MessageProps> = ({
         )}
       </div>
 
-      {!isSenderMessage(message) && !message.streaming && !isReadOnly && (
+      {!isSenderMessage(message) && !message.streaming && !isVisitor && (
         <div className='flex w-full max-w-[95%] flex-wrap gap-x-1 pl-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:pl-10'>
           <button
             className='flex h-7 min-w-[28px] items-center justify-center rounded-sm bg-transparent p-1 text-muted-foreground transition-colors hover:text-foreground'

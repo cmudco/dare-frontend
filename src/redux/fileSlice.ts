@@ -29,6 +29,7 @@ import {
   restoreDeletedFiles,
 } from './asyncThunks/file'
 import { removeTag } from './asyncThunks/tag'
+import { attachChatFiles } from './asyncThunks/conversation'
 import { initialState } from './initialState/files'
 import { needsAttention } from '@/utils/files'
 import type { RootState } from './store'
@@ -214,14 +215,17 @@ const fileSlice = createSlice({
       .addCase(getFiles.pending, (state) => {
         state.loading = true
         state.error = null
+        if (state.filesStatus === 'failed') state.filesStatus = 'loading'
       })
       .addCase(getFiles.fulfilled, (state, action) => {
         state.loading = false
         state.files = action.payload.results
+        state.filesStatus = 'succeeded'
       })
       .addCase(getFiles.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
+        if (state.filesStatus === 'loading') state.filesStatus = 'failed'
       })
       .addCase(uploadNewFile.pending, (state) => {
         state.loading = true
@@ -229,17 +233,19 @@ const fileSlice = createSlice({
       })
       .addCase(uploadNewFile.fulfilled, (state, action) => {
         state.loading = false
-        state.files.push(...action.payload)
-        action.payload.forEach((file) => {
+        state.files.push(...action.payload.uploaded)
+        action.payload.uploaded.forEach((file) => {
           state.jobStatuses[file.id] = {
             status: file.status,
             jobId: file.jobId,
           }
         })
       })
-      .addCase(uploadNewFile.rejected, (state, action) => {
+      .addCase(attachChatFiles.fulfilled, (state, action) => {
+        state.files.push(...action.payload.files)
+      })
+      .addCase(uploadNewFile.rejected, (state) => {
         state.loading = false
-        state.error = (action.payload as string) || 'Failed to upload files'
       })
       .addCase(startFileOcrRun.pending, (state) => {
         state.error = null
@@ -284,10 +290,8 @@ const fileSlice = createSlice({
           }
         })
       })
-      .addCase(uploadFolder.rejected, (state, action) => {
+      .addCase(uploadFolder.rejected, (state) => {
         state.loading = false
-
-        state.error = (action.payload as string) || 'Failed to upload folder'
       })
       .addCase(trashFiles.pending, (state) => {
         state.loading = true

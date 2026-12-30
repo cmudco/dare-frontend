@@ -1,4 +1,5 @@
-import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/dareTools'
+import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/toolCalls'
+import { ToolRequest } from '@/utils/constants/interactionMode'
 
 export interface ToolPresentation {
   title: string
@@ -17,8 +18,63 @@ const humanizeIdentifier = (value: string): string => {
   return normalized.charAt(0).toUpperCase() + normalized.slice(1)
 }
 
+/** A tool argument's name for people: `repo_name` and `repoName` alike. */
+export const argumentLabel = (name: string) =>
+  humanizeIdentifier(name.replace(/([a-z])([A-Z])/g, '$1 $2'))
+
+export const argumentText = (value: unknown) =>
+  typeof value === 'string' ? value : JSON.stringify(value)
+
+/** A connected service's tools are named `<server>__<tool>`. */
+export const splitToolName = (toolName: string) => {
+  const at = toolName.indexOf('__')
+  return at === -1
+    ? { serverSlug: '', name: toolName }
+    : { serverSlug: toolName.slice(0, at), name: toolName.slice(at + 2) }
+}
+
+/** The tools that make things, and what they are for the user. */
+const MAKING_TOOLS: Record<string, ToolPresentation> = {
+  use_skill: {
+    title: 'Instructions',
+    pendingLabel: 'Choosing how to make it',
+    executingLabel: 'Reading how to make it',
+  },
+  make: {
+    title: 'Made',
+    pendingLabel: 'Making it',
+    executingLabel: 'Making it',
+  },
+  change: {
+    title: 'Changed',
+    pendingLabel: 'Changing it',
+    executingLabel: 'Changing it',
+  },
+}
+
+/** What the AI asks the user for when a provider tool is off in Manual. */
+const TOOL_REQUESTS: Record<string, ToolPresentation> = {
+  [ToolRequest.WEB_SEARCH]: {
+    title: 'Search the web',
+    pendingLabel: 'Preparing a web search',
+    executingLabel: 'Searching the web',
+  },
+  [ToolRequest.WEB_FETCH]: {
+    title: 'Open a web page',
+    pendingLabel: 'Preparing to read a webpage',
+    executingLabel: 'Reading a webpage',
+  },
+  [ToolRequest.CODE_SANDBOX]: {
+    title: 'Run code',
+    pendingLabel: 'Preparing code',
+    executingLabel: 'Running code',
+  },
+}
+
 export const getToolPresentation = (toolName: string): ToolPresentation => {
   const normalized = toolName.toLowerCase()
+  const known = MAKING_TOOLS[normalized] ?? TOOL_REQUESTS[normalized]
+  if (known) return known
 
   if (normalized === CODE_SANDBOX_TOOL) {
     return {
@@ -32,6 +88,13 @@ export const getToolPresentation = (toolName: string): ToolPresentation => {
       title: 'Source search',
       pendingLabel: 'Preparing a source search',
       executingLabel: 'Searching your selected sources',
+    }
+  }
+  if (normalized === 'search_tool_results') {
+    return {
+      title: 'Earlier results',
+      pendingLabel: 'Preparing to check earlier results',
+      executingLabel: 'Checking earlier results',
     }
   }
   if (normalized.includes('web_search')) {
@@ -95,7 +158,7 @@ export const getToolPresentation = (toolName: string): ToolPresentation => {
     }
   }
 
-  const title = humanizeIdentifier(toolName)
+  const title = humanizeIdentifier(splitToolName(toolName).name)
   return {
     title,
     pendingLabel: `Preparing ${title.toLowerCase()}`,
@@ -107,12 +170,16 @@ export const getToolStatusLabel = (status: ToolCallStatus): string => {
   switch (status) {
     case ToolCallStatus.PENDING:
       return 'Preparing'
+    case ToolCallStatus.AWAITING_APPROVAL:
+      return 'Waiting for you'
     case ToolCallStatus.EXECUTING:
       return 'Running'
     case ToolCallStatus.COMPLETED:
       return 'Complete'
     case ToolCallStatus.FAILED:
       return 'Needs attention'
+    case ToolCallStatus.CANCELLED:
+      return 'Not run'
   }
 }
 

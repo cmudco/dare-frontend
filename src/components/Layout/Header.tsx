@@ -5,12 +5,15 @@ import { AppDispatch, RootState } from '../../redux/store'
 import { userLogout } from '../../redux/asyncThunks/user'
 import { Sun, Moon } from 'lucide-react'
 import { toggleMode } from '../../redux/themeSlice'
-import NotificationPopover from './NotificationPopover'
+import { NotificationBell } from './NotificationBell'
 import { Avatar } from './Avatar'
 import { WalletPopover } from '@/components/wallet/WalletPopover'
 import { Logo } from '@/components/Logo'
 import { ReleaseHistoryDialog } from '@/components/ReleaseNotes/ReleaseHistoryDialog'
 import { fetchReleaseNoteHistory } from '@/redux/asyncThunks/releaseNotes'
+import { JoinAssessmentDialog } from '@/components/Assessment/JoinAssessmentDialog'
+import UpcomingAssessments from '@/components/Assessment/UpcomingAssessments'
+import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 
 import {
   DropdownMenu,
@@ -24,7 +27,9 @@ const Header: React.FC = () => {
   const dispatch = useDispatch<AppDispatch>()
   const navigate = useNavigate()
   const user = useSelector((state: RootState) => state.user.user)
+  const assessmentLocked = useSelector(selectIsAssessmentLocked)
   const [releaseHistoryOpen, setReleaseHistoryOpen] = useState(false)
+  const [joinAssessmentOpen, setJoinAssessmentOpen] = useState(false)
 
   const openReleaseHistory = () => {
     setReleaseHistoryOpen(true)
@@ -33,25 +38,23 @@ const Header: React.FC = () => {
 
   // Wallet state is fetched once by <WalletPopover /> on mount.
 
-  const handleLogout = async () => {
-    try {
-      await dispatch(userLogout()).unwrap()
-      navigate('/login')
-    } catch (error) {
-      console.error('Logout failed:', error)
-    }
+  const handleLogout = () => {
+    dispatch(userLogout())
+    navigate('/login')
   }
 
   return (
-    <header className='top-0 right-0 left-0 flex h-[80px] w-full items-center justify-between border-b border-border bg-background p-1 px-2'>
+    <header className='top-0 right-0 left-0 flex h-20 w-full items-center justify-between border-b border-border bg-background p-1 px-2'>
       <div className='mx-2 flex min-w-0 items-center'>
         <Logo size='md' showTagline animated compactOnMobile />
       </div>
 
       <div className='mr-1 flex shrink-0 items-center gap-1 sm:mr-3 sm:gap-4'>
+        <UpcomingAssessments />
+
         <WalletPopover />
 
-        <NotificationPopover />
+        <NotificationBell />
 
         <Button
           variant='ghost'
@@ -88,15 +91,23 @@ const Header: React.FC = () => {
           >
             <DropdownMenuItem
               onClick={() => navigate('/settings')}
+              disabled={assessmentLocked}
               className='cursor-pointer py-3 hover:bg-accent hover:text-accent-foreground'
             >
               Settings
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={() => navigate('/billing')}
+              disabled={assessmentLocked}
               className='cursor-pointer py-3 hover:bg-accent hover:text-accent-foreground'
             >
               Cost Tracking
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => setJoinAssessmentOpen(true)}
+              className='cursor-pointer py-3 hover:bg-accent hover:text-accent-foreground'
+            >
+              Enter assessment code
             </DropdownMenuItem>
             <DropdownMenuItem
               onClick={openReleaseHistory}
@@ -117,6 +128,10 @@ const Header: React.FC = () => {
       <ReleaseHistoryDialog
         open={releaseHistoryOpen}
         onOpenChange={setReleaseHistoryOpen}
+      />
+      <JoinAssessmentDialog
+        open={joinAssessmentOpen}
+        onOpenChange={setJoinAssessmentOpen}
       />
     </header>
   )
