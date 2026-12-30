@@ -46,14 +46,18 @@ import {
   PickerModel,
   ImageGenerationSettings,
   AudioTranscriptionSettings,
-  ToolCallStatus,
   WalletMeta,
   MemoryWriteData,
   EnsembleBriefs,
   EnsembleDepth,
   EnsembleRole,
+  isSenderMessage,
 } from './types/conversation'
-import { ToolCallOrigin, ToolLoopState } from '@/utils/constants/dareTools'
+import {
+  ToolCallOrigin,
+  ToolCallStatus,
+  ToolLoopState,
+} from '@/utils/constants/toolCalls'
 import { ConversationTab, SenderType } from '@/utils/constants/conversation'
 import {
   addTokenTotals,
@@ -123,6 +127,7 @@ function setActiveConversation(
       ? { ...conversation.ensemble, briefs: EMPTY_BRIEFS }
       : initialState.ensemble
     state.chatAttachments = []
+    state.pickedSkill = null
   }
   if (conversation) {
     // Update toggle states from conversation
@@ -132,7 +137,6 @@ function setActiveConversation(
     state.imageGenerationEnabled = conversation.imageGenerationEnabled ?? false
     state.audioTranscriptionEnabled =
       conversation.audioTranscriptionEnabled ?? false
-    state.artifactsEnabled = conversation.artifactsEnabled ?? false
     state.memoryEnabled = conversation.memoryEnabled ?? false
 
     const desired = conversation.selectedModelRef ?? null
@@ -373,9 +377,6 @@ const conversationSlice = createSlice({
       if (patch.codeSandboxEnabled !== undefined) {
         state.codeSandboxEnabled = patch.codeSandboxEnabled
       }
-      if (patch.artifactsEnabled !== undefined) {
-        state.artifactsEnabled = patch.artifactsEnabled
-      }
       if (state.activeConversation)
         Object.assign(state.activeConversation, patch)
     },
@@ -423,11 +424,6 @@ const conversationSlice = createSlice({
     updateSelectedMcpServers(state, action: PayloadAction<number[]>) {
       if (state.activeConversation) {
         state.activeConversation.selectedMcpServerIds = action.payload
-      }
-    },
-    updateSelectedDareTools(state, action: PayloadAction<string[]>) {
-      if (state.activeConversation) {
-        state.activeConversation.selectedDareToolSlugs = action.payload
       }
     },
     /**
@@ -523,7 +519,6 @@ const conversationSlice = createSlice({
       state.webSearchEnabled = false
       state.webFetchEnabled = false
       state.codeSandboxEnabled = false
-      state.artifactsEnabled = false
 
       // Reset to text models — no auto-select (conversationModel is undefined → null)
       syncPickerEntriesWithMode(state)
@@ -621,6 +616,10 @@ const conversationSlice = createSlice({
     },
     clearAttachedImages(state) {
       state.attachedImages = []
+    },
+    /** Picks what the next message makes; null leaves it to the chat's switch. */
+    pickSkill(state, action: PayloadAction<string | null>) {
+      state.pickedSkill = action.payload
     },
     clearChatAttachments(state) {
       state.chatAttachments = []
@@ -1142,6 +1141,8 @@ const conversationSlice = createSlice({
         setActiveConversation(state, action.payload)
       })
       .addCase(fetchConversationMessages.fulfilled, (state, action) => {
+        // The person may have opened another chat while these were on their way.
+        if (state.activeConversation?.conversationId !== action.meta.arg) return
         // A reply still running server-side is stored empty until it ends;
         // keep the text already streamed here until its next chunk lands.
         const streamed = new Map(
@@ -1555,29 +1556,6 @@ const conversationSlice = createSlice({
           action
         ): action is {
           type: string
-          payload: { artifactId: number; messageId?: number }
-        } => action.type === 'socket/artifact_created',
-        (state, action) => {
-          const { artifactId, messageId } = action.payload
-          if (messageId == null) return
-          const message = state.activeConversationMessages.find(
-            (item) => item.id.toString() === messageId.toString()
-          )
-          if (!message) return
-          const ids = message.artifactIds?.length
-            ? message.artifactIds
-            : message.artifactId != null
-              ? [message.artifactId]
-              : []
-          message.artifactIds = Array.from(new Set([...ids, artifactId]))
-          message.artifactId ??= artifactId
-        }
-      )
-      .addMatcher(
-        (
-          action
-        ): action is {
-          type: string
           payload: { error?: string; message?: string }
         } =>
           // Not websocket/error: a dropped connection does not end the turn,
@@ -1662,11 +1640,11 @@ export const {
   addAttachedImage,
   removeAttachedImage,
   clearAttachedImages,
+  pickSkill,
   clearChatAttachments,
   setHistorySidebarCollapsed,
   setImageGenerating,
   updateSelectedMcpServers,
-  updateSelectedDareTools,
   setActiveTab,
 } = conversationSlice.actions
 const selectMessages = (state: RootState) =>
@@ -1760,7 +1738,47 @@ export const selectChatTokenTotals = createSelector(
 export const selectAttachmentsUploading = (state: RootState) =>
   state.conversation.chatAttachments.some((item) => item.fileId === null)
 
-/** The mode the open chat runs in: its own, else the user's default. */
+/** The open chat is someone else's, shared with this person. */
+export const selectIsVisitor = ({ conversation }: RootState) =>
+  conversation.activeConversation?.isOwner === false
+
+export const selectOpenChatId = ({ conversation }: RootState) =>
+  conversation.activeConversation?.conversationId ?? null
+
+/** Whether the reply with this id is still being written. */
+export const selectIsBeingWritten = (
+  { conversation }: RootState,
+  messageId: number | null
+) =>
+  conversation.activeConversationMessages.some(
+    ({ id, streaming }) => streaming && Number(id) === messageId
+  )
+
+/** The skill picked for the question that this reply answers. */
+export const selectSkillBehind = (
+  { conversation }: RootState,
+  replyId: string
+) => {
+  const messages = conversation.activeConversationMessages
+  const reply = messages.findIndex(({ id }) => id === replyId)
+  const earlier = messages.slice(0, reply).reverse()
+  return earlier.find(isSenderMessage)?.skill
+}
+
+/** Whether the model that answers, in a council the chairman, can use tools. */
+export const selectModelCanMake = ({
+  conversation,
+  featureFlags,
+}: RootState) => {
+  const { ensemble, modelCatalog, selectedModel } = conversation
+  const isCouncil =
+    featureFlags.flags.enableEnsemble && isEnsembleActive(ensemble)
+  const chairmanId = isCouncil ? ensemble.chairmanId : null
+  const answering = chairmanId ?? selectedModel
+  const model = modelCatalog.find(({ id }) => id === answering)
+  return model?.supportsTools !== false
+}
+
 /** The server refuses a send until this socket has joined the chat's room. */
 export const selectChatJoined = ({ conversation, socket }: RootState) =>
   socket.connected &&
@@ -1769,6 +1787,7 @@ export const selectChatJoined = ({ conversation, socket }: RootState) =>
     conversation.activeConversation.conversationId
   )
 
+/** The mode the open chat runs in: its own, else the user's default. */
 export const selectInteractionMode = (state: RootState) =>
   state.conversation.activeConversation?.interactionMode ??
   selectDefaultInteractionMode(state)

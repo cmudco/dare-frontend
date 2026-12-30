@@ -7,7 +7,6 @@ import React, {
   useState,
 } from 'react'
 import { createPortal } from 'react-dom'
-import { AppWindow } from 'lucide-react'
 import {
   CodeBlock,
   CodeBlockCopyButton,
@@ -22,25 +21,17 @@ import { createMathPlugin } from '@streamdown/math'
 import { mermaid } from '@streamdown/mermaid'
 import 'katex/dist/katex.min.css'
 import { useCodeRunner } from '@/hooks/useCodeRunner'
-import { fencePreviewKind } from '@/utils/artifactEditing'
-import type { FencePreviewKind } from '@/utils/artifactEditing'
 import { readsInput, runnerFor } from '@/utils/codeRunner/protocol'
 import type { RunnerLanguage } from '@/utils/codeRunner/protocol'
+import { HTML_LANGUAGES } from '@/utils/constants/artifact'
 import { normalizeMathDelimiters, stripSandboxLinks } from '@/utils/markdown'
 import { extractTextFromChildren } from '@/utils/textUtils'
 import CodeRunOutput from '../CodeRunner/CodeRunOutput'
 import RunCodeButton from '../CodeRunner/RunCodeButton'
-import { Button } from '../ui/button'
 
 export interface MarkdownFence {
   language: string
   code: string
-}
-
-export interface ArtifactCardState {
-  kind: FencePreviewKind
-  incomplete: boolean
-  onShowCode: () => void
 }
 
 interface MarkdownProps {
@@ -54,11 +45,8 @@ interface MarkdownProps {
   fenceAction?: (fence: MarkdownFence) => React.ReactNode
   /** Offer an in-browser Run button on Python and JavaScript blocks. */
   runnable?: boolean
-  /** Show React/HTML/SVG fences as artifact cards, with a toggle to the code. */
-  renderArtifactCard?: (
-    fence: MarkdownFence,
-    card: ArtifactCardState
-  ) => React.ReactNode
+  /** Replaces a block that is shown as a page, from its first line on. */
+  renderHtml?: (fence: MarkdownFence, isComplete: boolean) => React.ReactNode
 }
 
 const code = createCodePlugin({ themes: ['github-light', 'github-dark'] })
@@ -70,7 +58,7 @@ const LANGUAGE_CLASS = /language-([^\s]+)/
 
 interface FenceOptions {
   fenceAction?: MarkdownProps['fenceAction']
-  renderArtifactCard?: MarkdownProps['renderArtifactCard']
+  renderHtml?: MarkdownProps['renderHtml']
   runnable: boolean
 }
 const FenceOptionsContext = createContext<FenceOptions>({ runnable: false })
@@ -152,51 +140,6 @@ const RunnableFence: React.FC<{
   )
 }
 
-const PreviewableFence: React.FC<{
-  fence: MarkdownFence
-  kind: FencePreviewKind
-  renderCard: NonNullable<MarkdownProps['renderArtifactCard']>
-  action: React.ReactNode
-}> = ({ fence, kind, renderCard, action }) => {
-  const incomplete = useIsCodeFenceIncomplete()
-  const [showCode, setShowCode] = useState(false)
-  if (!showCode) {
-    return (
-      <>
-        {renderCard(fence, {
-          kind,
-          incomplete,
-          onShowCode: () => setShowCode(true),
-        })}
-      </>
-    )
-  }
-  const showCard = (
-    <Button
-      type='button'
-      variant='ghost'
-      size='sm'
-      className='h-6 w-6 p-0 text-muted-foreground'
-      onClick={() => setShowCode(false)}
-      title='Show as artifact'
-      aria-label='Show as artifact'
-    >
-      <AppWindow className='h-3.5 w-3.5' />
-    </Button>
-  )
-  return (
-    <FenceActions
-      fence={fence}
-      extra={
-        <>
-          {showCard}
-          {action}
-        </>
-      }
-    />
-  )
-}
-
 const DefaultCode = defaultComponents.code
 type CodeProps = React.JSX.IntrinsicElements['code'] & ExtraProps
 
@@ -231,8 +174,8 @@ const MermaidFence: React.FC<{ props: CodeProps; action: React.ReactNode }> = ({
 
 // Streamdown marks fenced code with `data-block`; inline code has none.
 const CodeWithActions = (props: CodeProps) => {
-  const { fenceAction, renderArtifactCard, runnable } =
-    useContext(FenceOptionsContext)
+  const { fenceAction, renderHtml, runnable } = useContext(FenceOptionsContext)
+  const isComplete = !useIsCodeFenceIncomplete()
   const language = LANGUAGE_CLASS.exec(props.className ?? '')?.[1] ?? ''
   if (!('data-block' in props)) return <DefaultCode {...props} />
   const fence = { language, code: extractTextFromChildren(props.children) }
@@ -244,17 +187,8 @@ const CodeWithActions = (props: CodeProps) => {
       <DefaultCode {...props} />
     )
   }
-  const previewKind = fencePreviewKind(language)
-  if (previewKind && renderArtifactCard) {
-    return (
-      <PreviewableFence
-        fence={fence}
-        kind={previewKind}
-        renderCard={renderArtifactCard}
-        action={action}
-      />
-    )
-  }
+  if (renderHtml && HTML_LANGUAGES.includes(language.toLowerCase()))
+    return renderHtml(fence, isComplete)
   const runner = runnable ? runnerFor(language) : null
   if (runner)
     return <RunnableFence fence={fence} runner={runner} action={action} />
@@ -269,19 +203,15 @@ export const Markdown: React.FC<MarkdownProps> = ({
   renderers,
   fenceAction,
   runnable = false,
-  renderArtifactCard,
+  renderHtml,
 }) => {
   const plugins = useMemo(
     () => (renderers ? { ...BASE_PLUGINS, renderers } : BASE_PLUGINS),
     [renderers]
   )
   const fenceOptions = useMemo(
-    () => ({
-      fenceAction,
-      renderArtifactCard,
-      runnable: runnable && !streaming,
-    }),
-    [fenceAction, renderArtifactCard, runnable, streaming]
+    () => ({ fenceAction, renderHtml, runnable: runnable && !streaming }),
+    [fenceAction, renderHtml, runnable, streaming]
   )
 
   return (

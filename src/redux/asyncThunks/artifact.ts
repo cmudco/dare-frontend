@@ -1,126 +1,106 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
   createSnippetArtifactAPI,
-  getArtifactsAPI,
+  downloadPdfAPI,
   getArtifactAPI,
+  getArtifactsAPI,
   updateArtifactContentAPI,
 } from '@/api/artifacts'
-import {
-  loadArtifacts,
-  openArtifactInSidecar,
-  setActiveArtifact,
-} from '../artifactSlice'
+import { getErrorMessage } from '@/utils/errorHandler'
+import { readAsDataUrl } from '@/utils/files'
+import { openArtifact } from '../artifactSlice'
+import { selectOpenChatId } from '../conversationSlice'
+import { socketReportArtifact } from '../middleware/socketMiddleware'
 import type { AppDispatch, RootState } from '../store'
 import type {
   Artifact,
-  ArtifactSidecarTab,
   SnippetArtifactRequest,
+  SourceEdit,
 } from '../types/artifact'
 
-const errorMessage = (error: unknown, fallback: string) =>
-  error instanceof Error ? error.message : fallback
+interface Rejection {
+  rejectValue: string
+}
 
-/**
- * Fetch all artifacts for a conversation
- */
-export const fetchConversationArtifacts = createAsyncThunk<
-  Artifact[],
-  { conversationId: string },
-  { dispatch: AppDispatch; state: RootState }
->(
-  'artifact/fetchConversationArtifacts',
-  async ({ conversationId }, { rejectWithValue, dispatch, getState }) => {
+export const fetchArtifacts = createAsyncThunk<Artifact[], string, Rejection>(
+  'artifact/fetchArtifacts',
+  async (conversationId, { rejectWithValue }) => {
     try {
-      const artifacts = await getArtifactsAPI(conversationId)
-      // The list endpoint omits `content`; never clobber content that
-      // streaming or a detail fetch already put in the store.
-      const existing = getState().artifact.artifacts
-      const merged = artifacts.map((artifact) => {
-        const prev = existing[String(artifact.id)]
-        return prev?.content && artifact.content === undefined
-          ? { ...artifact, content: prev.content }
-          : artifact
-      })
-      dispatch(loadArtifacts(merged))
-      return artifacts
+      return await getArtifactsAPI(conversationId)
     } catch (error) {
-      console.error('Failed to fetch conversation artifacts:', error)
-      return rejectWithValue(
-        error instanceof Error
-          ? error.message
-          : 'Failed to fetch conversation artifacts'
-      )
+      return rejectWithValue(getErrorMessage(error))
     }
   }
 )
 
-/**
- * Fetch a single artifact by ID
- */
-export const fetchArtifactById = createAsyncThunk<
+/** Of a workflow's artifacts only a PDF comes without its content. */
+const downloadPdf = async (artifact: Artifact): Promise<Artifact> => {
+  const { blob } = await downloadPdfAPI(artifact.id)
+  return { ...artifact, content: await readAsDataUrl(blob) }
+}
+
+/** Gets the content that a list left out. */
+export const fetchArtifactContent = createAsyncThunk<
   Artifact,
-  { conversationId: string; artifactId: number },
-  { dispatch: AppDispatch; state: RootState }
->(
-  'artifact/fetchArtifactById',
-  async ({ conversationId, artifactId }, { rejectWithValue, dispatch }) => {
-    try {
-      const artifact = await getArtifactAPI(conversationId, artifactId)
-      dispatch(loadArtifacts([artifact]))
-      return artifact
-    } catch (error) {
-      console.error('Failed to fetch artifact:', error)
-      return rejectWithValue(
-        error instanceof Error ? error.message : 'Failed to fetch artifact'
-      )
-    }
+  Artifact,
+  Rejection
+>('artifact/fetchArtifactContent', async (artifact, { rejectWithValue }) => {
+  const { conversationId, id } = artifact
+  try {
+    return conversationId
+      ? await getArtifactAPI(conversationId, id)
+      : await downloadPdf(artifact)
+  } catch (error) {
+    return rejectWithValue(getErrorMessage(error))
   }
-)
+})
 
-/**
- * Save edited code as the artifact's next version and show it.
- */
+/** Saves an edit by hand as the next version. */
 export const saveArtifactContent = createAsyncThunk<
   Artifact,
-  { artifactId: number; content: string },
-  { dispatch: AppDispatch; state: RootState; rejectValue: string }
+  SourceEdit,
+  Rejection
 >(
   'artifact/saveArtifactContent',
-  async ({ artifactId, content }, { rejectWithValue, dispatch }) => {
+  async ({ artifactId, content }, { rejectWithValue }) => {
     try {
-      const artifact = await updateArtifactContentAPI(artifactId, content)
-      dispatch(loadArtifacts([artifact]))
-      dispatch(setActiveArtifact(artifact.id))
-      return artifact
+      return await updateArtifactContentAPI(artifactId, content)
     } catch (error) {
-      return rejectWithValue(errorMessage(error, 'Could not save your edits'))
+      return rejectWithValue(getErrorMessage(error))
     }
   }
 )
 
-/**
- * Open a chat code block as an artifact in the sidecar on the given view.
- */
+/** Opens a code block of a reply beside the chat, to look at or to change. */
 export const openSnippetArtifact = createAsyncThunk<
-  Artifact,
+  void,
   {
     conversationId: string
     request: SnippetArtifactRequest
-    tab: ArtifactSidecarTab
+    isEditing: boolean
   },
-  { dispatch: AppDispatch; state: RootState; rejectValue: string }
+  Rejection & { state: RootState }
 >(
   'artifact/openSnippetArtifact',
-  async ({ conversationId, request, tab }, { rejectWithValue, dispatch }) => {
+  async (
+    { conversationId, request, isEditing },
+    { dispatch, getState, rejectWithValue }
+  ) => {
     try {
       const artifact = await createSnippetArtifactAPI(conversationId, request)
-      dispatch(loadArtifacts([artifact]))
-      dispatch(openArtifactInSidecar({ artifactId: artifact.id, tab }))
-      return artifact
+      if (selectOpenChatId(getState()) === conversationId)
+        dispatch(openArtifact(artifact, isEditing))
     } catch (error) {
-      return rejectWithValue(
-        errorMessage(error, 'Could not open this code in the editor')
-      )
+      return rejectWithValue(getErrorMessage(error))
     }
   }
 )
+
+/** A version made just now tells the server once whether it ran. */
+export const reportArtifact =
+  ({ id, conversationId }: Artifact, error: string | null) =>
+  (dispatch: AppDispatch, getState: () => RootState) => {
+    if (!conversationId) return
+    if (!getState().artifact.unreportedIds.includes(id)) return
+    dispatch(socketReportArtifact({ conversationId, artifactId: id, error }))
+  }

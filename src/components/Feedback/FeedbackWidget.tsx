@@ -1,9 +1,11 @@
 import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
 import { AnimatePresence } from 'framer-motion'
+import { useBesidePanel } from '@/components/Artifacts/useBesidePanel'
 import { useAssistantTourLauncher } from '@/components/Assistant/useAssistantTourLauncher'
 import { useQuestionSender } from '@/components/Assistant/useQuestionSender'
 import { SuggestionCard } from '@/components/Suggestion/SuggestionCard'
+import { cn } from '@/lib/utils'
 import { prepareAssistant } from '@/redux/asyncThunks/askDare'
 import { newsSeen, readNewsAbout } from '@/redux/asyncThunks/notification'
 import { closeFeedback } from '@/redux/feedbackSlice'
@@ -14,11 +16,15 @@ import { HubSidebar } from './HubSidebar'
 
 // The sidebar covers a phone's screen, so there a new page closes it.
 const NARROW = '(max-width: 767px)'
+/** Over the chat, left of the open panel. A browser without anchors keeps it in the corner. */
+const OVER_THE_CHAT =
+  'supports-[anchor-name:--a]:right-[calc(anchor(--artifact-panel_left)+1rem)] supports-[anchor-name:--a]:bottom-[calc(anchor(--message-box_top)+0.5rem)]'
 
 export function FeedbackWidget() {
   const dispatch = useAppDispatch()
   const { pathname } = useLocation()
   const { isOpen, tab } = useAppSelector((state) => state.feedback)
+  const { isOpen: isPanelOpen, isCovered } = useBesidePanel()
   useAssistantTourLauncher()
   useQuestionSender()
 
@@ -44,7 +50,13 @@ export function FeedbackWidget() {
   return (
     <div data-feedback-widget className='print:hidden'>
       {!isWorkflowBuilder && (
-        <div className='fixed right-4 bottom-4 z-40'>
+        <div
+          className={cn(
+            'fixed right-4 bottom-4 z-40',
+            isPanelOpen && OVER_THE_CHAT,
+            isCovered && 'invisible'
+          )}
+        >
           <SuggestionCard />
           <HubButton />
         </div>

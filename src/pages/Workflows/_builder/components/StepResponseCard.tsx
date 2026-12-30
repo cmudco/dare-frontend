@@ -10,7 +10,6 @@
 
 import { memo, useState } from 'react'
 import { Markdown } from '@/components/Markdown/Markdown'
-import { useDispatch } from 'react-redux'
 import {
   Loader2,
   CheckCircle,
@@ -20,9 +19,7 @@ import {
   ChevronDown,
   ChevronUp,
   Wrench,
-  XCircle,
   ListTree,
-  Palette,
 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import {
@@ -32,14 +29,21 @@ import {
 } from '@/components/ui/collapsible'
 import type {
   NodeState,
-  WorkflowStepArtifact,
   WorkflowStepSnippet,
   WorkflowStepToolCall,
   WorkflowStepWebSearchSource,
 } from '@/redux/types/workflow'
-import type { AppDispatch } from '@/redux/store'
-import type { Artifact, ArtifactType } from '@/redux/types/artifact'
-import { setArtifact, setActiveArtifact } from '@/redux/artifactSlice'
+import { openArtifact, selectMadeByStep } from '@/redux/artifactSlice'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import ArtifactCard from '@/components/Artifacts/ArtifactCard'
+import { getStatusIcon } from '@/components/Conversation/ToolActivity/toolStatusIcon'
+import { ToolCallStatus } from '@/utils/constants/toolCalls'
+import {
+  getToolPresentation,
+  getToolSourceLabel,
+} from '@/utils/toolActivityPresentation'
+
+const NOTHING_MADE: number[] = []
 
 export interface StepResponseCardProps {
   nodeId: string
@@ -51,33 +55,8 @@ export interface StepResponseCardProps {
   snippets?: WorkflowStepSnippet[]
   webSearchSources?: WorkflowStepWebSearchSource[]
   toolCalls?: WorkflowStepToolCall[]
-  artifacts?: WorkflowStepArtifact[]
+  artifactIds?: number[]
   contextTrace?: NodeState['contextTrace']
-}
-
-/** Map a step artifact to the shared artifact-store shape for the sidecar. */
-const toSidecarArtifact = (artifact: WorkflowStepArtifact): Artifact => ({
-  id: artifact.id,
-  title: artifact.title,
-  content: artifact.content,
-  artifactType: artifact.artifactType as ArtifactType,
-  status: 'completed',
-  filename: artifact.filename,
-  contentType: artifact.contentType,
-  sourceTool: artifact.sourceTool,
-  version: artifact.version,
-  artifactGroupId: artifact.artifactGroupId ?? undefined,
-  metadata: artifact.metadata,
-})
-
-const toolCallStatusIcon = (status: string) => {
-  if (status === 'completed')
-    return (
-      <CheckCircle className='h-3 w-3 text-green-600 dark:text-green-400' />
-    )
-  if (status === 'failed')
-    return <XCircle className='h-3 w-3 text-destructive' />
-  return <Loader2 className='h-3 w-3 animate-spin text-dare' />
 }
 
 export const StepResponseCard = memo(function StepResponseCard({
@@ -89,10 +68,13 @@ export const StepResponseCard = memo(function StepResponseCard({
   snippets,
   webSearchSources,
   toolCalls,
-  artifacts,
+  artifactIds = NOTHING_MADE,
   contextTrace,
 }: StepResponseCardProps) {
-  const dispatch = useDispatch<AppDispatch>()
+  const dispatch = useAppDispatch()
+  const artifacts = useAppSelector((state) =>
+    selectMadeByStep(state, artifactIds)
+  )
   const [snippetsOpen, setSnippetsOpen] = useState(false)
   const [webSourcesOpen, setWebSourcesOpen] = useState(false)
   const [traceOpen, setTraceOpen] = useState(false)
@@ -100,13 +82,7 @@ export const StepResponseCard = memo(function StepResponseCard({
   const hasSnippets = snippets && snippets.length > 0
   const hasWebSources = webSearchSources && webSearchSources.length > 0
   const hasToolCalls = toolCalls && toolCalls.length > 0
-  const hasArtifacts = artifacts && artifacts.length > 0
   const traceStages = contextTrace?.stages ?? []
-
-  const openArtifact = (artifact: WorkflowStepArtifact) => {
-    dispatch(setArtifact(toSidecarArtifact(artifact)))
-    dispatch(setActiveArtifact(artifact.id))
-  }
 
   return (
     <div
@@ -155,12 +131,12 @@ export const StepResponseCard = memo(function StepResponseCard({
               className='flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs'
             >
               <Wrench className='h-3 w-3 shrink-0 text-muted-foreground' />
-              {toolCallStatusIcon(call.status)}
-              <span className='font-mono font-medium text-foreground'>
-                {call.toolName}
+              {getStatusIcon(call.status)}
+              <span className='font-medium text-foreground'>
+                {getToolPresentation(call.toolName).title}
               </span>
               <span className='text-muted-foreground'>
-                {call.serverSlug}
+                {getToolSourceLabel(call.serverSlug)}
                 {(call.round ?? call.roundIndex) != null &&
                   ` · round ${call.round ?? call.roundIndex}`}
                 {call.executionTimeMs != null &&
@@ -168,37 +144,31 @@ export const StepResponseCard = memo(function StepResponseCard({
                   ` · ${call.executionTimeMs}ms`}
               </span>
               {call.error && (
-                <span className='truncate text-destructive'>{call.error}</span>
+                <span
+                  className={cn(
+                    'truncate',
+                    call.status === ToolCallStatus.CANCELLED
+                      ? 'text-muted-foreground'
+                      : 'text-destructive'
+                  )}
+                >
+                  {call.error}
+                </span>
               )}
             </div>
           ))}
         </div>
       )}
 
-      {/* Artifacts created by this step — click opens the sidecar */}
-      {hasArtifacts && (
-        <div className='mt-2 flex flex-wrap gap-1.5'>
-          {artifacts!.map((artifact) => (
-            <button
-              key={artifact.id}
-              type='button'
-              onClick={() => openArtifact(artifact)}
-              className='flex items-center gap-1.5 rounded-md border border-border bg-muted/40 px-2 py-1 text-xs transition-colors hover:border-dare/40 hover:bg-accent'
-            >
-              <Palette className='h-3 w-3 shrink-0 text-dare' />
-              <span className='max-w-48 truncate font-medium text-foreground'>
-                {artifact.title}
-              </span>
-              <span className='text-muted-foreground'>
-                {artifact.artifactType}
-                {artifact.version != null &&
-                  artifact.version > 1 &&
-                  ` · v${artifact.version}`}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
+      {artifacts.map((artifact) => (
+        <ArtifactCard
+          key={artifact.groupId}
+          kind={artifact.kind}
+          title={artifact.title}
+          detail={`version ${artifact.version}`}
+          onOpen={() => dispatch(openArtifact(artifact))}
+        />
+      ))}
 
       {/* Response content with markdown */}
       {content && (

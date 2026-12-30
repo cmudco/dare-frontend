@@ -78,7 +78,8 @@ events. [docs/explanation/architecture.md](docs/explanation/architecture.md) has
 - **File-grounded RAG.** Upload documents and reference them in chat.
 - **Visual workflow builder.** Design and run multi-step AI workflows as a DAG.
 - **Prompt templates.** Reusable, parameterized prompts.
-- **Artifacts.** Rich rendering for code, diagrams and documents the model emits.
+- **Visuals and files.** The model draws in its reply and makes pages, PowerPoint decks and Word
+  documents.
 - **MCP integration.** Connect Model Context Protocol servers for tool use.
 
 ## Quick start
@@ -134,6 +135,7 @@ production.
   - `api/`: API layer, one file per domain
   - `components/`: UI by feature (`Conversation/`, `WorkflowBuilder/`, `FileManager/`,
     `Artifacts/`, `Layout/`, and `ui/` primitives)
+  - `frame/`: what draws visuals, pages, slides and documents in a sandboxed frame
   - `redux/`: store, slices, async thunks, Socket.IO middleware, types and workflow-canvas state
   - `pages/`, `routes/`, `schemas/` (Zod), `config/`, `themes/` and `utils/`
 - `docs/`: tutorial, how-to, reference and explanation pages

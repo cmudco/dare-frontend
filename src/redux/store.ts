@@ -15,7 +15,6 @@ import notificationReducer from './notificationSlice'
 import apiKeysReducer from './apiKeysSlice'
 import artifactReducer from './artifactSlice'
 import mcpReducer from './mcpSlice'
-import dareToolsReducer from './dareToolsSlice'
 import memoryReducer from './memorySlice'
 import accountDataReducer from './accountDataSlice'
 import socketReducer from './slices/socketSlice'
@@ -27,6 +26,7 @@ import researchReducer from './researchSlice'
 import libraryReducer from './librarySlice'
 import projectReducer from './projectSlice'
 import assistantReducer from './assistantSlice'
+import skillReducer from './skillSlice'
 import suggestionReducer from './suggestionSlice'
 import releaseNotesReducer from './releaseNotesSlice'
 import assessmentReducer from './assessmentSlice'
@@ -58,7 +58,6 @@ const appReducer = combineReducers({
   socket: socketReducer,
   feedback: feedbackReducer,
   mcp: mcpReducer,
-  dareTools: dareToolsReducer,
   memory: memoryReducer,
   accountData: accountDataReducer,
   sharing: sharingReducer,
@@ -69,6 +68,7 @@ const appReducer = combineReducers({
   project: projectReducer,
   ensemble: ensembleReducer,
   assistant: assistantReducer,
+  skill: skillReducer,
   suggestion: suggestionReducer,
   releaseNotes: releaseNotesReducer,
   assessment: assessmentReducer,

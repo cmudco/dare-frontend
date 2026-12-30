@@ -1,4 +1,4 @@
-import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/dareTools'
+import { CODE_SANDBOX_TOOL, ToolCallStatus } from '@/utils/constants/toolCalls'
 import { ToolRequest } from '@/utils/constants/interactionMode'
 
 export interface ToolPresentation {
@@ -33,6 +33,25 @@ export const splitToolName = (toolName: string) => {
     : { serverSlug: toolName.slice(0, at), name: toolName.slice(at + 2) }
 }
 
+/** The tools that make things, and what they are for the user. */
+const MAKING_TOOLS: Record<string, ToolPresentation> = {
+  use_skill: {
+    title: 'Instructions',
+    pendingLabel: 'Choosing how to make it',
+    executingLabel: 'Reading how to make it',
+  },
+  make: {
+    title: 'Made',
+    pendingLabel: 'Making it',
+    executingLabel: 'Making it',
+  },
+  change: {
+    title: 'Changed',
+    pendingLabel: 'Changing it',
+    executingLabel: 'Changing it',
+  },
+}
+
 /** What the AI asks the user for when a provider tool is off in Manual. */
 const TOOL_REQUESTS: Record<string, ToolPresentation> = {
   [ToolRequest.WEB_SEARCH]: {
@@ -54,7 +73,8 @@ const TOOL_REQUESTS: Record<string, ToolPresentation> = {
 
 export const getToolPresentation = (toolName: string): ToolPresentation => {
   const normalized = toolName.toLowerCase()
-  if (normalized in TOOL_REQUESTS) return TOOL_REQUESTS[normalized]
+  const known = MAKING_TOOLS[normalized] ?? TOOL_REQUESTS[normalized]
+  if (known) return known
 
   if (normalized === CODE_SANDBOX_TOOL) {
     return {

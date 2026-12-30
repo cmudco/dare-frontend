@@ -4,7 +4,7 @@ import { MCPServerLogo } from '@/components/MCP/MCPServerLogo'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { ToolCall } from '@/redux/types/conversation'
-import { ToolCallOrigin } from '@/utils/constants/dareTools'
+import { ToolCallOrigin } from '@/utils/constants/toolCalls'
 import { ToolRequest } from '@/utils/constants/interactionMode'
 import {
   argumentLabel,

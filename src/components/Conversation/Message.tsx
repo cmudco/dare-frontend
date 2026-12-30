@@ -40,16 +40,23 @@ import { regenerateSocketResponse } from '@/redux/asyncThunks/socketMessages'
 import FeedbackModal from './FeedbackModal'
 import MessageMetadata from './MessageMetadata'
 import { DeleteConfirmation } from '../DeleteConfirmation'
-import { ArtifactCard } from '../Artifacts'
-import { Markdown } from '../Markdown/Markdown'
-import type { ArtifactCardState, MarkdownFence } from '../Markdown/Markdown'
-import { OpenInEditorButton } from '../Artifacts/OpenInEditorButton'
-import SnippetArtifactCard from '../Artifacts/SnippetArtifactCard'
+import ArtifactCard from '../Artifacts/ArtifactCard'
+import {
+  openArtifact,
+  selectCardsIn,
+  selectMadeBefore,
+  selectVisualsIn,
+} from '@/redux/artifactSlice'
+import { selectIsVisitor } from '@/redux/conversationSlice'
+import type { Artifact } from '@/redux/types/artifact'
+import MessageBody from './MessageBody'
 import { MessageActivity } from './MessageActivity/MessageActivity'
 import ThinkingSummary from './ThinkingSummary'
 import { DeliberationPanel } from './Deliberation/DeliberationPanel'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { debugLog } from '@/utils/debugLogger'
+
+const NO_VISUALS: Artifact[] = []
 
 const Message: React.FC<MessageProps> = ({
   message,
@@ -66,7 +73,7 @@ const Message: React.FC<MessageProps> = ({
   const activeConversation = useSelector(
     (state: RootState) => state.conversation.activeConversation
   )
-  const isReadOnly = activeConversation?.isOwner === false
+  const isVisitor = useSelector(selectIsVisitor)
   const activeConversationMessages = useSelector(
     (state: RootState) => state.conversation.activeConversationMessages
   )
@@ -86,17 +93,14 @@ const Message: React.FC<MessageProps> = ({
     source: 'auto', // Just an arbitrary default
   })
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false)
-  const artifactIds = Array.from(
-    new Set(
-      (message.artifactIds?.length
-        ? message.artifactIds
-        : message.artifactId != null
-          ? [message.artifactId]
-          : []
-      )
-        .map(Number)
-        .filter(Number.isFinite)
-    )
+  const visuals = useSelector((state: RootState) =>
+    selectVisualsIn(state, message.id)
+  )
+  const showOriginal = originalShownFor === message.message
+  const cards = useSelector((state: RootState) =>
+    showOriginal
+      ? selectMadeBefore(state, message.id)
+      : selectCardsIn(state, message.id)
   )
   const thinkingSummary =
     message.thinkingSummary ??
@@ -155,7 +159,6 @@ const Message: React.FC<MessageProps> = ({
   const usageIsEstimated = estimatedUsageFields(message).size > 0
 
   const toggleSnippets = () => setIsSnippetsOpen(!isSnippetsOpen)
-  const showOriginal = originalShownFor === message.message
   const toggleVersion = () =>
     setOriginalShownFor(showOriginal ? null : message.message)
 
@@ -233,36 +236,6 @@ const Message: React.FC<MessageProps> = ({
     }
   }
 
-  // Owners can turn assistant code into artifacts; cards show while the
-  // answer streams, but open only once the message is saved.
-  const canUseArtifacts =
-    enableArtifacts &&
-    !isReadOnly &&
-    !isSenderMessage(message) &&
-    Boolean(activeConversation?.conversationId)
-  const canOpenInEditor = canUseArtifacts && !message.streaming
-
-  const renderOpenInEditor = (fence: MarkdownFence) =>
-    activeConversation ? (
-      <OpenInEditorButton
-        conversationId={activeConversation.conversationId}
-        messageId={message.id}
-        fence={fence}
-      />
-    ) : null
-
-  const renderArtifactCard = (fence: MarkdownFence, card: ArtifactCardState) =>
-    activeConversation ? (
-      <SnippetArtifactCard
-        conversationId={activeConversation.conversationId}
-        messageId={message.id}
-        fence={fence}
-        kind={card.kind}
-        incomplete={card.incomplete || Boolean(message.streaming)}
-        onShowCode={card.onShowCode}
-      />
-    ) : null
-
   const generatedDocuments = (message.files ?? []).filter(
     (file) => file.isGenerated && !file.isMedia
   )
@@ -302,7 +275,7 @@ const Message: React.FC<MessageProps> = ({
           </div>
         )}
 
-        {isSenderMessage(message) && !message.streaming && !isReadOnly && (
+        {isSenderMessage(message) && !message.streaming && !isVisitor && (
           <div className='mt-2 mr-2 hidden shrink-0 flex-wrap items-center opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:flex'>
             <button
               className={`flex h-7 min-w-[28px] items-center justify-center rounded bg-transparent p-1 transition-colors ${
@@ -368,7 +341,7 @@ const Message: React.FC<MessageProps> = ({
             isSenderMessage(message)
               ? 'border border-border bg-muted'
               : 'border border-border bg-card'
-          } inline-block hover:z-20`}
+          } ${visuals.length > 0 ? 'w-full' : ''} inline-block hover:z-20`}
         >
           {/* Above the answer on purpose: the drafts are the live content
               while the answer is still empty. */}
@@ -386,14 +359,12 @@ const Message: React.FC<MessageProps> = ({
               className={`prose ${getFontSizeClasses()} max-w-full text-foreground focus:outline-hidden dark:prose-invert prose-code:bg-transparent prose-code:p-0 prose-code:shadow-none prose-pre:bg-transparent prose-pre:p-0 prose-pre:shadow-none`}
               style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
             >
-              <Markdown
-                content={displayMessage}
-                streaming={message.streaming}
-                fenceAction={canOpenInEditor ? renderOpenInEditor : undefined}
-                renderArtifactCard={
-                  canUseArtifacts ? renderArtifactCard : undefined
+              <MessageBody
+                message={message}
+                text={displayMessage}
+                visuals={
+                  enableArtifacts && !showOriginal ? visuals : NO_VISUALS
                 }
-                runnable={!isSenderMessage(message)}
               />
 
               {/* User Uploaded Images Display */}
@@ -543,10 +514,19 @@ const Message: React.FC<MessageProps> = ({
                 </div>
               )}
 
-              {/* One card per artifact; singular artifactId remains a legacy fallback. */}
               {enableArtifacts &&
-                artifactIds.map((artifactId) => (
-                  <ArtifactCard key={artifactId} artifactId={artifactId} />
+                cards.map((artifact) => (
+                  <ArtifactCard
+                    key={artifact.groupId}
+                    kind={artifact.kind}
+                    title={artifact.title}
+                    detail={
+                      showOriginal
+                        ? 'from an earlier answer'
+                        : `version ${artifact.version}`
+                    }
+                    onOpen={() => dispatch(openArtifact(artifact))}
+                  />
                 ))}
             </div>
           </div>
@@ -561,7 +541,7 @@ const Message: React.FC<MessageProps> = ({
         )}
       </div>
 
-      {!isSenderMessage(message) && !message.streaming && !isReadOnly && (
+      {!isSenderMessage(message) && !message.streaming && !isVisitor && (
         <div className='flex w-full max-w-[95%] flex-wrap gap-x-1 pl-0 opacity-0 transition-opacity duration-150 group-hover:opacity-100 sm:pl-10'>
           <button
             className='flex h-7 min-w-[28px] items-center justify-center rounded-sm bg-transparent p-1 text-muted-foreground transition-colors hover:text-foreground'

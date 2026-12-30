@@ -12,6 +12,7 @@ import {
   Network,
   Plug,
   Settings,
+  Shapes,
   Wallet,
   Workflow,
 } from 'lucide-react'
@@ -58,6 +59,7 @@ const ICONS: Record<string, LucideIcon> = {
   Network,
   Plug,
   Settings,
+  Shapes,
   Wallet,
   Workflow,
 }

@@ -68,7 +68,6 @@ const setupFrom = (agent: Agent | null, modelRef: string | null): AgentSetup =>
         embeddingFiles: agent.embeddingFiles,
         libraries: agent.libraries,
         mcpServers: agent.mcpServers,
-        dareToolSlugs: agent.dareToolSlugs,
       }
     : {
         name: '',
@@ -91,7 +90,6 @@ const setupFrom = (agent: Agent | null, modelRef: string | null): AgentSetup =>
         embeddingFiles: [],
         libraries: [],
         mcpServers: [],
-        dareToolSlugs: [],
       }
 
 interface AgentEditorProps {

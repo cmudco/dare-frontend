@@ -33,7 +33,7 @@ The response controls also offer **Regenerate AI response**. It makes another mo
 
 1. Point at your latest message and choose **Edit message**. The text opens in the message box under **Editing message**.
 2. Change the text and send it. The new text replaces your message, and DARE answers it again in place of the earlier reply, using the model and settings currently selected.
-3. Choose **Original** on either message to read the first version, and choose the button again to return.
+3. Choose **Original** on either message to read the first version, and choose the button again to return. What an earlier answer had made, such as a visual, is on a card below it.
 
 Editing makes another model request and can add usage. Only your latest message can be edited, and only after its reply has finished. To change an earlier one, clone the conversation or send a new message. A message you were typing comes back once you send or cancel the edit.
 
@@ -41,26 +41,26 @@ Editing makes another model request and can add usage. Only your latest message 
 
 Open the gear icon in the conversation toolbar to view **Configuration**.
 
-| Control           | What it changes                                                                                                                                             | What to check                                                                                 |
-| ----------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
-| **Temperature**   | Variation in generated responses. The control is hidden for models that do not support it.                                                                  | Keep it unchanged while comparing prompts. A lower value does not guarantee a correct answer. |
-| **Max Tokens**    | The configured output-token limit for a response.                                                                                                           | If a response ends early, check this limit and any error before repeating the request.        |
-| **History Limit** | The number of previous messages included in context.                                                                                                        | If a follow-up loses earlier details, check the limit and the context available to the model. |
-| **Effort**        | How long the model reasons before answering, from **Faster** to **Smarter**. It appears only for models that support it, with the levels that model offers. | Higher effort can take longer and use more tokens. Keep it unchanged while comparing prompts. |
+| Control           | What it changes                                                                                                                                                                              | What to check                                                                                 |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- |
+| **Temperature**   | Variation in generated responses. The control is hidden for models that do not support it.                                                                                                   | Keep it unchanged while comparing prompts. A lower value does not guarantee a correct answer. |
+| **Max Tokens**    | The configured output-token limit for a response. While **Visuals and files** is on, a reply may use up to 16,000 tokens even if you set less, or the model's own limit where that is lower. | If a response ends early, check this limit and any error before repeating the request.        |
+| **History Limit** | The number of previous messages included in context.                                                                                                                                         | If a follow-up loses earlier details, check the limit and the context available to the model. |
+| **Effort**        | How long the model reasons before answering, from **Faster** to **Smarter**. It appears only for models that support it, with the levels that model offers.                                  | Higher effort can take longer and use more tokens. Keep it unchanged while comparing prompts. |
 
 A token is a piece of text, not a fixed number of words. Prompts, included history, document text and generated responses can all contribute to token usage. Model context limits still apply when you select more history or documents. The History Limit setting does not delete older messages from the saved conversation.
 
-Tool settings such as Web Search appear only when supported and enabled. Asking a model to search in a message does not enable a disabled tool.
+Tool settings such as Web Search appear only when supported and enabled. Asking a model to search in a message does not enable a disabled tool. For **Visuals and files**, see [Visuals, pages, slides and documents](/help/user-guide/visuals-and-files).
 
 ### Choose how much the AI does on its own
 
 The mode icon, left of the model in the conversation toolbar, shows the chat's current mode: a hand for **Manual**, a shield for **Augmented** and two arrows for **Automated**. Point at it to read the name, or open it to switch:
 
-| Mode          | What the AI does                                                                                                                                                                                                                                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Manual**    | Does one action per reply, then stops so you can decide what is next. It asks before it uses Web Search, Web Fetch or the Code sandbox. A web search, a code run, or one use of a connected service each count as an action. Preparing for it, such as looking up which tool to use, usually does not. One web search may look up several things. |
-| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                                                                                                               |
-| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                                                                                                                    |
+| Mode          | What the AI does                                                                                                                                                                                                                                                                                                                                                             |
+| ------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Manual**    | Does one action per reply, then stops so you can decide what is next. It asks before it uses Web Search, Web Fetch or the Code sandbox. A web search, a code run, a visual or file it makes, or one use of a connected service each count as an action. Preparing for it, such as looking up which tool to use, usually does not. One web search may look up several things. |
+| **Augmented** | Works through the task and asks before it uses a connected service.                                                                                                                                                                                                                                                                                                          |
+| **Automated** | Carries the task through without asking. It uses only the tools you turned on.                                                                                                                                                                                                                                                                                               |
 
 **Why use Manual?** You see what each step found before the next one runs, so you can check it, add what the AI is missing or change direction. Skip a web search and you also see what the model knows on its own. For a routine task you trust, Augmented or Automated gets there in one go.
 
@@ -110,4 +110,4 @@ This adds selected conversation history to the context. It does not merge the co
 
 Open the conversation and choose **Export**. The control downloads the conversation as a PDF. Open the downloaded file and check it before sharing it.
 
-Next: [Add document context](/help/user-guide/sources-and-documents) or [select reusable instructions](/help/user-guide/reusable-prompts).
+Next: [Make a visual, a page or a file](/help/user-guide/visuals-and-files), [add document context](/help/user-guide/sources-and-documents) or [select reusable instructions](/help/user-guide/reusable-prompts).

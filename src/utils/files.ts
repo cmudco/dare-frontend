@@ -66,25 +66,26 @@ export function isAllowedFileType(file: File): boolean {
   return ALLOWED_FILE_TYPES.includes(file.type)
 }
 
-/** An image as a composer attachment: a data-URL preview, never the File. */
-export const readAttachedImage = (
-  file: File,
-  name = file.name
-): Promise<AttachedImage> =>
+export const readAsDataUrl = (blob: Blob): Promise<string> =>
   new Promise((resolve, reject) => {
     const reader = new FileReader()
-    reader.onload = () =>
-      resolve({
-        id: `${Date.now()}-${Math.random()}`,
-        // readAsDataURL always yields a string.
-        preview: reader.result as string,
-        name,
-        size: file.size,
-        type: file.type,
-      })
+    // readAsDataURL always yields a string.
+    reader.onload = () => resolve(reader.result as string)
     reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
+    reader.readAsDataURL(blob)
   })
+
+/** An image as a composer attachment: a data-URL preview, never the File. */
+export const readAttachedImage = async (
+  file: File,
+  name = file.name
+): Promise<AttachedImage> => ({
+  id: `${Date.now()}-${Math.random()}`,
+  preview: await readAsDataUrl(file),
+  name,
+  size: file.size,
+  type: file.type,
+})
 
 /** Has text a chat can read in full, whether or not it is indexed. */
 export const isReadableInFull = (file: MyFile): boolean =>

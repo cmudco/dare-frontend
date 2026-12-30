@@ -6,15 +6,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
-import ArtifactRenderer from '@/components/Artifacts/ArtifactRenderer'
-import type { Artifact, ArtifactType } from '@/redux/types/artifact'
-
-const LABELS: Record<string, string> = {
-  svg: 'SVG figure',
-  html: 'HTML page',
-  excalidraw: 'Excalidraw scene',
-  diagram: 'Diagram',
-}
+import ArtifactView from '../artifacts/ArtifactView'
+import { kindOf } from '../artifacts/kinds'
 
 // A renderable payload the agent emitted in chat (raw SVG/HTML/Excalidraw)
 // shows as a compact card instead of a wall of markup; click renders it.
@@ -26,16 +19,7 @@ const ChatArtifactCard = ({
   content: string
 }) => {
   const [open, setOpen] = useState(false)
-  const label = LABELS[type] ?? 'Artifact'
-  const artifact: Artifact = {
-    id: 0,
-    title: label,
-    content,
-    artifactType: type as ArtifactType,
-    status: 'completed',
-    filename: '',
-    contentType: '',
-  }
+  const { label } = kindOf(type)
 
   return (
     <>
@@ -59,7 +43,7 @@ const ChatArtifactCard = ({
             <DialogTitle className='truncate text-sm'>{label}</DialogTitle>
           </DialogHeader>
           <div className='min-h-0 flex-1 overflow-auto'>
-            <ArtifactRenderer artifact={artifact} />
+            <ArtifactView type={type} artifact={{ title: label, content }} />
           </div>
         </DialogContent>
       </Dialog>

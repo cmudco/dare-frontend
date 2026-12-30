@@ -29,7 +29,9 @@ import EmptyConversation from './EmptyConversation'
 import SendRefusalAlert from './SendRefusalAlert'
 import FileDropOverlay from './FileDropOverlay'
 import MessageList from './MessageList'
-import { ArtifactSidecar } from '../Artifacts'
+import ArtifactPanel from '../Artifacts/ArtifactPanel'
+import { useBesidePanel } from '../Artifacts/useBesidePanel'
+import ListNotice from '../Artifacts/ListNotice'
 import { useConversationFiles } from '@/hooks/useConversationFiles'
 import ProjectContextBar from '../Projects/ProjectContextBar'
 import AssessmentClosedNotice from '../Assessment/AssessmentClosedNotice'
@@ -112,6 +114,7 @@ const ActiveConversation: React.FC = () => {
     (state: RootState) => state.conversation.autoSaveEnabled
   )
   const closedByAssessment = useSelector(selectActiveChatClosedByAssessment)
+  const { whileCovered } = useBesidePanel()
 
   // Local state
   const [editMessageId, setEditMessageId] = useState<string | null>(null)
@@ -353,6 +356,7 @@ const ActiveConversation: React.FC = () => {
       ).unwrap()
       setShowForkDialog(false)
       dispatch(updateActiveConversation(forked))
+      dispatch(fetchConversationMessages(forked.conversationId))
       navigate(`/conversation/${forked.conversationId}`)
     } catch (err) {
       console.error('Error forking:', err)
@@ -373,6 +377,7 @@ const ActiveConversation: React.FC = () => {
       <SendRefusalAlert />
       <div className='relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden'>
         <Card
+          {...(enableArtifacts && whileCovered)}
           className='relative flex min-h-0 min-w-0 flex-1 flex-col justify-end rounded-none border-none bg-background'
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
@@ -403,7 +408,12 @@ const ActiveConversation: React.FC = () => {
                 scrollToBottomRequest={scrollToBottomRequest}
               />
             )}
-            <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 sm:px-4'>
+            <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 [anchor-name:--message-box] sm:px-4'>
+              {activeConversation && enableArtifacts && (
+                <ListNotice
+                  conversationId={activeConversation.conversationId}
+                />
+              )}
               {/* Read-only banner for shared conversations */}
               {enableSharing &&
                 activeConversation &&
@@ -436,7 +446,7 @@ const ActiveConversation: React.FC = () => {
             </div>
           </div>
         </Card>
-        {enableArtifacts && <ArtifactSidecar />}
+        {enableArtifacts && <ArtifactPanel />}
       </div>
 
       <ForkConfirmDialog

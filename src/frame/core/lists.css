@@ -1,0 +1,129 @@
+.drawing :is(.cards ul, .timeline ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.drawing .cards ul {
+  --columns: 3;
+
+  display: grid;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      min(
+        100%,
+        max(200px, (100% - 10px * (var(--columns) - 1)) / var(--columns))
+      ),
+      1fr
+    )
+  );
+  gap: 10px;
+}
+
+/* Two and two, not three and one. */
+.drawing .cards ul:has(> :nth-child(4):last-child) {
+  --columns: 2;
+}
+
+.drawing .cards li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 14px 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--card);
+}
+
+.drawing .cards small {
+  display: flex;
+  gap: 7px;
+  align-items: center;
+  margin-bottom: 4px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+
+.drawing .cards i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.drawing .cards strong {
+  font-size: 24px;
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+}
+
+.drawing .cards b {
+  font-weight: 600;
+}
+
+.drawing :is(.cards, .timeline) span {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.drawing .cards .strong {
+  border-color: var(--chart-1);
+  background: color-mix(in srgb, var(--chart-1) 7%, var(--card));
+}
+
+.drawing .timeline ol {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr);
+}
+
+.drawing .timeline li {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+}
+
+.drawing .timeline time {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+/* A dot, and below it the line to the next one. */
+.drawing .timeline i {
+  width: 10px;
+  margin: 0 16px;
+  background: linear-gradient(var(--border) 0 0) center 20px / 2px 100%
+    no-repeat;
+  color: var(--muted-foreground);
+}
+
+.drawing .timeline i::before {
+  display: block;
+  height: 10px;
+  margin-top: 5.5px;
+  border-radius: 50%;
+  background: currentcolor;
+  content: '';
+}
+
+.drawing .timeline li:last-child i {
+  background: none;
+}
+
+.drawing .timeline div {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 16px;
+}
+
+.drawing .timeline li:last-child div {
+  padding-bottom: 0;
+}
+
+.drawing .timeline b {
+  font-weight: 600;
+}
+
+.drawing .timeline .strong i {
+  color: var(--chart-1);
+}

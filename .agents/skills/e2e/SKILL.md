@@ -25,8 +25,8 @@ message.
   differ.
 - **Sources:** Files and Embeddings in the same chat; add a file mid-chat; remove one; a file too
   long for the model.
-- **Tools:** web search, web fetch, code sandbox needing two rounds, artifact create then update,
-  PPTX, diagram, image generation (it switches to an image model).
+- **Tools:** web search, web fetch, code sandbox needing two rounds, image generation (it switches to
+  an image model). A visual, a page, slides and a document, each made and then changed.
 - **Lifecycle:** switch model mid-chat, Stop mid-reply, reload, a failed reply (context overflow),
   a new empty chat.
 - **Layout:** artifact panel open (narrow composer), plus mobile width if layout changed.

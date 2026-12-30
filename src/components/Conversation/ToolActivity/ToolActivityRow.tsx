@@ -1,6 +1,6 @@
 import React, { useState } from 'react'
 import { ChevronDown, ChevronRight } from 'lucide-react'
-import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/dareTools'
+import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/toolCalls'
 import { getStatusIcon } from './toolStatusIcon'
 import type { ToolCall } from '@/redux/types/conversation'
 import {
@@ -20,8 +20,11 @@ interface ToolActivityRowProps {
   bare?: boolean
   /** Muted tag after the status, e.g. "round 2" in multi-round turns. */
   roundLabel?: string
+  /** It failed, and worked when the model tried again. */
+  isRepaired?: boolean
 }
 
+/** Whole files, in calls of older chats. */
 const ECHOED_ARTIFACT_CONFIG_KEYS = new Set([
   'chartConfig',
   'docConfig',
@@ -48,6 +51,7 @@ export const ToolActivityRow: React.FC<ToolActivityRowProps> = ({
   toolCall,
   bare = false,
   roundLabel,
+  isRepaired = false,
 }) => {
   const [isExpanded, setIsExpanded] = useState(false)
 
@@ -83,7 +87,7 @@ export const ToolActivityRow: React.FC<ToolActivityRowProps> = ({
         aria-expanded={hasDetail ? isExpanded : undefined}
       >
         <span className='flex min-w-0 flex-wrap items-center gap-2'>
-          {!bare && getStatusIcon(toolCall.status)}
+          {!bare && getStatusIcon(toolCall.status, isRepaired)}
           <span className='flex min-w-0 flex-wrap items-center gap-1.5'>
             <MCPServerLogo slug={toolCall.serverSlug} size={16} />
             <span className='min-w-0 font-medium text-foreground'>
@@ -91,7 +95,7 @@ export const ToolActivityRow: React.FC<ToolActivityRowProps> = ({
             </span>
             <span className='text-muted-foreground'>·</span>
             <span className='text-xs text-muted-foreground'>
-              {getToolStatusLabel(toolCall.status)}
+              {isRepaired ? 'First try' : getToolStatusLabel(toolCall.status)}
             </span>
             {toolCall.status === ToolCallStatus.PENDING &&
               !!toolCall.argsChars && (

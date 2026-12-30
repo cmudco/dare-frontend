@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.frame.tsbuildinfo",
+    "types": ["vite/client"]
+  },
+  "include": ["src/frame"],
+  "exclude": []
+}

@@ -2,6 +2,7 @@ import type { AppDispatch, RootState } from '../store'
 import {
   addAttachedImage,
   clearAttachedImages,
+  pickSkill,
   updateConversationInput,
 } from '../conversationSlice'
 import { removeQueuedMessage, type QueuedMessage } from '../messageQueueSlice'
@@ -15,7 +16,8 @@ export const sendNextQueuedMessage =
     )
     if (!next) return
     dispatch(removeQueuedMessage(next.id))
-    dispatch(sendMessage({ message: next.text, images: next.images }))
+    const { text, images, skill } = next
+    dispatch(sendMessage({ message: text, images, skill }))
   }
 
 // Pulls a queued message back into the composer for editing.
@@ -25,4 +27,5 @@ export const editQueuedMessage =
     dispatch(updateConversationInput(queued.text))
     dispatch(clearAttachedImages())
     queued.images.forEach((image) => dispatch(addAttachedImage(image)))
+    dispatch(pickSkill(queued.skill))
   }

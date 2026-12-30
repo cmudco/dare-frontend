@@ -10,6 +10,7 @@ import SharingDialog from '@/components/shared/SharingDialog'
 import PageTourOverlay from '@/components/ConversationTour/PageTourOverlay'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { clearOldDrafts } from './redux/conversationSlice'
+import { useAskBeforeUnload } from './hooks/useAskBeforeUnload'
 import { useSocketConnection } from './hooks/useSocketConnection'
 import { finishSignOut, whenSessionChangesElsewhere } from './utils/authTokens'
 import { fetchFeatureFlags, clearFeatureFlags } from './redux/featureFlagsSlice'
@@ -24,6 +25,7 @@ function App() {
 
   // Socket.IO connection management
   useSocketConnection()
+  useAskBeforeUnload()
 
   useEffect(() => {
     finishSignOut().catch((error) =>

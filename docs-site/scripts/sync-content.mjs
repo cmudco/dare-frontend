@@ -210,6 +210,13 @@ const pages = [
       'Component structure, routing, Redux, the API layer, and Socket.IO integration.',
   },
   {
+    from: path.join(frontendRoot, 'docs', 'explanation', 'artifacts.md'),
+    to: 'explanation/frontend-artifacts.mdx',
+    title: 'Visuals, Pages, Slides and Documents',
+    description:
+      'How the browser draws what a model makes, and how the drawing toolkit is built and checked.',
+  },
+  {
     from: path.join(backendRoot, 'docs', 'explanation', 'data-flows.md'),
     to: 'explanation/data-flows.mdx',
     title: 'Data Flows',
@@ -645,6 +652,7 @@ const meta = {
   'explanation/meta.json': section('Explanation', [
     'architecture',
     'frontend-architecture',
+    'frontend-artifacts',
     'data-flows',
     'document-processing',
     'document-ingestion',

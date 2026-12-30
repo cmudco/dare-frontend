@@ -1,6 +1,7 @@
 import { useEffect, useMemo } from 'react'
 import { useDispatch, useSelector } from 'react-redux'
 import type { AppDispatch, RootState } from '@/redux/store'
+import { selectReplyInProgress } from '@/redux/messageQueueSlice'
 import { sendNextQueuedMessage } from '@/redux/asyncThunks/messageQueue'
 
 /**
@@ -22,13 +23,7 @@ export const useMessageQueue = (
       !!conversationId &&
       state.messageQueue.pausedConversationIds.includes(conversationId)
   )
-  const replyInProgress = useSelector(
-    (state: RootState) =>
-      state.messageQueue.awaitingReplyConversationId === conversationId ||
-      state.conversation.activeConversationMessages.some(
-        (message) => message.streaming
-      )
-  )
+  const replyInProgress = useSelector(selectReplyInProgress)
 
   const hasQueued = queue.length > 0
   useEffect(() => {

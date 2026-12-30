@@ -1,0 +1,150 @@
+@font-face {
+  font-family: 'Open Sans';
+  font-weight: 300 800;
+  src: url('@fontsource-variable/open-sans/files/open-sans-latin-wght-normal.woff2')
+    format('woff2');
+}
+
+:root {
+  --strong-fill: linear-gradient(90deg, var(--brand-from), var(--brand-to));
+}
+
+:root[data-mode='dark'] {
+  color-scheme: dark;
+  --strong-fill: linear-gradient(var(--chart-1) 0 0);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 16px;
+  background: var(--background);
+  color: var(--foreground);
+  font:
+    14px/1.5 'Open Sans',
+    system-ui,
+    sans-serif;
+  overflow-wrap: break-word;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+/* A drawing fills its place, also where a page centers its content. */
+.fluid {
+  display: grid;
+  width: 100%;
+}
+
+:where(:has(> .fluid)) {
+  place-self: stretch;
+}
+
+:where(dialog:has(.fluid)) {
+  width: 100%;
+}
+
+/*
+ * A place in a row is as wide as its content. This empty box asks for 240px
+ * and gives way, so a neighbor keeps its half.
+ */
+.fluid::after {
+  display: grid;
+  grid-template-columns: minmax(0, min(240px, 40vw));
+  content: '';
+}
+
+/*
+ * What is drawn to fit has no width of its own, and beside a long text none
+ * would be left. With a sixth of the frame, four still fit in a row.
+ */
+.fluid > .drawn {
+  contain: inline-size;
+  contain-intrinsic-inline-size: min(240px, 100vw / 6);
+}
+
+.drawing > h3 {
+  margin: 0 0 14px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
+}
+
+.drawing > h3:has(+ p) {
+  margin-bottom: 2px;
+}
+
+.drawing > p {
+  margin: 0 0 12px;
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+
+.bars > div {
+  display: grid;
+  grid-template-columns: minmax(0, 15em) minmax(40%, 1fr) auto;
+  gap: 9px 14px;
+  font-size: 14px;
+}
+
+.bars .bar {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: center;
+}
+
+.bars .track {
+  height: 16px;
+  container-type: inline-size;
+}
+
+.bars i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--muted-foreground);
+  opacity: 0.45;
+}
+
+/* 100cqw is the whole track, so a short bar shows only the first color. */
+.bars .strong i {
+  background: var(--strong-fill) 0 0 / 100cqw 100% no-repeat;
+  opacity: 1;
+}
+
+.bars b {
+  min-width: 4.5em;
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.bars .strong b {
+  font-weight: 600;
+}
+
+@media (width < 480px) {
+  .bars > div {
+    grid-template-columns: minmax(40%, 1fr) auto;
+    gap: 9px 10px;
+  }
+
+  .bars .bar {
+    row-gap: 3px;
+  }
+
+  .bars .track {
+    grid-row: 2;
+    grid-column: 1 / -1;
+  }
+}

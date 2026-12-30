@@ -137,7 +137,7 @@ export default function WorkflowExecutionPanel() {
         : 'Ready'
 
   return (
-    <div className='absolute inset-x-0 top-10 bottom-4 z-20 ml-auto flex w-[90%] max-w-[45vw] flex-col rounded-2xl border border-border/30 bg-card/95 shadow-2xl backdrop-blur-xs'>
+    <div className='absolute inset-x-0 top-20 bottom-4 z-20 ml-auto flex w-[90%] max-w-[45vw] flex-col rounded-2xl border border-border/30 bg-card/95 shadow-2xl backdrop-blur-xs'>
       {/* Header */}
       <div className='flex items-center justify-between rounded-t-2xl border-b border-border/50 bg-muted/40 p-4'>
         <div>

@@ -23,6 +23,7 @@ is no server runtime. To run it locally instead, see [docs/tutorials/quickstart.
 - Serve `index.html` with `Cache-Control: no-cache`.
 - Keep each build's `assets/` files for a while after the next deploy. An open tab still loads
   its own build's hashed files; when they are gone, it shows an error until it is reloaded.
+- Do the same for `frame/`, and send the headers that [visuals and files](#visuals-and-files) need.
 - Apply the [hardening notes](../../.github/SECURITY.md#hardening-notes) in the security policy.
 
 ## Static host
@@ -72,7 +73,7 @@ server {
     index index.html;
 
     # Content-hashed assets can be cached for a year
-    location /assets/ {
+    location ~ ^/(assets|frame)/ {
         expires 1y;
         add_header Cache-Control "public, immutable";
     }
@@ -116,6 +117,25 @@ docker build \
 
 docker run -d -p 80:80 --name dare-frontend dare-frontend
 ```
+
+## Visuals and files
+
+`dist/frame/<hash>/` holds the scripts that draw visuals, pages, slides and documents. The folder's
+name changes whenever its content does, so cache it for a year like `assets/`. A build also ships the
+older folders it finds in `public/frame/`, for tabs that were open before the deploy; remove them from
+the build machine when they pile up.
+
+The scripts run in a sandboxed frame that has no origin of its own and inherits the page's content
+policy. If you set these headers, they have to leave it room:
+
+- **`Content-Security-Policy`** on the page: `script-src` with the site's own address and
+  `'unsafe-inline'` (a nonce or a hash beside it switches it off again), `style-src 'unsafe-inline'`,
+  `font-src data:` and `img-src data: blob:`.
+- **`Cross-Origin-Resource-Policy`** on `/frame/`: not `same-origin`.
+- **`Cross-Origin-Embedder-Policy`** on the page: not `require-corp`.
+
+The frame adds a stricter policy of its own. PDF files that connected tools make need `blob:` in
+`frame-src` and `data:` in `connect-src`.
 
 ## Socket.IO
 

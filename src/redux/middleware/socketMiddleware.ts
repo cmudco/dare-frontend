@@ -33,7 +33,9 @@ import {
   fetchNotifications,
   receiveNotification,
 } from '@/redux/asyncThunks/notification'
+import { receiveArtifact } from '@/redux/asyncThunks/receivedArtifacts'
 import type { RootState } from '@/redux/store'
+import type { ArtifactReport } from '@/redux/types/artifact'
 import { NotificationSchema } from '@/schemas/notification'
 import {
   captureSocketFailure,
@@ -41,7 +43,11 @@ import {
   closeCodeOf,
   recordSocketLifecycle,
 } from '@/utils/socketObservability'
-import { isFinalAiMessage, type SocketMessage } from '@/utils/socketMessage'
+import {
+  isFinalAiMessage,
+  isSavedArtifact,
+  type SocketMessage,
+} from '@/utils/socketMessage'
 import { reconnectOnWake } from '@/utils/socketWake'
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -88,14 +94,7 @@ export interface ClientToServerEvents {
     data: Record<string, unknown>,
     callback: (response: SocketResponse) => void
   ) => void
-  continue_artifact: (
-    data: { conversationId: string; artifactId: number },
-    callback: (response: SocketResponse) => void
-  ) => void
-  pause_artifact: (
-    data: { conversationId: string; artifactId: number },
-    callback: (response: SocketResponse) => void
-  ) => void
+  artifact_report: (data: ArtifactReport) => void
   stop_generation: (
     data: { conversationId: string; messageId?: string },
     callback: (response: SocketResponse) => void
@@ -137,8 +136,7 @@ export const SOCKET_SEND_MESSAGE = 'socket/sendMessage'
 export const SOCKET_SEND_VOICE_MESSAGE = 'socket/sendVoiceMessage'
 export const SOCKET_EDIT_MESSAGE = 'socket/editMessage'
 export const SOCKET_REGENERATE = 'socket/regenerate'
-export const SOCKET_CONTINUE_ARTIFACT = 'socket/continueArtifact'
-export const SOCKET_PAUSE_ARTIFACT = 'socket/pauseArtifact'
+export const SOCKET_REPORT_ARTIFACT = 'socket/reportArtifact'
 export const SOCKET_STOP_GENERATION = 'socket/stopGeneration'
 export const SOCKET_RESPOND_TOOL_APPROVAL = 'socket/respondToolApproval'
 
@@ -203,20 +201,9 @@ export const socketRegenerate = (
   payload: { conversationId, message_id: messageId, ...options },
 })
 
-export const socketContinueArtifact = (
-  conversationId: string,
-  artifactId: number
-) => ({
-  type: SOCKET_CONTINUE_ARTIFACT as typeof SOCKET_CONTINUE_ARTIFACT,
-  payload: { conversationId, artifactId },
-})
-
-export const socketPauseArtifact = (
-  conversationId: string,
-  artifactId: number
-) => ({
-  type: SOCKET_PAUSE_ARTIFACT as typeof SOCKET_PAUSE_ARTIFACT,
-  payload: { conversationId, artifactId },
+export const socketReportArtifact = (payload: ArtifactReport) => ({
+  type: SOCKET_REPORT_ARTIFACT as typeof SOCKET_REPORT_ARTIFACT,
+  payload,
 })
 
 export const socketStopGeneration = (
@@ -251,8 +238,7 @@ export type SocketAction =
   | ReturnType<typeof socketSendVoiceMessage>
   | ReturnType<typeof socketEditMessage>
   | ReturnType<typeof socketRegenerate>
-  | ReturnType<typeof socketContinueArtifact>
-  | ReturnType<typeof socketPauseArtifact>
+  | ReturnType<typeof socketReportArtifact>
   | ReturnType<typeof socketStopGeneration>
   | ReturnType<typeof socketRespondToolApproval>
 
@@ -278,7 +264,8 @@ export function createSocketMiddleware(): Middleware {
 
   return (store) => (next) => (action: unknown) => {
     const typedAction = action as SocketActionWithPayload
-    const dispatch = store.dispatch
+    const dispatch: ThunkDispatch<RootState, unknown, UnknownAction> =
+      store.dispatch
 
     switch (typedAction.type) {
       // ─────────────────────────────────────────────────────────────────────
@@ -320,9 +307,7 @@ export function createSocketMiddleware(): Middleware {
           )
           dispatch({ type: 'websocket/connected' })
           // From here on news is pushed; this is what came before.
-          void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
-            fetchNotifications({ includeRead: true })
-          )
+          void dispatch(fetchNotifications({ includeRead: true }))
 
           const activeId = (store.getState() as RootState).conversation
             .activeConversation?.conversationId
@@ -336,18 +321,13 @@ export function createSocketMiddleware(): Middleware {
             if (convId !== activeId) return subscribe()
             // A reply may have finished while offline, and that final event
             // is gone. Reload first; subscribing then re-marks running ones.
-            void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
-              fetchConversationMessages(convId)
-            ).finally(subscribe)
+            void dispatch(fetchConversationMessages(convId)).finally(subscribe)
           })
         })
 
         socket.on('notification', (data) => {
           const parsed = NotificationSchema.safeParse(data)
-          if (parsed.success)
-            (dispatch as ThunkDispatch<RootState, unknown, UnknownAction>)(
-              receiveNotification(parsed.data)
-            )
+          if (parsed.success) dispatch(receiveNotification(parsed.data))
         })
 
         socket.on('disconnect', (reason, details) => {
@@ -406,12 +386,11 @@ export function createSocketMiddleware(): Middleware {
 
         // Incoming messages → dispatch as actions
         socket.on('message', (data) => {
-          dispatch({ type: `socket/${data.type}`, payload: data })
+          if (isSavedArtifact(data)) dispatch(receiveArtifact(data))
+          else dispatch({ type: `socket/${data.type}`, payload: data })
           // Refresh the header balance so it tracks spend without a reload.
           if (isFinalAiMessage(data)) {
-            void (dispatch as ThunkDispatch<unknown, unknown, UnknownAction>)(
-              getWallets()
-            )
+            void dispatch(getWallets())
           }
         })
 
@@ -534,41 +513,12 @@ export function createSocketMiddleware(): Middleware {
       // Artifacts
       // ─────────────────────────────────────────────────────────────────────
 
-      case SOCKET_CONTINUE_ARTIFACT: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'continue_artifact',
-          typedAction.payload as { conversationId: string; artifactId: number },
-          (response) => {
-            if (!response.success) {
-              dispatch({
-                type: 'socket/artifactError',
-                payload: { error: response.error },
-              })
-            }
-          }
+      case SOCKET_REPORT_ARTIFACT:
+        socket?.emit(
+          'artifact_report',
+          typedAction.payload as unknown as ArtifactReport
         )
         break
-      }
-
-      case SOCKET_PAUSE_ARTIFACT: {
-        if (!socket?.connected) return next(typedAction)
-
-        socket.emit(
-          'pause_artifact',
-          typedAction.payload as { conversationId: string; artifactId: number },
-          (response) => {
-            if (!response.success) {
-              dispatch({
-                type: 'socket/artifactError',
-                payload: { error: response.error },
-              })
-            }
-          }
-        )
-        break
-      }
 
       // Resolves to why the stop was not applied, or null once it was.
       case SOCKET_STOP_GENERATION: {

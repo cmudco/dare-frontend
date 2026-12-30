@@ -17,6 +17,7 @@ import type {
   AssistantUsage,
 } from '@/schemas/assistantSocket'
 import type { Suggestion } from '@/schemas/suggestion'
+import type { ToolArguments } from '@/schemas/toolCalls'
 import type { RootState } from './store'
 import {
   fetchAssistantChats,
@@ -34,7 +35,7 @@ export interface AssistantLiveStep {
   id: string
   name: string
   status: AssistantStepStatus
-  arguments: Record<string, unknown>
+  arguments: ToolArguments
 }
 type ConnectionStatus = 'disconnected' | 'connecting' | 'connected' | 'failed'
 
@@ -125,7 +126,7 @@ export const tourRequestOf = (
         item.status === AssistantStepStatus.COMPLETED
     )
     .pop()
-  const page = call?.arguments.page
+  const page = call?.arguments?.page
   return typeof page === 'string' && page ? { page } : null
 }
 
