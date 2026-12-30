@@ -117,7 +117,7 @@ export const ToastCard = ({
             title && 'mt-0.5 text-[13px] leading-relaxed text-muted-foreground'
           )}
         >
-          {title && canExplain ? 'Want me to look into it?' : message}
+          {message}
         </p>
         {(canExplain || canOpen) && (
           <div className='mt-2.5 flex items-center gap-1.5'>

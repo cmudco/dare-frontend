@@ -179,10 +179,10 @@ const ActiveConversation: React.FC = () => {
   useEffect(() => {
     const hasUrlMoved = lastUrlId.current !== id
     lastUrlId.current = id
-    if (id === activeConversationId) return
+    // With no chat open, the effect above has just opened the one the URL names.
+    if (!activeConversationId || id === activeConversationId) return
     if (hasUrlMoved) dispatch(updateActiveConversation(null))
-    else if (activeConversationId)
-      navigate(`/conversation/${activeConversationId}`)
+    else navigate(`/conversation/${activeConversationId}`)
   }, [id, activeConversationId, dispatch, navigate])
   // Closed when the page is left too, so that coming back loads fresh messages.
   useEffect(

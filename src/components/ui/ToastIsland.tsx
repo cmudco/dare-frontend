@@ -108,7 +108,7 @@ export const ToastIsland = ({ toasts, onClose }: ToastIslandProps) => {
       <AnimatePresence>
         {isShown && (
           <Pill holdProps={holdProps} isOpen={isHeld && !!hasMore}>
-            <div className='flex h-11 items-center gap-2.5 pr-4.5 pl-3.5 font-semibold whitespace-nowrap'>
+            <div className='flex min-h-11 items-center gap-2.5 pr-4.5 pl-3.5 font-semibold'>
               <span ref={iconRef}>
                 {isJob ? (
                   <Ring progress={progress} />
@@ -122,7 +122,12 @@ export const ToastIsland = ({ toasts, onClose }: ToastIslandProps) => {
                   />
                 )}
               </span>
-              <span className='max-w-[min(420px,70vw)] truncate text-sm'>
+              <span
+                className={cn(
+                  'max-w-[min(420px,70vw)] text-sm',
+                  isHeld ? 'py-2.5 break-words' : 'truncate'
+                )}
+              >
                 {isMini ? `${progress}%` : headline}
               </span>
             </div>
