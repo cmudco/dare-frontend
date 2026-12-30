@@ -12,6 +12,9 @@ const bundle = await build({
       export { default as notification } from './src/redux/notificationSlice';
       export { default as assistant, assistantEventReceived, assistantSendRequested, nextStepsOf, selectIsAnswering } from './src/redux/assistantSlice';
       export { default as feedback } from './src/redux/feedbackSlice';
+      export { default as assistantDraft, draftChanged } from './src/redux/assistantDraftSlice';
+      export { buildFeed } from './src/components/Assistant/feed';
+      export { reloadThread } from './src/redux/asyncThunks/assistant';
       export { newsListed } from './src/redux/notificationSlice';
       export { default as conversation, messageEdited, questionPrepared, updateActiveConversation, updateConversationInput } from './src/redux/conversationSlice';
       export { askInChannel, askWhatHappened, openHub, showChannel } from './src/redux/asyncThunks/askDare';
@@ -50,12 +53,15 @@ globalThis.window = { location: { pathname: '/dashboard' } }
 const {
   askInChannel,
   askWhatHappened,
+  buildFeed,
   configureStore,
   assistant,
+  assistantDraft,
   assistantEventReceived,
   assistantSendRequested,
   catchUpOnNews,
   conversation,
+  draftChanged,
   feedback,
   fetchNotifications,
   markNewsAsReadThunk,
@@ -69,6 +75,7 @@ const {
   questionPrepared,
   readNewsAbout,
   receiveNotification,
+  reloadThread,
   selectChannelNews,
   selectIsAnswering,
   selectRunningJob,
@@ -89,6 +96,7 @@ const start = ({ proactiveHelp = 'suggest', running = null } = {}) => {
   store = configureStore({
     reducer: {
       assistant,
+      assistantDraft,
       feedback,
       notification,
       user: () => ({ user: { proactiveHelp } }),
@@ -159,6 +167,9 @@ test('going to a page reads its good news and leaves what needs the user', () =>
   receive({ title: 'Good', actionUrl: '/projects?tab=shared' })
   receive({ id: 2, title: 'Scan', actionLabel: 'Review cost' })
   store.dispatch(readNewsAbout('/projects'))
+  // Shared projects are on a tab of their own.
+  assert.deepEqual(titles(selectUnseenNews), ['Scan', 'Good'])
+  receive({ title: 'Good' })
   store.dispatch(readNewsAbout('/files'))
   assert.deepEqual(titles(selectUnseenNews), ['Scan'])
 })
@@ -302,7 +313,7 @@ test('an answer that ends while its chat is being opened shows whole', async () 
   let arrive
   answer = () =>
     new Promise(
-      (resolve) => (arrive = () => resolve(thread(11, reply('', 'failed'))))
+      (resolve) => (arrive = () => resolve(thread(11, reply('', 'streaming'))))
     )
   const opening = store.dispatch(showChannel(chat(11)))
   store.dispatch(
@@ -349,10 +360,82 @@ test('the ring stays with the job that started last', () => {
 test('a list that was on its way does not bring back what was read', () => {
   receive({})
   const stale = bell().notifications
+  store.dispatch(fetchNotifications.pending('b'))
   store.dispatch(markNewsAsReadThunk.pending('a', [1]))
   store.dispatch(fetchNotifications.fulfilled(stale, 'b'))
   store.dispatch(markNewsAsReadThunk.fulfilled(undefined, 'a', [1]))
   assert.equal(unread(), 0)
+})
+
+test('news that comes in while the list loads is kept', () => {
+  receive({ createdAt: '1', actionUrl: '/workflows' })
+  const before = bell().notifications
+  store.dispatch(fetchNotifications.pending('a'))
+  receive({ id: 2, title: 'Meanwhile', actionUrl: '/workflows' })
+  store.dispatch(fetchNotifications.fulfilled(before, 'a'))
+  assert.deepEqual(titles(selectUnseenNews), ['Meanwhile', 'News'])
+
+  store.dispatch(fetchNotifications.pending('b'))
+  store.dispatch(fetchNotifications.pending('c'))
+  store.dispatch(fetchNotifications.fulfilled(before, 'c'))
+  store.dispatch(fetchNotifications.fulfilled([], 'b'))
+  assert.deepEqual(titles(selectUnseenNews), ['News'])
+})
+
+test('a failure that took the place of news the user saw stays unread', () => {
+  receive({ createdAt: '1', actionUrl: '/workflows' })
+  store.dispatch(newsListed([1]))
+  const [seen] = bell().notifications
+  const failed = { ...seen, title: 'Bad', category: 'warning', createdAt: '2' }
+  store.dispatch(fetchNotifications.pending('a'))
+  store.dispatch(fetchNotifications.fulfilled([failed], 'a'))
+  store.dispatch(newsSeen())
+  assert.deepEqual(titles(selectUnseenNews), ['Bad'])
+})
+
+test('a job the user asked about still tells its result', () => {
+  const running = { id: 1, title: 'Running', createdAt: '2026-12-26T09:00:00Z' }
+  const asked = [message(1, 10, { news: running })]
+  const kinds = (news) => buildFeed([news], asked).map(({ kind }) => kind)
+  assert.deepEqual(kinds(running), ['message'])
+  assert.deepEqual(
+    kinds({ ...running, title: 'Done', createdAt: '2026-12-26T11:00:00Z' }),
+    ['message', 'news']
+  )
+})
+
+test('a question reaches its new chat when the user goes on to another', async () => {
+  const arrive = {}
+  answer = ({ url }) => new Promise((resolve) => (arrive[url] = resolve))
+  const asking = store.dispatch(showChannel(chat(null)))
+  store.dispatch(askInChannel({ text: 'What is new?' }))
+  const leaving = store.dispatch(showChannel(chat(12)))
+  arrive['api/assistant/threads/12/'](thread(12))
+  await leaving
+  assert.equal(talk().waitingQuestions[0].threadId, null)
+  arrive['api/assistant/chats/'](thread(11))
+  await asking
+  assert.equal(talk().waitingQuestions[0].threadId, 11)
+  assert.equal(talk().threadId, 12)
+})
+
+test('what is typed stays with its channel, also as a new chat gets its id', async () => {
+  let arrive
+  answer = () => new Promise((resolve) => (arrive = resolve))
+  const opening = store.dispatch(showChannel(chat(null)))
+  store.dispatch(draftChanged({ channel: chat(null), text: 'Half a tho' }))
+  arrive(thread(11))
+  await opening
+  assert.deepEqual(store.getState().assistantDraft, { 'chat-11': 'Half a tho' })
+})
+
+test('an answer another tab asked for is shown once it is there', async () => {
+  const reply = (status) => message(5, 11, { role: 'assistant', status })
+  answer = () => thread(11, reply('streaming'))
+  await store.dispatch(showChannel(chat(11)))
+  answer = () => thread(11, reply('completed'))
+  await store.dispatch(reloadThread(11))
+  assert.equal(talk().messages[0].status, 'completed')
 })
 
 test('an answer under way stays with its chat', async () => {
@@ -368,8 +451,7 @@ test('an answer under way stays with its chat', async () => {
   store.dispatch(assistantSendRequested(11))
   await open(12)
   assert.equal(answering(), false)
-  // The server calls an answer it is still writing cut off.
-  await open(11, reply('', 'failed'))
+  await open(11, reply('', 'streaming'))
   assert.equal(answering(), true)
   assert.equal(talk().messages[0].status, 'streaming')
   await open(12)

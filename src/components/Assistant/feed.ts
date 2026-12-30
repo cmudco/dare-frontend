@@ -39,14 +39,20 @@ const messageEntries = (messages: AssistantMessage[]) => {
 }
 
 /** A channel in the order things happened. News that was asked about shows with its
- * question and not a second time. */
+ * question and not a second time, unless there is more to say since. */
 export const buildFeed = (
   news: Notification[],
   messages: AssistantMessage[]
 ): FeedEntry[] => {
-  const asked = new Set(messages.map((message) => message.news?.id))
   const told = news
-    .filter(({ id }) => !asked.has(id))
+    .filter(
+      ({ id, createdAt }) =>
+        !messages.some(
+          (message) =>
+            message.news?.id === id &&
+            Date.parse(message.createdAt) >= Date.parse(createdAt)
+        )
+    )
     .map(
       (item): FeedEntry => ({
         kind: 'news',

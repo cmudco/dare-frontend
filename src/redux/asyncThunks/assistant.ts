@@ -12,10 +12,10 @@ import type {
   AssistantThread,
 } from '@/schemas/assistantSocket'
 import type { ProjectState } from '../projectSlice'
-import type { Channel } from '../types/channel'
+import { ChannelKind, type Channel } from '../types/channel'
 import type { Conversation, ConversationState } from '../types/conversation'
 import type { LibraryState } from '../librarySlice'
-import type { MyFile } from '../types/files'
+import type { FileState, MyFile } from '../types/files'
 import type { SharedLibrary } from '../types/library'
 import type { RootState } from '../store'
 import { getConversations } from './conversation'
@@ -37,6 +37,12 @@ export const openChannel = createAsyncThunk<
     return thunkAPI.rejectWithValue((error as Error).message)
   }
 })
+
+/** Looks again at a chat whose answer is written for another tab. */
+export const reloadThread = createAsyncThunk<AssistantThread, number>(
+  'assistant/reloadThread',
+  (id) => openChannelAPI({ kind: ChannelKind.CHAT, id })
+)
 
 export const fetchAssistantChats = createAsyncThunk<
   AssistantChat[],
@@ -63,6 +69,7 @@ export interface ProposalCommandRequest {
 
 /** The slices a refresh reads; the root type would refer back to this file. */
 export interface ChangedViewsState {
+  files: FileState
   project: ProjectState
   conversation: ConversationState
   library: LibraryState
@@ -100,13 +107,14 @@ export const refreshChangedViews = createAsyncThunk<
   )
   const openChat = getState().conversation.activeConversation
   if (!openChat) return null
-  const [conversation, { results }] = await Promise.all([
+  const [conversation] = await Promise.all([
     getConversationAPI(openChat.conversationId),
-    loadingFiles.unwrap(),
+    loadingFiles,
   ])
   return {
     conversation,
-    files: results,
+    // The new list, or the one from before if it did not load.
+    files: getState().files.files,
     libraries: getState().library.libraries,
   }
 })

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import { useEffect, useRef, type KeyboardEvent } from 'react'
 import { ArrowUp, Reply, Square, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
+import { draftChanged } from '@/redux/assistantDraftSlice'
 import { selectAssistantLimitReached } from '@/redux/assistantSlice'
-import { useAppSelector } from '@/redux/hooks'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { channelKey } from '@/redux/types/channel'
 
 interface AssistantInputProps {
   placeholder: string
@@ -23,7 +25,12 @@ export const AssistantInput = ({
   focusKey,
   quote,
 }: AssistantInputProps) => {
-  const [draft, setDraft] = useState('')
+  const dispatch = useAppDispatch()
+  const channel = useAppSelector((state) => state.assistant.channel)
+  const draft = useAppSelector(
+    (state) => state.assistantDraft[channelKey(channel)] ?? ''
+  )
+  const setDraft = (text: string) => dispatch(draftChanged({ channel, text }))
   const inputRef = useRef<HTMLTextAreaElement>(null)
   const usage = useAppSelector((state) => state.assistant.usage)
   const limitReached = useAppSelector(selectAssistantLimitReached)

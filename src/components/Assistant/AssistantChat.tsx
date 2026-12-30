@@ -154,7 +154,7 @@ export function AssistantChat() {
                 {entry.kind === 'message' && (
                   <AssistantMessageBubble
                     message={entry.message}
-                    liveSteps={liveSteps}
+                    liveSteps={isAnswering ? liveSteps : []}
                   />
                 )}
                 {entry.kind === 'finding' && entry.question.news && (
@@ -162,7 +162,7 @@ export function AssistantChat() {
                     newsId={entry.question.news.id}
                     title={entry.question.news.title}
                     answer={entry.answer}
-                    liveSteps={liveSteps}
+                    liveSteps={isAnswering ? liveSteps : []}
                   />
                 )}
               </Fragment>
@@ -170,7 +170,8 @@ export function AssistantChat() {
           })}
           {!isWaiting &&
             lastQuestion &&
-            last?.role === AssistantRole.ASSISTANT && (
+            last?.role === AssistantRole.ASSISTANT &&
+            last.status !== AssistantMessageStatus.STREAMING && (
               <>
                 <NextSteps question={lastQuestion} answer={last} />
                 <ReportAnswer

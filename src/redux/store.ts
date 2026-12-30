@@ -26,6 +26,7 @@ import researchReducer from './researchSlice'
 import libraryReducer from './librarySlice'
 import projectReducer from './projectSlice'
 import assistantReducer from './assistantSlice'
+import assistantDraftReducer from './assistantDraftSlice'
 import skillReducer from './skillSlice'
 import suggestionReducer from './suggestionSlice'
 import releaseNotesReducer from './releaseNotesSlice'
@@ -68,6 +69,7 @@ const appReducer = combineReducers({
   project: projectReducer,
   ensemble: ensembleReducer,
   assistant: assistantReducer,
+  assistantDraft: assistantDraftReducer,
   skill: skillReducer,
   suggestion: suggestionReducer,
   releaseNotes: releaseNotesReducer,

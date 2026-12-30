@@ -26,6 +26,7 @@ import type { RootState } from './store'
 import {
   fetchAssistantChats,
   openChannel,
+  reloadThread,
   runProposalCommand,
 } from './asyncThunks/assistant'
 import { prepareSuggestion } from './asyncThunks/suggestion'
@@ -60,6 +61,8 @@ export interface QueuedQuestion {
 export interface WaitingQuestion extends QueuedQuestion {
   /** The chat it was asked in; null while that is still being opened. */
   threadId: number | null
+  /** The request that opens that chat. */
+  threadRequest: string | null
   /** On its way, until the server says that the answer has begun. */
   isSent: boolean
 }
@@ -164,21 +167,34 @@ const dropSent = (state: AssistantState) => {
   )
 }
 
+/** Their chat is there, also when the user has gone on to another one meanwhile. */
+const placeQuestions = (
+  state: AssistantState,
+  request: string,
+  threadId: number
+) => {
+  for (const question of state.waitingQuestions)
+    if (question.threadRequest === request) question.threadId ??= threadId
+}
+
 /** Questions for a chat that is not going to be opened after all. */
-const dropUnplaced = (state: AssistantState) => {
+const dropUnplaced = (state: AssistantState, request: string) => {
   state.waitingQuestions = state.waitingQuestions.filter(
-    ({ threadId }) => threadId !== null
+    ({ threadId, threadRequest }) =>
+      threadId !== null || threadRequest !== request
   )
 }
 
 /** An answer ends with its connection: nothing more of it will arrive. */
 const endCutOffAnswer = (state: AssistantState) => {
   dropSent(state)
+  // Another tab may be receiving one in the chat on screen.
+  if (state.threadId === state.answeringThreadId)
+    for (const message of state.messages)
+      if (message.status === AssistantMessageStatus.STREAMING)
+        message.status = AssistantMessageStatus.FAILED
   state.answeringThreadId = null
   state.liveSteps = []
-  for (const message of state.messages)
-    if (message.status === AssistantMessageStatus.STREAMING)
-      message.status = AssistantMessageStatus.FAILED
 }
 
 /** Show a thread from the server as the open channel. */
@@ -188,16 +204,10 @@ const loadThread = (state: AssistantState, thread: AssistantThread) => {
   state.messages = thread.messages
   state.usage = thread.usage
   state.error = null
-  for (const question of state.waitingQuestions) question.threadId ??= thread.id
-  // Saved as cut off until it ends, but this tab is still receiving it.
+  // It may have ended while the thread was on its way.
   const last = state.messages[state.messages.length - 1]
   if (
-    last?.status === AssistantMessageStatus.FAILED &&
-    thread.id === state.answeringThreadId
-  )
-    last.status = AssistantMessageStatus.STREAMING
-  else if (
-    last?.status === AssistantMessageStatus.FAILED &&
+    last?.status === AssistantMessageStatus.STREAMING &&
     last.id === state.latestAnswer?.id
   )
     upsert(state, state.latestAnswer)
@@ -228,6 +238,7 @@ const assistantSlice = createSlice({
       state.waitingQuestions.push({
         ...action.payload,
         threadId: state.threadId,
+        threadRequest: state.threadRequest,
         isSent: false,
       })
       state.replyingTo = null
@@ -351,22 +362,29 @@ const assistantSlice = createSlice({
       .addCase(openChannel.pending, (state, action) => {
         state.threadRequest = action.meta.requestId
         state.threadStatus = 'loading'
-        dropUnplaced(state)
         state.replyingTo = null
         state.channel = action.meta.arg
         state.threadId = null
         state.messages = []
       })
       .addCase(openChannel.fulfilled, (state, action) => {
+        placeQuestions(state, action.meta.requestId, action.payload.id)
         if (state.threadRequest !== action.meta.requestId) return
         state.threadStatus = 'succeeded'
         loadThread(state, action.payload)
       })
       .addCase(openChannel.rejected, (state, action) => {
+        dropUnplaced(state, action.meta.requestId)
         if (state.threadRequest !== action.meta.requestId) return
         state.threadStatus = 'failed'
-        dropUnplaced(state)
         state.error = ASSISTANT_CONNECTION_ERROR
+      })
+      .addCase(reloadThread.fulfilled, (state, { payload }) => {
+        if (
+          payload.id === state.threadId &&
+          payload.id !== state.answeringThreadId
+        )
+          state.messages = payload.messages
       })
       .addCase(runProposalCommand.pending, (state, { meta }) => {
         const { proposalId, command, actionId = null } = meta.arg
@@ -420,8 +438,13 @@ export const selectIsAnswering = ({ assistant }: RootState) =>
 export const selectWaitingHere = createSelector(
   (state: RootState) => state.assistant.waitingQuestions,
   (state: RootState) => state.assistant.threadId,
-  (questions, threadId) =>
-    questions.filter((question) => question.threadId === threadId)
+  (state: RootState) => state.assistant.threadRequest,
+  (questions, threadId, request) =>
+    questions.filter((question) =>
+      threadId === null
+        ? question.threadId === null && question.threadRequest === request
+        : question.threadId === threadId
+    )
 )
 export const selectAssistantLimitReached = (state: RootState) =>
   !!state.assistant.usage &&

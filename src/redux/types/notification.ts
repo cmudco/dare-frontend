@@ -70,4 +70,8 @@ export interface NotificationState {
   /** Unread news the sidebar has shown that asks nothing of the user; it is read
    * once the sidebar closes. */
   listed: number[]
+  /** What came in since the list was last asked for, and may not be in it. */
+  arrived: number[]
+  /** The latest request for the list; an earlier one that answers late is stale. */
+  listRequest: string | null
 }

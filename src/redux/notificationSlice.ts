@@ -31,8 +31,9 @@ export const needsUser = (news: Notification) =>
   news.progress === null &&
   (isProblem(news) || news.actionLabel !== '')
 
+/** A link to one tab of a page is not followed by being on that page. */
 export const leadsTo = (news: Notification, pathname: string) =>
-  news.actionUrl?.split('?')[0] === pathname
+  news.actionUrl === pathname
 
 /** A chat waits for an answer and closes this itself once it has one: opening the
  * chat is no answer. */
@@ -55,6 +56,7 @@ export const notificationSlice = createSlice({
     notificationReceived(state, action: PayloadAction<Notification>) {
       const received = action.payload
       state.listed = state.listed.filter((id) => id !== received.id)
+      state.arrived.push(received.id)
       state.notifications = [
         received,
         ...state.notifications.filter(({ id }) => id !== received.id),
@@ -66,11 +68,33 @@ export const notificationSlice = createSlice({
     newsListed(state, action: PayloadAction<number[]>) {
       state.listed = [...new Set([...state.listed, ...action.payload])]
     },
+    listedSettled(state) {
+      state.listed = []
+    },
   },
   extraReducers: (builder) => {
     builder
+      .addCase(fetchNotifications.pending, (state, { meta }) => {
+        state.listRequest = meta.requestId
+        state.arrived = []
+      })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
-        state.notifications = action.payload
+        if (action.meta.requestId !== state.listRequest) return
+        const { notifications, arrived, listed } = state
+        const newer = notifications.filter(({ id }) => arrived.includes(id))
+        state.notifications = [
+          ...newer,
+          ...action.payload.filter(({ id }) => !arrived.includes(id)),
+        ]
+        // Later news can take the place of what the user has seen.
+        const saidAt = new Map(
+          notifications.map(({ id, createdAt }) => [id, createdAt])
+        )
+        state.listed = listed.filter((id) =>
+          state.notifications.some(
+            (news) => news.id === id && news.createdAt === saidAt.get(id)
+          )
+        )
       })
       // Shown at once; the next fetch corrects it if it could not be saved.
       .addCase(markNewsAsReadThunk.pending, (state, action) => {
@@ -88,7 +112,7 @@ export const notificationSlice = createSlice({
   },
 })
 
-export const { notificationReceived, jobPopped, newsListed } =
+export const { notificationReceived, jobPopped, newsListed, listedSettled } =
   notificationSlice.actions
 
 export default notificationSlice.reducer

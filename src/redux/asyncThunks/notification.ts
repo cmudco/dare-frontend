@@ -11,6 +11,7 @@ import {
   isUnread,
   jobPopped,
   leadsTo,
+  listedSettled,
   needsUser,
   notificationReceived,
 } from '@/redux/notificationSlice'
@@ -54,6 +55,7 @@ export const newsSeen =
   (dispatch, getState) => {
     const { listed } = getState().notification
     if (listed.length > 0) void dispatch(markNewsAsReadThunk(listed))
+    dispatch(listedSettled())
   }
 
 const TOAST_TYPES: Record<NotificationCategory, ToastType> = {

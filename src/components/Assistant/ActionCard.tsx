@@ -21,8 +21,10 @@ import { PillButton } from './PillButton'
 import { CommandButton } from './CommandButton'
 import { ProposalFrame } from './ProposalFrame'
 
-const priceLabel = (usd: number) =>
-  usd < 0.01 ? 'Costs less than $0.01' : `Costs about $${usd.toFixed(2)}`
+const priceLabel = (usd: number | null) => {
+  if (usd === null) return 'Costs money; the price is not known yet'
+  return usd < 0.01 ? 'Costs less than $0.01' : `Costs about $${usd.toFixed(2)}`
+}
 
 /** What the user should know before pressing the button. */
 const warningsFor = (
@@ -30,7 +32,7 @@ const warningsFor = (
   canUndo: boolean
 ) =>
   [
-    effect === ActionEffect.SPENDS && priceLabel(priceUsd ?? 0),
+    effect === ActionEffect.SPENDS && priceLabel(priceUsd),
     effect === ActionEffect.SHARES && 'Changes who can see this',
     seenByOthers && 'Other people can see this change',
     // What is new can be deleted on its own page.

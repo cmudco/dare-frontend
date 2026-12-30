@@ -14,7 +14,7 @@ export const useNewsStep = () => {
     const { id, message, actionUrl, actionLabel } = news
     if (isProblem(news))
       return {
-        text: 'Want me to look into it?',
+        text: message,
         step: { label: 'See why', onTake: () => dispatch(askWhatHappened(id)) },
       }
     return {
