@@ -24,8 +24,9 @@ export const InteractionModeSettings = () => {
         AI Interaction Mode
       </h3>
       <p className='mt-1 mb-4 text-sm text-muted-foreground'>
-        How much the AI may do on its own. A chat where you pick a mode keeps
-        that one; every other chat, and Ask DARE, follows this default.
+        How much the AI may do on its own in your chats. A chat where you pick a
+        mode keeps that one; every other chat follows this default. Ask DARE
+        always asks before it changes anything.
       </p>
       <InteractionModeOptions
         value={mode}
