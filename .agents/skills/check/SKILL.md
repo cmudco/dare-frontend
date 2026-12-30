@@ -8,6 +8,7 @@ description: Verify a DARE frontend change before opening a pull request — run
 ```bash
 npm run app:build
 npm run lint
+npm run check:frame   # after a change in src/frame; docs/explanation/artifacts.md says how
 git diff --name-only --diff-filter=d dev -- '*.ts' '*.tsx' '*.js' '*.jsx' | xargs npx prettier --check
 ```
 

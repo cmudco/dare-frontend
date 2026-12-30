@@ -8,7 +8,7 @@ import {
   BookOpen,
   MessageSquare,
   Server,
-  Wrench,
+  Shapes,
   Settings2,
   ShieldCheck,
 } from 'lucide-react'
@@ -119,13 +119,13 @@ const MCP_STEP: ConversationTourStep = {
   placement: 'top',
 }
 
-const DARE_TOOLS_STEP: ConversationTourStep = {
-  id: 'dare-tools',
-  target: '[data-tour="dare-tools"]',
-  title: 'DARE Tools',
+const MAKE_STEP: ConversationTourStep = {
+  id: 'make-menu',
+  target: '[data-tour="make-menu"]',
+  title: 'Make',
   description:
-    'Built-in power tools for diagrams, data analysis, and structured outputs — let the AI generate rich content.',
-  icon: Wrench,
+    'Replies are just text until you choose here. Let DARE decide, or pick a visual, a page, slides or a Word document for the next message.',
+  icon: Shapes,
   placement: 'top',
 }
 
@@ -135,7 +135,7 @@ function getFeatureSteps(
 ): ConversationTourStep[] {
   return [
     ...(enableMcp ? [MCP_STEP] : []),
-    ...(enableArtifacts ? [DARE_TOOLS_STEP] : []),
+    ...(enableArtifacts ? [MAKE_STEP] : []),
   ]
 }
 

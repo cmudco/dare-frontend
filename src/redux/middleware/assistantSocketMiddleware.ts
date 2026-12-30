@@ -6,12 +6,7 @@
  * typed `assistantEventReceived` action.
  */
 
-import {
-  createAction,
-  type Middleware,
-  type ThunkDispatch,
-  type UnknownAction,
-} from '@reduxjs/toolkit'
+import { createAction, type Middleware } from '@reduxjs/toolkit'
 import { io, type Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
 import { socketAuth } from '@/utils/authTokens'
@@ -27,11 +22,6 @@ import {
   assistantSendRejected,
   assistantSendRequested,
 } from '@/redux/assistantSlice'
-import {
-  hasAppliedChanges,
-  refreshChangedViews,
-  type ChangedViewsState,
-} from '@/redux/asyncThunks/assistant'
 import { userLogout } from '@/redux/asyncThunks/user'
 
 interface SendAck {
@@ -40,8 +30,10 @@ interface SendAck {
 }
 
 export interface AssistantSendCommand {
+  threadId: number
   message: string
   path: string
+  notificationId?: number
 }
 
 export const assistantSocketConnect = createAction('assistantSocket/connect')
@@ -50,11 +42,7 @@ export const assistantSocketSend = createAction<AssistantSendCommand>(
 )
 export const assistantSocketStop = createAction('assistantSocket/stop')
 
-export const assistantSocketMiddleware: Middleware<
-  object,
-  unknown,
-  ThunkDispatch<ChangedViewsState, unknown, UnknownAction>
-> = ({ dispatch }) => {
+export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
   let socket: Socket | null = null
 
   const disconnect = () => {
@@ -86,11 +74,6 @@ export const assistantSocketMiddleware: Middleware<
         const parsed = AssistantEventSchema.safeParse(raw)
         if (!parsed.success) return
         dispatch(assistantEventReceived(parsed.data))
-        if (
-          parsed.data.type === 'assistant_message' &&
-          hasAppliedChanges(parsed.data.message)
-        )
-          dispatch(refreshChangedViews())
       })
       return
     }
@@ -100,7 +83,7 @@ export const assistantSocketMiddleware: Middleware<
         dispatch(assistantSendRejected(ASSISTANT_CONNECTION_ERROR))
         return
       }
-      dispatch(assistantSendRequested())
+      dispatch(assistantSendRequested(action.payload.threadId))
       socket.emit('send_message', action.payload, (ack: SendAck) => {
         if (ack.error) dispatch(assistantSendRejected(ack.error))
       })

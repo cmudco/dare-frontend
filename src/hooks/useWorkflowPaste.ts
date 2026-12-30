@@ -7,6 +7,7 @@ import {
   type ImportOptions,
 } from '@/utils/workflowBuilder/importWorkflow'
 import { WORKFLOW_EXPORT_MARKER } from '@/utils/workflowBuilder/exportWorkflow'
+import { isTextField } from '@/utils/isTextField'
 import { toast } from '@/utils/toast'
 
 interface UseWorkflowPasteOptions {
@@ -87,15 +88,7 @@ export const useWorkflowPaste = (
    */
   const handlePaste = useCallback(
     async (event: ClipboardEvent) => {
-      // Don't process paste if an input/textarea is focused
-      const activeElement = document.activeElement
-      if (
-        activeElement instanceof HTMLInputElement ||
-        activeElement instanceof HTMLTextAreaElement ||
-        activeElement?.getAttribute('contenteditable') === 'true'
-      ) {
-        return
-      }
+      if (isTextField(document.activeElement)) return
 
       // Don't process paste if disabled or workflow is running
       if (!isEnabled) {

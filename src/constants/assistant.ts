@@ -3,7 +3,15 @@
  * while (and after) each assistant tool runs, and proposed-change titles.
  */
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
-import { ProposalActionType } from '@/utils/constants/assistant'
+import type {
+  AssistantProposal,
+  ProposalAction,
+} from '@/schemas/assistantSocket'
+import type { ToolArguments } from '@/schemas/toolCalls'
+import {
+  ProposalActionStatus,
+  ProposalActionType,
+} from '@/utils/constants/assistant'
 
 export interface AssistantPageIntro {
   title: string
@@ -187,6 +195,20 @@ const DEFAULT_INTRO: AssistantPageIntro = {
   ],
 }
 
+/** The cards in Ask DARE. */
+export const hubCardClass =
+  'rounded-3xl border border-foreground/12 bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_14px_34px_-18px_rgb(0_0_0/0.25)]'
+
+/** Asked for the user when they press “See why” on something that stopped. Saved chats
+ * are recognised by this text, so a new wording changes how they show. */
+export const WHAT_HAPPENED = 'What happened, and what can I do?'
+
+/** In a project's channel the page behind the sidebar does not matter. */
+export const PROJECT_INTRO: AssistantPageIntro = {
+  title: 'Ask me anything about this project.',
+  suggestions: ["What's in this project?", 'What could I do next here?'],
+}
+
 const TOUR_SUGGESTION = 'Walk me through this page'
 
 /** The page's intro; pages with a guided tour lead with an offer to run it. */
@@ -197,6 +219,8 @@ export const assistantIntroFor = (pathname: string): AssistantPageIntro => {
   if (!getTourPageKeyFromPath(pathname)) return intro
   return { ...intro, suggestions: [TOUR_SUGGESTION, ...intro.suggestions] }
 }
+
+const RUN_ACTION = 'run_action'
 
 const TOOL_STEPS: Record<string, { running: string; done: string }> = {
   search_platform_docs: {
@@ -260,47 +284,81 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Drafting the changes',
     done: 'Drafted the changes',
   },
+  search_actions: {
+    running: 'Looking up what I can do',
+    done: 'Looked up what I can do',
+  },
   start_page_tour: {
     running: 'Getting the tour ready',
     done: 'Opened the page tour',
+  },
+  offer_next_steps: {
+    running: 'Thinking of what comes next',
+    done: 'Offered what comes next',
   },
 }
 
 /** One-line description of a tool step, e.g. `Searched the DARE docs for "x"`. */
 export function describeToolStep(
   name: string,
-  args: Record<string, unknown>,
+  args: ToolArguments,
   running: boolean
 ): string {
+  if (name === RUN_ACTION && typeof args?.name === 'string') {
+    const action = args.name.replace(/_/g, ' ')
+    return `${running ? 'Working on' : 'Worked on'} “${action}”`
+  }
   const step = TOOL_STEPS[name]
   const base = step ? (running ? step.running : step.done) : 'Using a tool'
-  const query = typeof args.query === 'string' ? args.query : null
+  const query = typeof args?.query === 'string' ? args.query : null
   return query ? `${base} for “${query}”` : base
 }
 
-const ACTION_TITLES: Record<ProposalActionType, (name: string) => string> = {
-  [ProposalActionType.ADD_TO_FOLDER]: (name) => `Add to folder “${name}”`,
-  [ProposalActionType.REMOVE_FROM_FOLDER]: (name) =>
+const ACTION_TITLES: Record<
+  ProposalActionType,
+  (action: ProposalAction) => string
+> = {
+  [ProposalActionType.ADD_TO_FOLDER]: ({ name, files }) =>
+    files.length > 0 ? `Add to folder “${name}”` : `Create folder “${name}”`,
+  [ProposalActionType.REMOVE_FROM_FOLDER]: ({ name }) =>
     `Remove from folder “${name}”`,
-  [ProposalActionType.ADD_TAG]: (name) => `Tag with “${name}”`,
-  [ProposalActionType.REMOVE_TAG]: (name) => `Remove tag “${name}”`,
+  [ProposalActionType.ADD_TAG]: ({ name, files }) =>
+    files.length > 0 ? `Tag with “${name}”` : `Create tag “${name}”`,
+  [ProposalActionType.REMOVE_TAG]: ({ name }) => `Remove tag “${name}”`,
   [ProposalActionType.DELETE_FILES]: () => 'Delete files',
-  [ProposalActionType.CREATE_PROJECT]: (name) => `Create project “${name}”`,
-  [ProposalActionType.ADD_TO_PROJECT]: (name) => `Add to project “${name}”`,
-  [ProposalActionType.REMOVE_FROM_PROJECT]: (name) =>
+  [ProposalActionType.CREATE_PROJECT]: ({ name }) => `Create project “${name}”`,
+  [ProposalActionType.ADD_TO_PROJECT]: ({ name }) => `Add to project “${name}”`,
+  [ProposalActionType.REMOVE_FROM_PROJECT]: ({ name }) =>
     `Remove from project “${name}”`,
-  [ProposalActionType.DELETE_PROJECT]: (name) => `Delete project “${name}”`,
+  [ProposalActionType.DELETE_PROJECT]: ({ name }) => `Delete project “${name}”`,
   [ProposalActionType.DELETE_CONVERSATIONS]: () => 'Delete chats',
-  [ProposalActionType.ADD_GRAPH_TO_CHATS]: (name) => `Use graph “${name}”`,
-  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: (name) =>
+  [ProposalActionType.ADD_GRAPH_TO_CHATS]: ({ name }) => `Use graph “${name}”`,
+  [ProposalActionType.REMOVE_GRAPH_FROM_CHATS]: ({ name }) =>
     `Stop using graph “${name}”`,
   [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
     'Search instead of reading in full',
-  [ProposalActionType.CREATE_AGENT]: (name) => `Create agent “${name}”`,
+  [ProposalActionType.REPROCESS_FILES]: () => 'Read again from the start',
+  [ProposalActionType.CREATE_AGENT]: ({ name }) => `Create agent “${name}”`,
+  [ProposalActionType.RUN_ACTION]: ({ name }) => name,
 }
 
-export const proposalActionTitle = (type: ProposalActionType, name: string) =>
-  ACTION_TITLES[type](name)
+export const proposalActionTitle = (action: ProposalAction) =>
+  ACTION_TITLES[action.type](action)
+
+/** The questions Ask DARE filled in for chats it just made, for their message box. */
+export const waitingQuestions = (proposals: AssistantProposal[]) =>
+  proposals
+    .flatMap(({ actions }) => actions)
+    .flatMap(({ status, run }) =>
+      run?.question && status === ProposalActionStatus.APPLIED
+        ? [
+            {
+              conversationId: run.page.replace('/conversation/', ''),
+              text: run.question,
+            },
+          ]
+        : []
+    )
 
 export const isDeleteAction = (type: ProposalActionType) =>
   type === ProposalActionType.DELETE_FILES ||

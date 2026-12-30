@@ -17,7 +17,12 @@
  *   backend applies camelize() before socket emission.
  */
 
-import { createAction, type Middleware } from '@reduxjs/toolkit'
+import {
+  createAction,
+  type Middleware,
+  type ThunkDispatch,
+  type UnknownAction,
+} from '@reduxjs/toolkit'
 import { io, Socket } from 'socket.io-client'
 import { config } from '@/config/environment'
 import { socketAuth } from '@/utils/authTokens'
@@ -49,7 +54,6 @@ import {
   workflowStatus,
   stepStarted,
   stepStreaming,
-  stepCompleted,
   executionComplete,
   stepError,
   validationRequired,
@@ -63,9 +67,14 @@ import {
   workflowToolCallResult,
   workflowToolRoundsCapped,
   workflowContextTrace,
-  workflowArtifactCreated,
-  workflowArtifactUpdated,
 } from '@/redux/workflowBuilder/actions'
+import {
+  receiveArtifact,
+  receiveCompletedStep,
+  receiveRun,
+} from '@/redux/asyncThunks/receivedArtifacts'
+import type { RootState } from '@/redux/store'
+import type { WorkflowRunPayload } from '@/redux/types/workflow'
 
 // ════════════════════════════════════════════════════════════════════════════
 // SOCKET INTERFACE
@@ -181,7 +190,7 @@ export const workflowSocketSubmitValidation = createAction<{
 const eventDispatchMap: Record<WorkflowEvent['type'], (payload: any) => any> = {
   step_started: stepStarted,
   step_streaming: stepStreaming,
-  step_completed: stepCompleted,
+  step_completed: receiveCompletedStep,
   execution_complete: executionComplete,
   step_error: stepError,
   validation_required: validationRequired,
@@ -194,8 +203,7 @@ const eventDispatchMap: Record<WorkflowEvent['type'], (payload: any) => any> = {
   tool_call_result: workflowToolCallResult,
   tool_rounds_capped: workflowToolRoundsCapped,
   context_trace: workflowContextTrace,
-  artifact_created: workflowArtifactCreated,
-  artifact_updated: workflowArtifactUpdated,
+  artifact_saved: receiveArtifact,
 }
 
 // ════════════════════════════════════════════════════════════════════════════
@@ -218,7 +226,8 @@ export function createWorkflowSocketMiddleware(): Middleware {
   const subscriptions = new Set<number>()
 
   return (store) => (next) => (action: unknown) => {
-    const dispatch = store.dispatch
+    const dispatch: ThunkDispatch<RootState, unknown, UnknownAction> =
+      store.dispatch
 
     // ─────────────────────────────────────────────────────────────────────
     // Connection
@@ -355,10 +364,12 @@ export function createWorkflowSocketMiddleware(): Middleware {
         debugLog('📡 [WorkflowSocket] workflow_status:', result.data)
         // Zod .passthrough() adds an index signature incompatible with
         // the strict WorkflowRun type — cast is safe post-validation
+        const run = result.data as unknown as WorkflowRunPayload
         dispatch(
-          workflowStatus(
-            result.data as unknown as Parameters<typeof workflowStatus>[0]
-          )
+          workflowStatus({
+            ...dispatch(receiveRun(run)),
+            type: 'workflow_status',
+          })
         )
       })
 
@@ -482,10 +493,9 @@ export function createWorkflowSocketMiddleware(): Middleware {
           dispatch(
             workflowSubscribed({
               workflowId,
-              latestRun:
-                (response.latestRun as Parameters<
-                  typeof workflowSubscribed
-                >[0]['latestRun']) || null,
+              latestRun: response.latestRun
+                ? dispatch(receiveRun(response.latestRun as WorkflowRunPayload))
+                : null,
             })
           )
         } else {

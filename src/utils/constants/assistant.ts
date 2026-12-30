@@ -12,14 +12,16 @@ export enum AssistantMessageStatus {
   FAILED = 'failed',
 }
 
-/** A tool call's state; persisted calls are only ever completed or failed. */
+/** A tool call's state. A refused call is cancelled: it never ran. */
 export enum AssistantStepStatus {
   RUNNING = 'running',
   COMPLETED = 'completed',
   FAILED = 'failed',
+  CANCELLED = 'cancelled',
 }
 
 export const START_PAGE_TOUR_TOOL = 'start_page_tour'
+export const OFFER_NEXT_STEPS_TOOL = 'offer_next_steps'
 
 export enum ProposalStatus {
   PENDING = 'pending',
@@ -47,7 +49,17 @@ export enum ProposalActionType {
   ADD_GRAPH_TO_CHATS = 'add_graph_to_chats',
   REMOVE_GRAPH_FROM_CHATS = 'remove_graph_from_chats',
   SEARCH_FILES_IN_CHATS = 'search_files_in_chats',
+  REPROCESS_FILES = 'reprocess_files',
   CREATE_AGENT = 'create_agent',
+  RUN_ACTION = 'run_action',
+}
+
+/** What running an action does to the user (matches the backend). */
+export enum ActionEffect {
+  ADDS = 'adds',
+  CHANGES = 'changes',
+  SPENDS = 'spends',
+  SHARES = 'shares',
 }
 
 /** What the user can do to a proposal; each is its own endpoint. */
@@ -56,6 +68,17 @@ export enum ProposalCommand {
   UNDO = 'undo',
   DISCARD = 'discard',
   RESTORE = 'restore',
+}
+
+/** The others only move the card. */
+export const changesData = (command: ProposalCommand) =>
+  command === ProposalCommand.APPLY || command === ProposalCommand.UNDO
+
+/** What an agent Ask DARE proposes can have on besides web search. */
+export enum AgentTool {
+  WEB_FETCH = 'web_fetch_enabled',
+  CODE_SANDBOX = 'code_sandbox_enabled',
+  ARTIFACTS = 'artifacts_enabled',
 }
 
 /** Why Ask DARE offers a model for an agent (matches the backend roles). */

@@ -2,12 +2,15 @@ import { createSlice, nanoid, type PayloadAction } from '@reduxjs/toolkit'
 import type { AttachedImage, Message } from './types/conversation'
 import { SenderType } from '@/utils/constants/conversation'
 import { fetchConversationMessages } from './asyncThunks/conversation'
+import type { RootState } from './store'
 
 export interface QueuedMessage {
   id: string
   conversationId: string
   text: string
   images: AttachedImage[]
+  /** The skill picked for this message, if any. */
+  skill: string | null
 }
 
 /**
@@ -138,4 +141,15 @@ export const {
   pauseMessageQueue,
   resumeMessageQueue,
 } = messageQueueSlice.actions
+
+/** The open chat waits for a reply, or one is being written. */
+export const selectReplyInProgress = ({
+  conversation,
+  messageQueue,
+}: RootState) =>
+  (messageQueue.awaitingReplyConversationId !== null &&
+    messageQueue.awaitingReplyConversationId ===
+      conversation.activeConversation?.conversationId) ||
+  conversation.activeConversationMessages.some((message) => message.streaming)
+
 export default messageQueueSlice.reducer

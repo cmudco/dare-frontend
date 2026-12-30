@@ -28,7 +28,7 @@ const SourcePicker = () => {
   }, [conversationId, dispatch])
 
   return (
-    <div data-tour='file-select' className='left-3 flex h-full items-center'>
+    <div data-tour='file-select' className='flex items-center'>
       <FileStatusPoller />
       <Popover
         open={open}

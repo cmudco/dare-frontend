@@ -52,6 +52,7 @@ import {
   usageRounds,
 } from '../../utils/usageDetails'
 import RetrievalTraceStages from './RetrievalTracePanel'
+import UsageSteps from './UsageSteps'
 import { citedIdsIn } from './graphPathText'
 import {
   formatEnergy,
@@ -271,6 +272,8 @@ const MessageMetadata: React.FC<MessageMetadataProps> = ({
                         </div>
                       </div>
                     )}
+
+                    <UsageSteps message={message} />
 
                     {thinkingTokens > 0 && (
                       <div className='grid grid-cols-1 gap-4 rounded-md bg-muted p-3 md:grid-cols-2'>

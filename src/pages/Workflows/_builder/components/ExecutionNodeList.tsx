@@ -41,7 +41,7 @@ export function ExecutionNodeList({
     const entries = displayRun.nodeStates
       ? Object.entries(displayRun.nodeStates).filter(
           ([, state]) =>
-            state.response &&
+            (state.response || state.artifactIds?.length) &&
             (state.nodeType === WorkflowNodeType.Step ||
               state.nodeType === WorkflowNodeType.StructuredOutput ||
               state.nodeType === WorkflowNodeType.File)
@@ -88,7 +88,7 @@ export function ExecutionNodeList({
           snippets={state.snippets}
           webSearchSources={state.webSearchSources}
           toolCalls={state.toolCalls}
-          artifacts={state.artifacts}
+          artifactIds={state.artifactIds}
           contextTrace={state.contextTrace}
         />
       ))}

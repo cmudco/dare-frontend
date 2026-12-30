@@ -7,6 +7,7 @@ import {
   ConversationSortOrder,
   Message,
   MessageReaction,
+  ModelSettings,
 } from '../types/conversation'
 import {
   getModelsAPI,
@@ -31,8 +32,10 @@ import {
   getConversationMessagesAPI,
   attachChatFilesAPI,
 } from '../../api/conversation'
+import { fetchArtifacts } from './artifact'
 import { getFolders } from './file'
 import { AppDispatch, RootState } from '../store'
+import { updateModelSettings } from '../conversationSlice'
 import { selectLibraries } from '../librarySlice'
 import { Agent } from '../types/agent'
 import { MyFile } from '../types/files'
@@ -209,6 +212,17 @@ export const updateConversation = createAsyncThunk<
     }
   }
 )
+
+/** Changes settings of the open chat, on the screen at once. */
+export const saveModelSettings =
+  (updates: Partial<ModelSettings>) =>
+  (dispatch: AppDispatch, getState: () => RootState) => {
+    const { activeConversation } = getState().conversation
+    dispatch(updateModelSettings(updates))
+    if (!activeConversation) return
+    const { conversationId } = activeConversation
+    dispatch(updateConversation({ conversationId, updates }))
+  }
 
 export interface AppliedAgent {
   conversation: Conversation
@@ -521,9 +535,12 @@ export const fetchConversationMessages = createAsyncThunk<
   'conversation/fetchConversationMessages',
   async (conversationId, thunkAPI) => {
     try {
-      // BE MessageSerializer now returns date, llmId, isSender, toolCalls
-      // alongside original fields — no client-side remapping needed.
-      return await getConversationMessagesAPI(conversationId)
+      // Together, so that no reply first shows without what was made in it.
+      const [messages] = await Promise.all([
+        getConversationMessagesAPI(conversationId),
+        thunkAPI.dispatch(fetchArtifacts(conversationId)),
+      ])
+      return messages
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }

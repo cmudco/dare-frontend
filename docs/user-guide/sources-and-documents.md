@@ -16,7 +16,7 @@ order: 4
 4. Review any model, page-limit or cost choices, then choose **Upload files**.
 5. Wait for processing to finish. Check the document's status and any error before using it in a conversation.
 
-Check the status badge beside the file name. It shows **Waiting in line** until processing starts, then the current processing stage, and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. To try a failed file again, open its **Actions** menu and choose **Reprocess document**; if the error says a service could not be reached, wait until it is back first. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
+Check the status badge beside the file name. It shows **Waiting in line** until processing starts, then the current processing stage, and disappears when processing succeeds without warnings; there is no separate **Processed** badge in the Sources list. **Failed** includes error details. A pop-up also tells you when your files are ready or need a look, and when a scan waits for your OK to be read. To try a failed file again, open its **Actions** menu and choose **Reprocess document**; if the error says a service could not be reached, wait until it is back first. A transcription badge can mean scanned pages need recognition or approval; inspect the file's actions for **Review transcription** or **Continue transcription** when offered. Review the model, page count and estimate before starting that work. Advanced processing, transcription and retries can consume credit.
 
 Large selections upload in small batches. If some fail, the rest still upload; the dialog lists the failed files and **Retry** sends only those.
 
@@ -93,6 +93,14 @@ These are search choices, separate from **Basic** and **Advanced** upload proces
 | **Minimum match** | Shown for **Fast** only. Drops passages below this score. A higher value can remove useful matches; at the lowest value it is **Off** and the best passages are kept whatever their score. |
 
 Start with the current values, then change one setting at a time. If a response offers **Show Matched Snippets**, open it and check the passages against your question. The control appears only when snippets were returned. A high score describes a match, not whether the model's claim is correct.
+
+### Sort files into folders
+
+Choose **New folder** on the [Sources](/files) page. To fill it, select files in the list and choose **Add to folder**. A file can be in several folders.
+
+To rename or delete a folder, point at its card, open the menu with the three dots and choose **Rename** or **Delete folder**. When the folder holds files, DARE asks what to do with them: keep them, just outside the folder, or delete them too. Deleted files go to **Recently deleted**, where you can restore them.
+
+**Ask DARE** can sort your files into folders by what they are about, rename folders and take files out of them. It can't delete a folder; that step is yours.
 
 ### Try a document exercise
 

@@ -28,6 +28,11 @@ const TranscriptMessage = ({ message }: TranscriptMessageProps) => {
         {message.isDeleted && <Badge variant='destructive'>Deleted</Badge>}
       </div>
       <TranscriptText text={message.text} />
+      {message.made && (
+        <p className='mt-2 text-xs text-muted-foreground'>
+          Made: {message.made}
+        </p>
+      )}
       {message.originalText && (
         <details className='mt-2 text-sm'>
           <summary className='cursor-pointer text-xs text-muted-foreground'>

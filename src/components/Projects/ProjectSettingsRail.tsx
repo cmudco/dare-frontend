@@ -51,7 +51,7 @@ const ProjectSettingsRail = ({
   )
   const tools = [
     project.webSearchEnabled && 'web search',
-    project.artifactsEnabled && 'artifacts',
+    project.artifactsEnabled && 'visuals and files',
     enableMemory && project.memoryEnabled && 'memory',
   ].filter(Boolean)
 

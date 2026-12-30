@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { assistantTourHandled } from '@/redux/assistantSlice'
-import { closeFeedback } from '@/redux/feedbackSlice'
+import { hubClosed } from '@/redux/feedbackSlice'
 import {
   openConversationTour,
   openPageTour,
@@ -25,7 +25,7 @@ export function useAssistantTourLauncher() {
       navigatedRef.current = false
       return
     }
-    dispatch(closeFeedback())
+    dispatch(hubClosed())
     const path = tourRequestPath(pendingTour.page, pathname)
     if (path && !navigatedRef.current) {
       navigatedRef.current = true

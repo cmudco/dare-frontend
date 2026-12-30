@@ -9,11 +9,6 @@ import {
 import type { AssistantMessage } from '@/schemas/assistantSocket'
 import type { MutedSuggestion, Suggestion } from '@/schemas/suggestion'
 import type { SuggestionAnswer } from '@/utils/constants/suggestion'
-import {
-  hasAppliedChanges,
-  refreshChangedViews,
-  type ChangedViewsState,
-} from './assistant'
 
 export const fetchSuggestions = createAsyncThunk<Suggestion[], string>(
   'suggestion/fetch',
@@ -30,13 +25,10 @@ export const answerSuggestion = createAsyncThunk<
 /** Has the server write the suggested change into the Ask DARE thread. */
 export const prepareSuggestion = createAsyncThunk<
   AssistantMessage,
-  { suggestion: Suggestion; path: string },
-  { state: ChangedViewsState }
->('suggestion/prepare', async ({ suggestion, path }, { dispatch }) => {
-  const message = await prepareSuggestionAPI(suggestion, path)
-  if (hasAppliedChanges(message)) dispatch(refreshChangedViews())
-  return message
-})
+  { suggestion: Suggestion; path: string }
+>('suggestion/prepare', ({ suggestion, path }) =>
+  prepareSuggestionAPI(suggestion, path)
+)
 
 export const fetchMutedSuggestions = createAsyncThunk<MutedSuggestion[]>(
   'suggestion/fetchMuted',

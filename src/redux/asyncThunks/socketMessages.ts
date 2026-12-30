@@ -7,7 +7,8 @@
 
 import { createAsyncThunk } from '@reduxjs/toolkit'
 import type { AppDispatch, RootState } from '../store'
-import { selectProviderTools } from '../conversationSlice'
+import { selectModelCanMake, selectProviderTools } from '../conversationSlice'
+import { saveModelSettings } from './conversation'
 import type {
   AttachedImage,
   Conversation,
@@ -84,9 +85,8 @@ const buildTurnOptions = (
     audio_transcription_settings: {
       language: conversation.audioTranscriptionSettings.language,
     },
-    artifacts_enabled: conversation.artifactsEnabled,
+    artifacts_enabled: activeConversation.artifactsEnabled ?? false,
     mcp_server_ids: activeConversation.selectedMcpServerIds || [],
-    dare_tool_slugs: activeConversation.selectedDareToolSlugs || [],
   }
 }
 
@@ -98,8 +98,7 @@ export const sendSocketMessage = createAsyncThunk<
   'socket/sendMessageThunk',
   async (message, { dispatch, getState, rejectWithValue }) => {
     const state = getState()
-    const { activeConversation, attachedImages, artifactsEnabled } =
-      state.conversation
+    const { activeConversation, attachedImages } = state.conversation
 
     if (!state.socket.connected) {
       return rejectWithValue('Socket is not connected')
@@ -108,26 +107,22 @@ export const sendSocketMessage = createAsyncThunk<
       return rejectWithValue('No active conversation')
     }
 
-    // Artifact context for modification
-    const { activeArtifactId, artifacts, sidecarOpen } = state.artifact
-    const activeArtifact = activeArtifactId ? artifacts[activeArtifactId] : null
-    const shouldSendArtifactContext =
-      artifactsEnabled && sidecarOpen && activeArtifact?.status === 'completed'
-
+    const options = buildTurnOptions(state, activeConversation)
+    const skill = (selectModelCanMake(state) && message.skill) || undefined
     dispatch(
       socketSendMessage(activeConversation.conversationId, {
-        ...buildTurnOptions(state, activeConversation),
+        ...options,
+        skill,
         message: message.message,
         sender_type: SenderType.PLAYER,
-        artifact_action: shouldSendArtifactContext ? 'auto' : undefined,
-        active_artifact_id: shouldSendArtifactContext
-          ? activeArtifactId
-          : undefined,
         images: (message.images ?? attachedImages).map(
           ({ preview, name, type }) => ({ preview, name, type })
         ),
       })
     )
+    // So that the user can ask for changes to what this message makes.
+    if (skill && !options.artifacts_enabled)
+      dispatch(saveModelSettings({ artifactsEnabled: true }))
   }
 )
 

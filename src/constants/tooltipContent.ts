@@ -146,7 +146,7 @@ export const TOOLTIP_CONTENT = {
       title: 'Max Tokens',
       description:
         "Maximum length of the AI's response. ~4 characters = 1 token. Longer responses use more tokens and cost more.",
-      tip: '2000 tokens ≈ 500 words. Increase for longer responses, decrease to save costs.',
+      tip: "2000 tokens ≈ 1500 words. Increase for longer responses, decrease to save costs. While Visuals and files is on, a reply may use up to 16,000 tokens even if you set less, or the model's own limit where that is lower.",
     },
     historyLimit: {
       title: 'History Limit',
@@ -167,10 +167,10 @@ export const TOOLTIP_CONTENT = {
       tip: 'Each image generation incurs additional costs. Check pricing in your billing dashboard.',
     },
     artifacts: {
-      title: 'Artifacts',
+      title: 'Visuals and files',
       description:
-        'Enable AI to generate long-form structured content (documents, code, tutorials) in a dedicated panel with pause/resume capability.',
-      tip: 'Best for comprehensive guides, documentation, and multi-section content that benefits from incremental generation.',
+        'Lets the AI draw in its replies and make pages, slides and Word documents when that helps.',
+      tip: 'The same as “Let DARE decide” in the Make menu. Off, replies are only written.',
     },
     resetDefaults: {
       title: 'Reset to Defaults',

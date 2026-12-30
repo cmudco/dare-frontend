@@ -64,7 +64,16 @@ client-side routing (`/chat/42`, `/public-deployment/bot/7`, and so on).
 
 ### nginx
 
+Copy the repo's `nginx-security-headers.conf` to `/etc/nginx/security-headers.conf`. Its content policy
+allows any `https:` and `wss:` backend; narrow `connect-src` to yours if you like.
+
 ```nginx
+# Hashed assets never change; cache them for a year. Never cache index.html, so new builds show up.
+map $uri $cache_control {
+    ~^/assets/  "public, max-age=31536000, immutable";
+    default     "no-cache";
+}
+
 server {
     listen 443 ssl http2;
     server_name sb.example.org;
@@ -75,16 +84,17 @@ server {
     root /var/www/socraticbots-frontend/dist;
     index index.html;
 
-    # Hashed assets never change; cache them for a year.
+    # An add_header inside a location drops these, so all headers are set here.
+    add_header Cache-Control $cache_control;
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    include /etc/nginx/security-headers.conf;
+
     location /assets/ {
-        expires 1y;
-        add_header Cache-Control "public, immutable";
         try_files $uri =404;
     }
 
-    # Everything else is the SPA. Never cache index.html, so new builds show up.
+    # Everything else is the SPA.
     location / {
-        add_header Cache-Control "no-cache";
         try_files $uri $uri/ /index.html;
     }
 }
@@ -103,8 +113,9 @@ domain). Configure its "single-page app" or "rewrite all to `index.html`" option
 
 ### Docker
 
-The `Dockerfile` runs step 1 in a `node:22-alpine` stage and serves `dist/` from `nginx:1.27-alpine`
-with the repo's `nginx.conf` (the SPA fallback and caching rules above, on plain HTTP port 80).
+The `Dockerfile` runs step 1 in a `node:22-alpine` stage and serves `dist/` from
+`nginxinc/nginx-unprivileged:1.30-alpine` with the repo's `nginx.conf` (the rules above, on plain HTTP
+port 8080, as a user without root rights).
 Terminate TLS in front of it. `VITE_*` values are build arguments: changing one means rebuilding
 the image, not restarting the container.
 
@@ -114,7 +125,7 @@ docker build -t socraticbots-frontend \
   --build-arg VITE_DARE_SOCKET_URL=https://dare-api.example.org \
   --build-arg VITE_DARE_FRONTEND_URL=https://dare.example.org \
   .
-docker run -d --name socraticbots-frontend --restart unless-stopped -p 127.0.0.1:8080:80 socraticbots-frontend
+docker run -d --name socraticbots-frontend --restart unless-stopped -p 127.0.0.1:8080:8080 socraticbots-frontend
 ```
 
 Optional build arguments: `VITE_SENTRY_DSN` and `VITE_SENTRY_ENVIRONMENT` (default `production`).
@@ -135,6 +146,7 @@ The frontend works only if the backends accept your frontend's origin.
 
 - Open `/chat` directly and reload: the app loads instead of a 404.
 - Log in, open a bot, and get a streamed reply.
+- `curl -I https://sb.example.org/` shows a `Content-Security-Policy` header.
 
 ## Upgrade
 

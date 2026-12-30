@@ -24,7 +24,7 @@ import {
   openConversationTour,
   openPageTour,
 } from '@/redux/conversationTourSlice'
-import { openFeedback } from '@/redux/feedbackSlice'
+import { startChat } from '@/redux/asyncThunks/askDare'
 import { MY_GROUPS_PATH, SETTINGS_PATH, TEMPLATES_PATH } from '@/routes/paths'
 import { UsersIcon } from '@heroicons/react/24/outline'
 import { getTourPageKeyFromPath } from '@/components/ConversationTour/tourRoutes'
@@ -98,7 +98,7 @@ const Sidebar = () => {
     const pageKey = getTourPageKeyFromPath(location.pathname)
     if (!pageKey) {
       // No tour for this page: Ask DARE can explain it instead.
-      dispatch(openFeedback())
+      void dispatch(startChat())
       return
     }
 

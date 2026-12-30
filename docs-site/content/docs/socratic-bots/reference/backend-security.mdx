@@ -44,7 +44,7 @@ Out of scope:
 
 - Set `DEBUG=False`. The backend then sends secure-only cookies and an HSTS header, so serve it
   over HTTPS only.
-- Generate a fresh `DJANGO_SECRET_KEY`. The default is public.
+- Generate a fresh `DJANGO_SECRET_KEY`. The backend doesn't start without one.
 - Generate long random values for `SSO_JWT_KEY` and `DARE_INTERNAL_KEY` and share them only with
   your DARE backend and voice runtime. Anyone holding `DARE_INTERNAL_KEY` can call the internal
   budget, billing, and voice-callback endpoints.

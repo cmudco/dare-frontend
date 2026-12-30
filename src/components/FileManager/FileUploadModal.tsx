@@ -15,6 +15,7 @@ import {
   uploadNewFile,
 } from '../../redux/asyncThunks/file'
 import VisionModelSelect from './VisionModelSelect'
+import { askAboutMessage } from '@/redux/asyncThunks/askDare'
 import UploadFailureNotice, { type UploadFailure } from './UploadFailureNotice'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import DocumentProcessingSelect from './DocumentProcessingSelect'
@@ -198,17 +199,19 @@ const FileUploadModal: React.FC = () => {
     }
   }
 
+  const close = () => {
+    setSelectedFiles([])
+    setFileErrors([])
+    setFailure(null)
+    setIsChunkPopoverOpen(false)
+    dispatch(closeModal())
+  }
+
   return (
     <Dialog
       open={isModalOpen}
       onOpenChange={(open) => {
-        if (!open) {
-          setSelectedFiles([])
-          setFileErrors([])
-          setFailure(null)
-          setIsChunkPopoverOpen(false)
-          dispatch(closeModal())
-        }
+        if (!open) close()
       }}
     >
       <DialogContent className='mx-auto max-h-[90vh] w-[90vw] max-w-md overflow-y-auto rounded-lg bg-card p-6 shadow-lg'>
@@ -431,6 +434,17 @@ const FileUploadModal: React.FC = () => {
                   <li key={index}>{err}</li>
                 ))}
               </ul>
+              <Button
+                variant='outline'
+                size='sm'
+                className='mt-2 h-7 px-2.5 text-xs text-foreground'
+                onClick={() => {
+                  close()
+                  dispatch(askAboutMessage(fileErrors.join(' ')))
+                }}
+              >
+                Ask DARE
+              </Button>
             </div>
           )}
           {enableOcr && processingMode === DocumentProcessingMode.Advanced && (
@@ -493,15 +507,7 @@ const FileUploadModal: React.FC = () => {
         </div>
 
         <DialogFooter className='flex justify-end gap-2'>
-          <Button
-            variant='outline'
-            onClick={() => {
-              setSelectedFiles([])
-              setFileErrors([])
-              setFailure(null)
-              dispatch(closeModal())
-            }}
-          >
+          <Button variant='outline' onClick={close}>
             Cancel
           </Button>
           <Button

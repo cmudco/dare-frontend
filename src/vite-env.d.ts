@@ -35,6 +35,9 @@ interface ImportMetaEnv {
    * Sentry DSN for error tracking (optional)
    */
   readonly VITE_SENTRY_DSN?: string
+
+  /** The folder of the frame's parts under `/frame/`, set by the build. */
+  readonly FRAME_VERSION: string
 }
 
 interface ImportMeta {

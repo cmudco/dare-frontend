@@ -8,9 +8,10 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from '@/components/ui/tooltip'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { ReactFlowProvider } from '@xyflow/react'
 import WorkflowBuilder from './_builder/WorkflowBuilder'
+import BuilderToolbar from './_builder/components/BuilderToolbar'
 import { useEffect, useState, useCallback, useMemo } from 'react'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
@@ -49,7 +50,6 @@ import {
   Check,
   AlertCircle,
   Copy,
-  ArrowLeft,
   Undo2,
   Redo2,
   Eye,
@@ -70,7 +70,6 @@ import { saveAndExecuteStep } from '@/redux/asyncThunks/workflowBuilder'
 import ToastContainer from '@/components/ui/ToastContainer'
 
 const WorkflowEditPage = () => {
-  const navigate = useNavigate()
   const { id: idParam } = useParams<{ id: string }>()
   const id = idParam ? Number(idParam) : undefined
   const dispatch = useAppDispatch()
@@ -372,265 +371,252 @@ const WorkflowEditPage = () => {
   return (
     <div className='relative h-screen w-screen overflow-hidden bg-background'>
       <ToastContainer />
-      {/* Full canvas workflow builder */}
       <ReactFlowProvider key={id}>
-        <WorkflowBuilder key={id} workflowId={id} disableEditing={isRunning} />
-      </ReactFlowProvider>
-
-      {/* Floating top toolbar */}
-      <div className='pointer-events-none absolute top-0 right-0 left-0 z-10 flex items-start justify-between p-4'>
-        {/* Back button */}
-        <Button
-          variant='outline'
-          size='sm'
-          onClick={() => navigate('/workflows')}
-          className='pointer-events-auto h-9 gap-2 bg-card/90 shadow-md backdrop-blur-xs'
-        >
-          <ArrowLeft className='h-4 w-4' />
-          Back to Workflows
-        </Button>
-
-        {/* Controls toolbar */}
-        <div className='pointer-events-auto flex items-center gap-2 rounded-lg border border-border bg-card/90 px-3 py-2 shadow-md backdrop-blur-xs'>
-          {/* Auto-save Status Indicator - leftmost to avoid jitter */}
-          <div className='flex min-w-[90px] items-center gap-2 border-r border-border pr-3'>
-            {savingStatus === SavingStatus.Saving && (
-              <div className='flex items-center gap-1.5 text-xs text-muted-foreground'>
-                <Loader2 className='h-3 w-3 animate-spin' />
-                Saving...
-              </div>
+        <WorkflowBuilder key={id} workflowId={id} disableEditing={isRunning}>
+          <BuilderToolbar>
+            {id && manualModeEnabled && (
+              <TooltipProvider>
+                <Tooltip delayDuration={150}>
+                  <TooltipTrigger asChild>
+                    <span>
+                      <Button
+                        size='sm'
+                        variant='outline'
+                        onClick={handleRunNextStep}
+                        disabled={isRunning || !nextStepNodeId}
+                        className='gap-1.5 normal-case'
+                      >
+                        <SkipForward className='h-3.5 w-3.5' />
+                        Run Next Step
+                      </Button>
+                    </span>
+                  </TooltipTrigger>
+                  {!nextStepNodeId && !isRunning && (
+                    <TooltipContent>
+                      <p>All steps have been executed</p>
+                    </TooltipContent>
+                  )}
+                </Tooltip>
+              </TooltipProvider>
             )}
-            {savingStatus === SavingStatus.Saved && (
-              <div className='flex items-center gap-1.5 text-xs text-green-600'>
-                <Check className='h-3 w-3' />
-                Saved
-              </div>
-            )}
-            {savingStatus === SavingStatus.Error && (
-              <div className='flex items-center gap-1.5 text-xs text-red-600'>
-                <AlertCircle className='h-3 w-3' />
-                Error saving
-              </div>
-            )}
-            {savingStatus === SavingStatus.Idle && (
-              <div className='text-xs text-muted-foreground'>Auto-save on</div>
-            )}
-          </div>
 
-          {/* Node/Edge count */}
-          <div className='flex items-center gap-2 border-r border-border pr-3 text-xs text-muted-foreground'>
-            <span>{nodes.length} nodes</span>
-            <span className='text-border'>|</span>
-            <span>{edges.length} edges</span>
-          </div>
-
-          {/* Undo/Redo */}
-          <div className='flex items-center gap-1 border-r border-border pr-3'>
-            <TooltipProvider>
-              <Tooltip delayDuration={150}>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    onClick={handleUndo}
-                    disabled={!canUndo || isRunning}
-                    className='h-8 w-8'
-                  >
-                    <Undo2 className='h-4 w-4' />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Undo (Cmd/Ctrl+Z)</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <TooltipProvider>
-              <Tooltip delayDuration={150}>
-                <TooltipTrigger asChild>
-                  <Button
-                    variant='ghost'
-                    size='icon'
-                    onClick={handleRedo}
-                    disabled={!canRedo || isRunning}
-                    className='h-8 w-8'
-                  >
-                    <Redo2 className='h-4 w-4' />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent>Redo (Cmd/Ctrl+Shift+Z)</TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-
-          {/* Manual Mode Toggle */}
-          <div className='flex items-center gap-2 border-r border-border pr-3'>
-            <Switch
-              id='manual-mode'
-              checked={manualModeEnabled}
-              onCheckedChange={handleManualModeToggle}
-              disabled={isRunning}
-            />
-            <Label
-              htmlFor='manual-mode'
-              className='cursor-pointer text-xs font-medium'
-            >
-              Manual
-            </Label>
-          </div>
-
-          {/* Partial Run Status */}
-          {manualModeEnabled && currentPartialRunId && (
-            <div className='flex items-center gap-2 border-r border-border pr-3'>
-              <Badge variant='secondary' className='text-xs'>
-                {executedStepsCount}/{stepNodes.length} steps
-              </Badge>
-              <Button
-                size='sm'
-                variant='ghost'
-                onClick={() => dispatch(resetPartialRun())}
-                className='h-6 px-2 text-xs'
-              >
-                Reset
-              </Button>
-            </div>
-          )}
-
-          {/* Copy Workflow Button */}
-          <TooltipProvider>
-            <Tooltip delayDuration={150}>
-              <TooltipTrigger asChild>
-                <Button
-                  variant='ghost'
-                  size='icon'
-                  onClick={handleCopyWorkflow}
-                  disabled={isRunning || nodes.length === 0}
-                  className='h-8 w-8'
-                  aria-label='Copy workflow configuration'
-                >
-                  <Copy className='h-4 w-4' />
-                </Button>
-              </TooltipTrigger>
-              <TooltipContent>
-                <p>Copy workflow to clipboard</p>
-              </TooltipContent>
-            </Tooltip>
-          </TooltipProvider>
-
-          <TooltipProvider>
-            <Tooltip delayDuration={150}>
-              <TooltipTrigger asChild>
-                <span>
+            {id && !manualModeEnabled && (
+              <div className='flex items-center gap-2'>
+                {enableRag && (
                   <Button
                     size='sm'
-                    onClick={handleSave}
+                    variant='outline'
+                    onClick={() => setBatchDialogOpen(true)}
+                    disabled={isRunning}
                     className='normal-case'
-                    disabled={isRunning || !hasAtLeastOneStep}
                   >
-                    Save
+                    Run Batch
                   </Button>
-                </span>
-              </TooltipTrigger>
-              {(isRunning || !hasAtLeastOneStep) && (
-                <TooltipContent>
-                  {isRunning
-                    ? 'Cannot save while a run is in progress'
-                    : 'Add at least one step to save'}
-                </TooltipContent>
-              )}
-            </Tooltip>
-          </TooltipProvider>
+                )}
+                <Button
+                  size='sm'
+                  variant='outline'
+                  onClick={handleRunWorkflow}
+                  disabled={isRunning || manualModeEnabled}
+                  className='normal-case'
+                >
+                  Run All
+                </Button>
+              </div>
+            )}
 
-          {/* Output Display Mode Toggle */}
-          {id && (
+            {/* Auto-save Status Indicator */}
+            <div className='flex min-w-[103px] items-center gap-2 border-x border-border px-3'>
+              {savingStatus === SavingStatus.Saving && (
+                <div className='flex items-center gap-1.5 text-xs text-muted-foreground'>
+                  <Loader2 className='h-3 w-3 animate-spin' />
+                  Saving...
+                </div>
+              )}
+              {savingStatus === SavingStatus.Saved && (
+                <div className='flex items-center gap-1.5 text-xs text-green-600'>
+                  <Check className='h-3 w-3' />
+                  Saved
+                </div>
+              )}
+              {savingStatus === SavingStatus.Error && (
+                <div className='flex items-center gap-1.5 text-xs text-red-600'>
+                  <AlertCircle className='h-3 w-3' />
+                  Error saving
+                </div>
+              )}
+              {savingStatus === SavingStatus.Idle && (
+                <div className='text-xs text-muted-foreground'>
+                  Auto-save on
+                </div>
+              )}
+            </div>
+
+            {/* Node/Edge count */}
+            <div className='flex items-center gap-2 border-r border-border pr-3 text-xs text-muted-foreground @max-6xl:hidden'>
+              <span>{nodes.length} nodes</span>
+              <span className='text-border'>|</span>
+              <span>{edges.length} edges</span>
+            </div>
+
+            {/* Undo/Redo */}
+            <div className='flex items-center gap-1 border-r border-border pr-3'>
+              <TooltipProvider>
+                <Tooltip delayDuration={150}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      onClick={handleUndo}
+                      disabled={!canUndo || isRunning}
+                      className='h-8 w-8'
+                    >
+                      <Undo2 className='h-4 w-4' />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Undo (Cmd/Ctrl+Z)</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip delayDuration={150}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      onClick={handleRedo}
+                      disabled={!canRedo || isRunning}
+                      className='h-8 w-8'
+                    >
+                      <Redo2 className='h-4 w-4' />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Redo (Cmd/Ctrl+Shift+Z)</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+
+            {/* Manual Mode Toggle */}
             <div className='flex items-center gap-2 border-r border-border pr-3'>
               <Switch
-                id='output-mode'
-                checked={outputDisplayMode === OutputDisplayMode.Nodes}
-                onCheckedChange={handleOutputDisplayModeToggle}
+                id='manual-mode'
+                checked={manualModeEnabled}
+                onCheckedChange={handleManualModeToggle}
+                disabled={isRunning}
               />
               <Label
-                htmlFor='output-mode'
+                htmlFor='manual-mode'
                 className='cursor-pointer text-xs font-medium'
               >
-                Node Output
+                Manual
               </Label>
             </div>
-          )}
 
-          {/* Peek Execution Button - shows latest run or current execution */}
-          {id && canViewExecutionPanel && (
+            {/* Partial Run Status */}
+            {manualModeEnabled && currentPartialRunId && (
+              <div className='flex items-center gap-2 border-r border-border pr-3'>
+                <Badge variant='secondary' className='text-xs'>
+                  {executedStepsCount}/{stepNodes.length} steps
+                </Badge>
+                <Button
+                  size='sm'
+                  variant='ghost'
+                  onClick={() => dispatch(resetPartialRun())}
+                  className='h-6 px-2 text-xs'
+                >
+                  Reset
+                </Button>
+              </div>
+            )}
+
+            {/* Copy Workflow Button */}
             <TooltipProvider>
               <Tooltip delayDuration={150}>
                 <TooltipTrigger asChild>
                   <Button
                     variant='ghost'
                     size='icon'
-                    onClick={handleViewExecution}
+                    onClick={handleCopyWorkflow}
+                    disabled={isRunning || nodes.length === 0}
                     className='h-8 w-8'
-                    aria-label={
-                      isRunning ? 'View execution' : 'View latest execution'
-                    }
+                    aria-label='Copy workflow configuration'
                   >
-                    <Eye className='h-4 w-4' />
+                    <Copy className='h-4 w-4' />
                   </Button>
                 </TooltipTrigger>
                 <TooltipContent>
-                  <p>{isRunning ? 'View execution' : 'View latest run'}</p>
+                  <p>Copy workflow to clipboard</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-          )}
 
-          {id && manualModeEnabled && (
             <TooltipProvider>
               <Tooltip delayDuration={150}>
                 <TooltipTrigger asChild>
                   <span>
                     <Button
                       size='sm'
-                      variant='outline'
-                      onClick={handleRunNextStep}
-                      disabled={isRunning || !nextStepNodeId}
-                      className='gap-1.5 normal-case'
+                      onClick={handleSave}
+                      className='normal-case'
+                      disabled={isRunning || !hasAtLeastOneStep}
                     >
-                      <SkipForward className='h-3.5 w-3.5' />
-                      Run Next Step
+                      Save
                     </Button>
                   </span>
                 </TooltipTrigger>
-                {!nextStepNodeId && !isRunning && (
+                {(isRunning || !hasAtLeastOneStep) && (
                   <TooltipContent>
-                    <p>All steps have been executed</p>
+                    {isRunning
+                      ? 'Cannot save while a run is in progress'
+                      : 'Add at least one step to save'}
                   </TooltipContent>
                 )}
               </Tooltip>
             </TooltipProvider>
-          )}
 
-          {id && !manualModeEnabled && (
-            <div className='flex items-center gap-2'>
-              {enableRag && (
-                <Button
-                  size='sm'
-                  variant='outline'
-                  onClick={() => setBatchDialogOpen(true)}
-                  disabled={isRunning}
-                  className='normal-case'
+            {/* Output Display Mode Toggle */}
+            {id && (
+              <div className='flex items-center gap-2 border-r border-border pr-3'>
+                <Switch
+                  id='output-mode'
+                  checked={outputDisplayMode === OutputDisplayMode.Nodes}
+                  onCheckedChange={handleOutputDisplayModeToggle}
+                />
+                <Label
+                  htmlFor='output-mode'
+                  className='cursor-pointer text-xs font-medium'
                 >
-                  Run Batch
-                </Button>
-              )}
-              <Button
-                size='sm'
-                variant='outline'
-                onClick={handleRunWorkflow}
-                disabled={isRunning || manualModeEnabled}
-                className='normal-case'
-              >
-                Run All
-              </Button>
-            </div>
-          )}
-        </div>
-      </div>
+                  Node Output
+                </Label>
+              </div>
+            )}
+
+            {/* Peek Execution Button - shows latest run or current execution */}
+            {id && canViewExecutionPanel && (
+              <TooltipProvider>
+                <Tooltip delayDuration={150}>
+                  <TooltipTrigger asChild>
+                    <Button
+                      variant='ghost'
+                      size='icon'
+                      onClick={handleViewExecution}
+                      className='h-8 w-8'
+                      aria-label={
+                        isRunning ? 'View execution' : 'View latest execution'
+                      }
+                    >
+                      <Eye className='h-4 w-4' />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    <p>{isRunning ? 'View execution' : 'View latest run'}</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+          </BuilderToolbar>
+          <BatchProgressPanel />
+        </WorkflowBuilder>
+      </ReactFlowProvider>
 
       <BatchFileSelectDialog
         isOpen={batchDialogOpen}
@@ -638,7 +624,6 @@ const WorkflowEditPage = () => {
         onConfirm={handleBatchRun}
         isRunning={isRunning}
       />
-      <BatchProgressPanel />
     </div>
   )
 }

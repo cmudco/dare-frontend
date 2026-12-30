@@ -68,6 +68,11 @@ export interface DeleteProjectRequest {
   deleteConversations: boolean
 }
 
+export interface DeletedProject extends DeleteProjectRequest {
+  /** The chats that were deleted with it. */
+  conversationIds: string[]
+}
+
 export interface MoveConversationsRequest {
   conversationIds: string[]
   /** Null files the chats back into the main list. */

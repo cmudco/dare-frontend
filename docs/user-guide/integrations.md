@@ -28,4 +28,4 @@ In **Manual** and **Augmented** mode, DARE shows you what will be sent and waits
 
 ### Fix a connection that stopped working
 
-Open the service in **Settings → Integrations**, disconnect it and connect again; sign-ins can expire. You can also ask **Ask DARE** which services are connected and what the last error was.
+Sign-ins can expire. When a service stops accepting yours, a card tells you, and **Connect again** takes you to **Settings → Integrations**: open the service, disconnect it and connect again. Another card tells you when a service didn't answer and your reply went on without it. You can also ask **Ask DARE** which services are connected and what the last error was.

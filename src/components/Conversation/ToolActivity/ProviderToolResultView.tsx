@@ -1,6 +1,6 @@
 import React from 'react'
 import { ExternalLink, FileText } from 'lucide-react'
-import type { ProviderToolResult } from '@/redux/types/dareToolResults'
+import type { ProviderToolResult } from '@/redux/types/toolResults'
 
 interface ProviderToolResultViewProps {
   result: ProviderToolResult

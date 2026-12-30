@@ -260,7 +260,7 @@ const ModelPicker: React.FC<{ openRequest: number }> = ({ openRequest }) => {
                 {responders.length}
               </span>
               {active && (
-                <span className='hidden text-xs whitespace-nowrap tabular-nums opacity-70 @lg:inline'>
+                <span className='hidden text-xs whitespace-nowrap tabular-nums opacity-70 @3xl/box:inline'>
                   {formatEstimateCost(estimate.costUsd)}
                 </span>
               )}

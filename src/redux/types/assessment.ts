@@ -73,6 +73,8 @@ export interface TranscriptRow {
   role: TranscriptRole
   model: string
   text: string
+  /** What the reply made: "Visual: Park visits; Page: Trail map". Empty for none. */
+  made: string
   /** The first wording of a message that was later edited or regenerated. */
   originalText: string
   isEdited: boolean
