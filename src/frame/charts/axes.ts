@@ -86,7 +86,7 @@ const SECOND_SCALE = {
 
 export const verticalAxis = <Some extends Axis>(
   axis: Some,
-  isSecond: boolean,
+  { isSecond, isAlone }: { isSecond: boolean; isAlone: boolean },
   { width }: Size,
   room: Room
 ): Some => {
@@ -97,11 +97,15 @@ export const verticalAxis = <Some extends Axis>(
     nameTextStyle: { align: 'left' },
     ...(isSecond && SECOND_SCALE),
   }
-  if (!hasNames(axis)) return { ...axis, ...place }
+  const margin = GAP + room.besideNames
+  const axisLabel = { ...axis.axisLabel, margin }
+  if (!hasNames(axis)) {
+    // Only from a scale on the left is it known how far it has to move.
+    const canMove = isAlone && axis.position !== 'right'
+    return { ...axis, ...place, ...(canMove && { axisLabel }) }
+  }
   const format = nameFormat(axis)
   const formatter: NameFormat = (...given) =>
     wrapWords(format(...given), NAME_SIZE, Math.min(150, width * 0.28))
-  const margin = GAP + room.besideNames
-  const axisLabel = { ...axis.axisLabel, margin, formatter }
-  return { ...axis, ...place, axisLabel }
+  return { ...axis, ...place, axisLabel: { ...axisLabel, formatter } }
 }

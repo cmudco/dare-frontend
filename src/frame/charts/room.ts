@@ -42,13 +42,18 @@ const boxesIn = (chart: EChartsType, layer: number) =>
       const box = shape.getBoundingRect().clone()
       box.applyTransform(shape.transform)
       const { x, y, width, height } = box
+      // ECharts names the shape of an axis title so.
+      const isTitle = shape.parent?.anid === 'name'
       // Letters reach below their box.
-      return { left: x, top: y, right: x + width, bottom: y + height + 3 }
+      const bottom = y + height + 3
+      return { left: x, top: y, right: x + width, bottom, isTitle }
     })
 
 type Box = ReturnType<typeof boxesIn>[number]
 
+/** A title moves together with the labels, so it cannot give way to them. */
 const isTooClose = (name: Box, label: Box) =>
+  !name.isTitle &&
   name.left < label.right &&
   label.left < name.right + GAP &&
   name.top < label.bottom &&

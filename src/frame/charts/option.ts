@@ -1,6 +1,7 @@
 import { helper } from 'echarts/core'
 import type { Margins, Size } from './geometry'
 import { hasNames, horizontalAxis, verticalAxis } from './axes'
+import { dotNames } from './dots'
 import { listOf, type ChartOption, type ItemOf } from './echarts'
 import { fullHeight, LAYER, type Room } from './room'
 import { LEAST_RADIUS, pieCenters, placeSeries } from './series'
@@ -116,7 +117,15 @@ const axesFor = (option: ChartOption, types: string[]) => {
       return below[index](width, room)
     }),
     yAxis: yAxes.map((axis, index) =>
-      verticalAxis(axis, index > 0 && !axis.gridIndex, size, room)
+      verticalAxis(
+        axis,
+        {
+          isSecond: index > 0 && !axis.gridIndex,
+          isAlone: yAxes.length === 1,
+        },
+        size,
+        room
+      )
     ),
   })
 }
@@ -134,6 +143,8 @@ export const dareOption = (option: ChartOption, { width, height }: Size) => {
   const tooltip = tooltipFor(option.tooltip, types)
   const legend = oneLegend(listOf(option.legend))
   const [scales, radars] = [listOf(option.visualMap), listOf(option.radar)]
+  const nameDots = dotNames(width)
+  const boxWidths = new Map<number, number>()
 
   return (room: Room): ChartOption => {
     const size = { width, height: fullHeight(height, room) }
@@ -145,6 +156,8 @@ export const dareOption = (option: ChartOption, { width, height }: Size) => {
       endLabels,
       isAlone: series.length === 1,
       pieCenters: pieCenters(series, width),
+      nameDot: nameDots(),
+      boxWidths,
     }
     const grid = gridsIn(listOf(option.grid ?? {}), margins)
     return {
