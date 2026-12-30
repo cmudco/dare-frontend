@@ -91,6 +91,8 @@ export const chartTheme = (colors: Colors) => {
       symbolSize: 10,
       itemStyle: { ...outline, opacity: 1 },
       label: { ...label, position: 'top' },
+      // A name without a place shows once its dot is under the pointer.
+      emphasis: { label: { fontSize: label.fontSize } },
     },
     pie: {
       ...MOTION,
@@ -111,7 +113,10 @@ export const chartTheme = (colors: Colors) => {
       nodeClick: false,
       breadcrumb: { show: false },
       itemStyle: { borderColor: colors.background, gapWidth: 2 },
-      label: { fontSize: 13, lineHeight: 17, overflow: 'break' },
+      label: { lineHeight: 17 },
+      // Inside, ECharts finds a color that can be read on the box.
+      upperLabel: { position: 'insideLeft', formatter: '{b}' },
+      emphasis: { upperLabel: { position: 'insideLeft' } },
     },
     boxplot: { itemStyle: { color: colors.background, borderWidth: 1.5 } },
   }

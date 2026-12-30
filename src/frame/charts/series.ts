@@ -1,7 +1,9 @@
-import { number } from 'echarts/core'
+import { format, number } from 'echarts/core'
 import type { Margins, Size } from './geometry'
+import type { dotNames } from './dots'
 import { listOf, type ChartOption, type ItemOf } from './echarts'
 import { GAP } from './room'
+import { textWidth, wrapWords } from './text'
 
 type Series = ItemOf<ChartOption['series']>
 type SeriesOf<Type> = Extract<Series, { type?: Type }>
@@ -15,11 +17,24 @@ export interface Frame extends Size {
   isAlone: boolean
   /** Where the pies stand, in pixels from the left. */
   pieCenters: number[]
+  nameDot: ReturnType<ReturnType<typeof dotNames>>
+  /** The widths of the boxes of a treemap, from the look before. */
+  boxWidths: Map<number, number>
 }
 
 type Placer<Type> = (series: SeriesOf<Type>, frame: Frame) => Series
 
 const HIDE_OVERLAP = { hideOverlap: true }
+
+/** With a size of its own, a series would reach past the margins. */
+const within = (margins: Margins) => ({
+  ...margins,
+  width: undefined,
+  height: undefined,
+})
+
+const longestWord = (text: string, size: number) =>
+  Math.max(...text.split(/\s/).map((word) => textWidth(word, size)))
 
 /** ECharts moves a label only once it has an x of its own. */
 const movable = ({ x }: { x: number }) =>
@@ -104,7 +119,7 @@ const placePie: Placer<'pie'> = (series, frame) => {
       : (parseFloat(length) / 100) * reach
   return {
     ...series,
-    ...margins,
+    ...within(margins),
     ...(hasNamesInside && { label: { color: undefined, ...label } }),
     // The source may have left room for a legend, which stands on top here.
     ...(isAlone && { center: ['50%', isHalfRing ? '100%' : '50%'] }),
@@ -112,16 +127,76 @@ const placePie: Placer<'pie'> = (series, frame) => {
   }
 }
 
-/** A label wraps before the next of up to four columns of nodes. */
+/** Each node stands one column after the last that leads to it. */
+const columnsOf = ({ links, edges = links }: SeriesOf<'sankey'>) => {
+  const columns = new Map<unknown, number>()
+  const columnOf = (node: unknown) => columns.get(node) ?? 1
+  // The longest way has at most all links.
+  edges?.forEach(() =>
+    edges.forEach(({ source, target }) =>
+      columns.set(target, Math.max(columnOf(target), columnOf(source) + 1))
+    )
+  )
+  return Math.max(...columns.values())
+}
+
+/** A label wraps before the next column of nodes, but not within a word. */
 const placeSankey: Placer<'sankey'> = (series, { width, margins }) => {
+  const { label, nodeWidth = 12 } = series
   const end = width - margins.right
+  const toNext = Math.min(width / 4, end / (columnsOf(series) - 1))
+  const room = toNext - nodeWidth - 1.5 * GAP
+  const size = Number(label?.fontSize ?? 12)
   return {
     ...series,
-    ...margins,
-    labelLayout: ({ rect, labelRect }) =>
-      rect.x + rect.width > end - 1
-        ? { width: width / 4, ...movable(labelRect) }
-        : { width: width / 4 - 3 * GAP },
+    ...within(margins),
+    labelLayout: ({ dataType, rect, labelRect, text }) => {
+      if (dataType === 'edge') return {}
+      const word = longestWord(`${text}`, size) + GAP / 2
+      return rect.x + rect.width > end - 1
+        ? { width: Math.max(width / 4, word), ...movable(labelRect) }
+        : { width: Math.max(room, word), ...HIDE_OVERLAP }
+    },
+  }
+}
+
+type BoxLabel = NonNullable<SeriesOf<'treemap'>['label']>
+type BoxFormat = Exclude<BoxLabel['formatter'], string | undefined>
+
+const boxFormat = ({ formatter = '{b}' }: BoxLabel): BoxFormat =>
+  typeof formatter === 'string'
+    ? (box) => format.formatTpl(formatter, box)
+    : formatter
+
+const BOX_PADDING = 3
+/** In less, only two letters of a name would show. */
+const LEAST_BOX = 40
+
+/** A name wraps between its words; of a word too long, the start is shown. */
+const placeTreemap: Placer<'treemap'> = (series, { margins, boxWidths }) => {
+  const label = { fontSize: 13, ...series.label }
+  const textOf = boxFormat(label)
+  const formatter: BoxFormat = (box) => {
+    const width = boxWidths.get(box.dataIndex) ?? Infinity
+    const size = Number(label.fontSize)
+    if (width < LEAST_BOX) return ''
+    // As wide as in bold, which it may be.
+    return wrapWords(`${textOf(box) ?? ''}`, size, width - 2 * BOX_PADDING, 600)
+  }
+  return {
+    ...series,
+    ...within(margins),
+    label: {
+      color: undefined,
+      ...label,
+      formatter,
+      padding: BOX_PADDING,
+      overflow: 'truncate',
+    },
+    labelLayout: ({ dataIndex, rect }) => {
+      if (dataIndex !== undefined) boxWidths.set(dataIndex, rect.width)
+      return {}
+    },
   }
 }
 
@@ -130,20 +205,25 @@ const placeOther = (series: Series): Series => ({
   labelLayout: HIDE_OVERLAP,
 })
 
-type Points = 'scatter' | 'heatmap' | 'radar' | 'boxplot' | 'custom'
-type SeriesType = 'line' | 'bar' | 'pie' | 'sankey' | 'treemap' | Points
+type SeriesType =
+  | 'line'
+  | 'bar'
+  | 'pie'
+  | 'sankey'
+  | 'treemap'
+  | 'scatter'
+  | 'heatmap'
+  | 'radar'
+  | 'boxplot'
+  | 'custom'
 
 const PLACERS: { [Type in SeriesType]: Placer<Type> } = {
   line: placeLine,
   bar: placeBar,
   pie: placePie,
   sankey: placeSankey,
-  treemap: (series, { margins }) => ({
-    ...series,
-    ...margins,
-    label: { color: undefined, ...series.label },
-  }),
-  scatter: placeOther,
+  treemap: placeTreemap,
+  scatter: (series, { nameDot }) => ({ ...series, labelLayout: nameDot }),
   heatmap: placeOther,
   radar: placeOther,
   boxplot: placeOther,
