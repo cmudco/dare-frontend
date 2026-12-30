@@ -96,6 +96,7 @@ export const store = configureStore({
         typeof action.type === 'string' &&
         action.type.startsWith('conversation/') &&
         (action.type.includes('saveDraftForConversation') ||
+          action.type.includes('questionPrepared') ||
           action.type.includes('clearDraftForConversation') ||
           action.type.includes('clearOldDrafts'))
       ) {

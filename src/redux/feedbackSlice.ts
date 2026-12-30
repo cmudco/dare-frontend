@@ -1,28 +1,16 @@
 import { createSlice, PayloadAction } from '@reduxjs/toolkit'
-import confetti from 'canvas-confetti'
 import { captureScreenshot, submitFeedback } from './asyncThunks/feedback'
 import {
   Emotion,
   FeedbackCategory,
   FeedbackStep,
   FeedbackState,
-  HelpTab,
-} from './types/feedback'
-
-// Re-export types for convenience
-export type {
-  Emotion,
-  FeedbackCategory,
-  FeedbackStep,
-  FeedbackData,
-  FeedbackContext,
-  FeedbackPayload,
-  FeedbackState,
+  HubTab,
 } from './types/feedback'
 
 const initialState: FeedbackState = {
   isOpen: false,
-  tab: HelpTab.CHAT,
+  tab: HubTab.CHAT,
   currentStep: 'emotion',
   direction: 1,
   data: {
@@ -42,24 +30,8 @@ const STEP_ORDER: FeedbackStep[] = [
   'thankyou',
 ]
 
-// Helper function for confetti on emotion selection
-const triggerConfetti = () => {
-  const colors = ['#EE183C', '#10B981', '#3B82F6', '#F59E0B', '#8B5CF6']
-  confetti({
-    particleCount: 30,
-    spread: 60,
-    origin: { x: 0.9, y: 0.8 },
-    colors,
-    ticks: 100,
-    gravity: 1.2,
-    scalar: 0.8,
-    shapes: ['circle', 'square'],
-    disableForReducedMotion: true,
-  })
-}
-
 /** Opens the sidebar on a view; a form that was sent or closed starts afresh. */
-const show = (state: FeedbackState, tab: HelpTab): FeedbackState =>
+const show = (state: FeedbackState, tab: HubTab): FeedbackState =>
   state.isOpen && state.currentStep !== 'thankyou'
     ? { ...state, tab }
     : { ...initialState, isOpen: true, tab }
@@ -69,27 +41,20 @@ const feedbackSlice = createSlice({
   initialState,
   reducers: {
     // What it showed stays while it slides out.
-    closeFeedback: (state) => {
+    hubClosed: (state) => {
       state.isOpen = false
     },
-    feedbackTabChanged: (state, action: PayloadAction<HelpTab>) =>
+    hubOpened: (state, action: PayloadAction<HubTab>) =>
       show(state, action.payload),
     /** A problem Ask DARE could not solve, written up for the team to check. */
     reportDrafted: (state, action: PayloadAction<string>) => {
-      state.tab = HelpTab.FEEDBACK
+      state.tab = HubTab.FEEDBACK
       state.currentStep = 'details'
       state.data = {
         emotion: 'confused',
         category: 'bug',
         message: action.payload,
         screenshot: null,
-      }
-    },
-    nextStep: (state) => {
-      const currentIndex = STEP_ORDER.indexOf(state.currentStep)
-      if (currentIndex < STEP_ORDER.length - 1) {
-        state.direction = 1
-        state.currentStep = STEP_ORDER[currentIndex + 1]
       }
     },
     prevStep: (state) => {
@@ -99,19 +64,8 @@ const feedbackSlice = createSlice({
         state.currentStep = STEP_ORDER[currentIndex - 1]
       }
     },
-    goToStep: (state, action: PayloadAction<FeedbackStep>) => {
-      const currentIndex = STEP_ORDER.indexOf(state.currentStep)
-      const targetIndex = STEP_ORDER.indexOf(action.payload)
-      state.direction = targetIndex > currentIndex ? 1 : -1
-      state.currentStep = action.payload
-    },
     setEmotion: (state, action: PayloadAction<Emotion>) => {
       state.data.emotion = action.payload
-
-      // Trigger confetti for positive emotions (side effect handled in component)
-      if (action.payload === 'love' || action.payload === 'happy') {
-        triggerConfetti()
-      }
 
       // Auto-advance to category step
       state.direction = 1
@@ -164,12 +118,10 @@ const feedbackSlice = createSlice({
 })
 
 export const {
-  closeFeedback,
-  feedbackTabChanged,
+  hubClosed,
+  hubOpened,
   reportDrafted,
-  nextStep,
   prevStep,
-  goToStep,
   setEmotion,
   setCategory,
   setMessage,

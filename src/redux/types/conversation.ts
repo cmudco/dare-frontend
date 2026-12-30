@@ -788,6 +788,8 @@ export interface ConversationState {
   showDropdown: boolean
   hoveredModel: string | null
   conversationInput: string
+  /** The message being changed in the message box. */
+  editMessageId: string | null
   // Full catalog of DB-backed LLMs, used by configurator surfaces (Agents,
   // ModelCards). Populated from `/api/llms/all_models/`.
   allModels: LLMModel[]

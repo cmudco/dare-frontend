@@ -21,7 +21,7 @@ const LOOKS: Record<NotificationCategory, { Icon: LucideIcon; color: string }> =
     [NotificationCategory.INFO]: { Icon: Info, color: 'text-primary' },
     [NotificationCategory.SUCCESS]: {
       Icon: CheckCircle2,
-      color: 'text-emerald-600 dark:text-emerald-400',
+      color: 'text-success',
     },
     [NotificationCategory.WARNING]: {
       Icon: AlertCircle,

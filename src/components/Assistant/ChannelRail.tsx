@@ -4,7 +4,7 @@ import ProjectIcon from '@/components/Projects/ProjectIcon'
 import { cn } from '@/lib/utils'
 import { selectAssistant } from '@/redux/assistantSlice'
 import { showChannel } from '@/redux/asyncThunks/askDare'
-import { feedbackTabChanged } from '@/redux/feedbackSlice'
+import { hubOpened } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { selectUnseenByProject, selectUnseenNews } from '@/redux/hubSelectors'
 import {
@@ -14,7 +14,7 @@ import {
   channelKey,
   type Channel,
 } from '@/redux/types/channel'
-import { HelpTab } from '@/redux/types/feedback'
+import { HubTab } from '@/redux/types/feedback'
 import type { Project } from '@/redux/types/project'
 import { ProjectIconKey } from '@/utils/constants/project'
 
@@ -155,7 +155,7 @@ export const ChannelRail = () => {
         type='button'
         aria-label='Feedback for the DARE team'
         title='Feedback for the DARE team'
-        onClick={() => dispatch(feedbackTabChanged(HelpTab.FEEDBACK))}
+        onClick={() => dispatch(hubOpened(HubTab.FEEDBACK))}
         className='flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-accent hover:text-foreground'
       >
         <MessageSquareText className='h-4.5 w-4.5' aria-hidden />

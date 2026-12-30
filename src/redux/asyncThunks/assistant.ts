@@ -1,5 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
-import { ProposalCommand, ProposalStatus } from '@/utils/constants/assistant'
+import { changesData, type ProposalCommand } from '@/utils/constants/assistant'
 import {
   getAssistantChatsAPI,
   openChannelAPI,
@@ -8,7 +8,6 @@ import {
 import { getConversationAPI } from '@/api/conversation'
 import type {
   AssistantChat,
-  AssistantMessage,
   AssistantProposal,
   AssistantThread,
 } from '@/schemas/assistantSocket'
@@ -58,6 +57,8 @@ export interface ProposalCommandRequest {
   actionId?: string
   /** Apply only: create_agent action id -> the offered model the user picked. */
   modelChoices?: Record<string, string>
+  /** Apply only: the price the card shows. */
+  priceUsd?: number | null
 }
 
 /** The slices a refresh reads; the root type would refer back to this file. */
@@ -73,10 +74,6 @@ interface OpenChat {
   files: MyFile[]
   libraries: SharedLibrary[]
 }
-
-/** In Automated mode a reply arrives with its changes already made. */
-export const hasAppliedChanges = (message: AssistantMessage) =>
-  message.proposals.some(({ status }) => status !== ProposalStatus.PENDING)
 
 /**
  * Anything Ask DARE can change may have changed; reload the views of it.
@@ -96,6 +93,8 @@ export const refreshChangedViews = createAsyncThunk<
   dispatch(getAgents())
   dispatch(getPrompts())
   dispatch(getWorkflows())
+  // The channel of a deleted project goes on as a chat.
+  dispatch(fetchAssistantChats())
   Object.keys(getState().project.chats).forEach((projectId) =>
     dispatch(fetchProjectChats(Number(projectId)))
   )
@@ -118,20 +117,13 @@ export const runProposalCommand = createAsyncThunk<
   { state: RootState; rejectValue: string }
 >(
   'assistant/runProposalCommand',
-  async ({ proposalId, command, actionId, modelChoices }, thunkAPI) => {
+  async ({ proposalId, command, actionId, ...choices }, thunkAPI) => {
     try {
-      const proposal = await runProposalCommandAPI(
-        proposalId,
-        command,
-        actionId ? [actionId] : undefined,
-        modelChoices
-      )
-      if (
-        command === ProposalCommand.APPLY ||
-        command === ProposalCommand.UNDO
-      ) {
-        thunkAPI.dispatch(refreshChangedViews())
-      }
+      const proposal = await runProposalCommandAPI(proposalId, command, {
+        ...choices,
+        actionIds: actionId ? [actionId] : undefined,
+      })
+      if (changesData(command)) thunkAPI.dispatch(refreshChangedViews())
       return proposal
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)

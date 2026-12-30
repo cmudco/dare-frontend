@@ -6,9 +6,11 @@ import {
 import { getNotifications, markAsRead } from '@/api/notifications'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 import {
+  isAskedByChat,
   isProblem,
   isUnread,
   jobPopped,
+  leadsTo,
   needsUser,
   notificationReceived,
 } from '@/redux/notificationSlice'
@@ -62,8 +64,15 @@ const TOAST_TYPES: Record<NotificationCategory, ToastType> = {
   [NotificationCategory.DESTRUCTIVE]: 'error',
 }
 
-const leadsTo = (news: Notification, pathname: string) =>
-  news.actionUrl?.split('?')[0] === pathname
+/** The user takes the step the news names, which deals with it. */
+export const newsOpened =
+  (id: number): ThunkAction<void, RootState, unknown, UnknownAction> =>
+  (dispatch, getState) => {
+    const news = getState().notification.notifications.find(
+      (item) => item.id === id
+    )
+    if (news && !isAskedByChat(news)) void dispatch(markNewsAsReadThunk([id]))
+  }
 
 /** The user is looking at what the news says went well: that is having read it. */
 export const readNewsAbout =
@@ -75,6 +84,14 @@ export const readNewsAbout =
       )
       .map(({ id }) => id)
     if (ids.length > 0) void dispatch(markNewsAsReadThunk(ids))
+  }
+
+/** Lists what came before the user was here, some of it about the page they open. */
+export const catchUpOnNews =
+  (): ThunkAction<Promise<void>, RootState, unknown, UnknownAction> =>
+  async (dispatch) => {
+    await dispatch(fetchNotifications({ includeRead: true }))
+    dispatch(readNewsAbout(window.location.pathname))
   }
 
 /** Lists the news and, unless it would only get in the way, pops it up. */

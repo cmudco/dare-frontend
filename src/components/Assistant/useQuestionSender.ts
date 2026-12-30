@@ -1,5 +1,4 @@
 import { useEffect } from 'react'
-import { useLocation } from 'react-router-dom'
 import {
   assistantQuestionsDropped,
   selectAssistant,
@@ -13,7 +12,6 @@ import { SuggestionAnswer } from '@/utils/constants/suggestion'
 /** Sends a waiting question once its chat, the connection and the model are free. */
 export const useQuestionSender = () => {
   const dispatch = useAppDispatch()
-  const { pathname } = useLocation()
   const { waitingQuestions, connection, answeringThreadId } =
     useAppSelector(selectAssistant)
   const limitReached = useAppSelector(selectAssistantLimitReached)
@@ -27,12 +25,12 @@ export const useQuestionSender = () => {
       dispatch(assistantQuestionsDropped())
       return
     }
-    const { threadId, text, suggestion, newsId } = next
+    const { threadId, text, suggestion, newsId, path } = next
     dispatch(
       assistantSocketSend({
         threadId,
         message: text,
-        path: pathname,
+        path,
         notificationId: newsId,
       })
     )
@@ -40,5 +38,5 @@ export const useQuestionSender = () => {
       dispatch(
         answerSuggestion({ suggestion, answer: SuggestionAnswer.ACCEPTED })
       )
-  }, [next, isFree, limitReached, pathname, dispatch])
+  }, [next, isFree, limitReached, dispatch])
 }

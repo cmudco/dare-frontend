@@ -7,12 +7,8 @@ import {
 } from '@/components/ui/collapsible'
 import { cn } from '@/lib/utils'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import {
-  selectSuggestions,
-  suggestionKey,
-  suggestionsSeen,
-} from '@/redux/suggestionSlice'
-import { SuggestionBody } from './SuggestionBody'
+import { selectSuggestions, suggestionsSeen } from '@/redux/suggestionSlice'
+import { SuggestionDeck } from './SuggestionDeck'
 
 interface SuggestionListProps {
   /** Folded while a conversation is under way or there is news to read first. */
@@ -35,10 +31,10 @@ export const SuggestionList = ({ folded }: SuggestionListProps) => {
     <Collapsible
       open={open}
       onOpenChange={setPicked}
-      className='border-t border-border'
+      className='flex min-h-0 flex-col border-t border-border'
       data-testid='suggestion-list'
     >
-      <CollapsibleTrigger className='flex w-full items-center justify-between px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'>
+      <CollapsibleTrigger className='flex w-full shrink-0 items-center justify-between px-4 py-2 text-xs font-medium text-muted-foreground transition-colors hover:text-foreground'>
         {suggestions.length === 1
           ? '1 thing worth a look'
           : `${suggestions.length} things worth a look`}
@@ -49,17 +45,8 @@ export const SuggestionList = ({ folded }: SuggestionListProps) => {
           )}
         />
       </CollapsibleTrigger>
-      <CollapsibleContent>
-        <ul className='max-h-56 space-y-2 overflow-y-auto px-3 pb-3'>
-          {suggestions.map((suggestion) => (
-            <li
-              key={suggestionKey(suggestion)}
-              className='rounded-lg border border-border bg-card p-3'
-            >
-              <SuggestionBody suggestion={suggestion} />
-            </li>
-          ))}
-        </ul>
+      <CollapsibleContent className='min-h-0 overflow-x-hidden overflow-y-auto px-3 pb-3'>
+        <SuggestionDeck suggestions={suggestions} />
       </CollapsibleContent>
     </Collapsible>
   )

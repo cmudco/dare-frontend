@@ -30,7 +30,7 @@ import { debugLog } from '@/utils/debugLogger'
 import { getWallets } from '@/redux/asyncThunks/billing'
 import { fetchConversationMessages } from '@/redux/asyncThunks/conversation'
 import {
-  fetchNotifications,
+  catchUpOnNews,
   receiveNotification,
 } from '@/redux/asyncThunks/notification'
 import { receiveArtifact } from '@/redux/asyncThunks/receivedArtifacts'
@@ -307,7 +307,7 @@ export function createSocketMiddleware(): Middleware {
           )
           dispatch({ type: 'websocket/connected' })
           // From here on news is pushed; this is what came before.
-          void dispatch(fetchNotifications({ includeRead: true }))
+          void dispatch(catchUpOnNews())
 
           const activeId = (store.getState() as RootState).conversation
             .activeConversation?.conversationId

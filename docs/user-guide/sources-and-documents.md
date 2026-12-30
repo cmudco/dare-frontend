@@ -94,6 +94,14 @@ These are search choices, separate from **Basic** and **Advanced** upload proces
 
 Start with the current values, then change one setting at a time. If a response offers **Show Matched Snippets**, open it and check the passages against your question. The control appears only when snippets were returned. A high score describes a match, not whether the model's claim is correct.
 
+### Sort files into folders
+
+Choose **New folder** on the [Sources](/files) page. To fill it, select files in the list and choose **Add to folder**. A file can be in several folders.
+
+To rename or delete a folder, point at its card, open the menu with the three dots and choose **Rename** or **Delete folder**. When the folder holds files, DARE asks what to do with them: keep them, just outside the folder, or delete them too. Deleted files go to **Recently deleted**, where you can restore them.
+
+**Ask DARE** can sort your files into folders by what they are about, rename folders and take files out of them. It can't delete a folder; that step is yours.
+
 ### Try a document exercise
 
 Copy the following into a plain text file named `workshop-note.txt`, then upload it through **Sources**:

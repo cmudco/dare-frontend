@@ -21,6 +21,7 @@ export enum AssistantStepStatus {
 }
 
 export const START_PAGE_TOUR_TOOL = 'start_page_tour'
+export const OFFER_NEXT_STEPS_TOOL = 'offer_next_steps'
 
 export enum ProposalStatus {
   PENDING = 'pending',
@@ -48,7 +49,6 @@ export enum ProposalActionType {
   ADD_GRAPH_TO_CHATS = 'add_graph_to_chats',
   REMOVE_GRAPH_FROM_CHATS = 'remove_graph_from_chats',
   SEARCH_FILES_IN_CHATS = 'search_files_in_chats',
-  SET_MAX_TOKENS = 'set_max_tokens',
   REPROCESS_FILES = 'reprocess_files',
   CREATE_AGENT = 'create_agent',
   RUN_ACTION = 'run_action',
@@ -68,6 +68,17 @@ export enum ProposalCommand {
   UNDO = 'undo',
   DISCARD = 'discard',
   RESTORE = 'restore',
+}
+
+/** The others only move the card. */
+export const changesData = (command: ProposalCommand) =>
+  command === ProposalCommand.APPLY || command === ProposalCommand.UNDO
+
+/** What an agent Ask DARE proposes can have on besides web search. */
+export enum AgentTool {
+  WEB_FETCH = 'web_fetch_enabled',
+  CODE_SANDBOX = 'code_sandbox_enabled',
+  ARTIFACTS = 'artifacts_enabled',
 }
 
 /** Why Ask DARE offers a model for an agent (matches the backend roles). */

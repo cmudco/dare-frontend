@@ -7,6 +7,7 @@ import { z } from 'zod'
 import {
   ActionEffect,
   AgentModelRole,
+  AgentTool,
   AssistantMessageStatus,
   AssistantRole,
   AssistantStepStatus,
@@ -50,13 +51,14 @@ export const ProposalActionSchema = z.object({
       ),
       enableWebSearch: z.boolean(),
       webSearchWhy: z.string(),
+      tools: z.array(z.enum(AgentTool)),
       selectedModelRef: z.string().nullable(),
     })
     .nullable(),
-  /** set_max_tokens only. */
-  maxTokens: z.number().nullable(),
   /** False for a change that is applied for good. */
   canUndo: z.boolean(),
+  /** What it leads to that its name does not say. */
+  notice: z.string(),
   /** run_action only: one call to DARE's own API. */
   run: z
     .object({
@@ -91,6 +93,8 @@ export const AssistantMessageSchema = z.object({
   threadId: z.number(),
   /** The news a question is about. */
   news: z.object({ id: z.number(), title: z.string() }).nullable(),
+  /** Where the user was when they asked. */
+  pagePath: z.string().optional(),
   role: z.enum(AssistantRole),
   content: z.string(),
   status: z.enum(AssistantMessageStatus),
@@ -105,6 +109,13 @@ export const AssistantMessageSchema = z.object({
   proposals: z.array(AssistantProposalSchema),
   createdAt: z.string(),
 })
+
+/** What the model passed to offer_next_steps, once the backend has checked it. */
+export const NextStepsSchema = z.object({
+  steps: z.array(z.object({ request: z.string(), outcome: z.string() })),
+})
+
+export type NextStep = z.infer<typeof NextStepsSchema>['steps'][number]
 
 export const AssistantUsageSchema = z.object({
   usedToday: z.number(),
@@ -170,7 +181,6 @@ export type AssistantMessage = z.infer<typeof AssistantMessageSchema>
 export type AssistantUsage = z.infer<typeof AssistantUsageSchema>
 export type AssistantThread = z.infer<typeof AssistantThreadSchema>
 export type AssistantEvent = z.infer<typeof AssistantEventSchema>
-export type AssistantToolCall = AssistantMessage['toolCalls'][number]
 export type AssistantProposal = z.infer<typeof AssistantProposalSchema>
 export type ProposalAction = z.infer<typeof ProposalActionSchema>
 export type ActionRun = NonNullable<ProposalAction['run']>

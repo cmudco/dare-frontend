@@ -199,7 +199,8 @@ const DEFAULT_INTRO: AssistantPageIntro = {
 export const hubCardClass =
   'rounded-3xl border border-foreground/12 bg-card p-5 text-card-foreground shadow-[0_1px_2px_rgb(0_0_0/0.04),0_14px_34px_-18px_rgb(0_0_0/0.25)]'
 
-/** Asked for the user when they press “See why” on something that stopped. */
+/** Asked for the user when they press “See why” on something that stopped. Saved chats
+ * are recognised by this text, so a new wording changes how they show. */
 export const WHAT_HAPPENED = 'What happened, and what can I do?'
 
 /** In a project's channel the page behind the sidebar does not matter. */
@@ -291,6 +292,10 @@ const TOOL_STEPS: Record<string, { running: string; done: string }> = {
     running: 'Getting the tour ready',
     done: 'Opened the page tour',
   },
+  offer_next_steps: {
+    running: 'Thinking of what comes next',
+    done: 'Offered what comes next',
+  },
 }
 
 /** One-line description of a tool step, e.g. `Searched the DARE docs for "x"`. */
@@ -313,10 +318,12 @@ const ACTION_TITLES: Record<
   ProposalActionType,
   (action: ProposalAction) => string
 > = {
-  [ProposalActionType.ADD_TO_FOLDER]: ({ name }) => `Add to folder “${name}”`,
+  [ProposalActionType.ADD_TO_FOLDER]: ({ name, files }) =>
+    files.length > 0 ? `Add to folder “${name}”` : `Create folder “${name}”`,
   [ProposalActionType.REMOVE_FROM_FOLDER]: ({ name }) =>
     `Remove from folder “${name}”`,
-  [ProposalActionType.ADD_TAG]: ({ name }) => `Tag with “${name}”`,
+  [ProposalActionType.ADD_TAG]: ({ name, files }) =>
+    files.length > 0 ? `Tag with “${name}”` : `Create tag “${name}”`,
   [ProposalActionType.REMOVE_TAG]: ({ name }) => `Remove tag “${name}”`,
   [ProposalActionType.DELETE_FILES]: () => 'Delete files',
   [ProposalActionType.CREATE_PROJECT]: ({ name }) => `Create project “${name}”`,
@@ -330,8 +337,6 @@ const ACTION_TITLES: Record<
     `Stop using graph “${name}”`,
   [ProposalActionType.SEARCH_FILES_IN_CHATS]: () =>
     'Search instead of reading in full',
-  [ProposalActionType.SET_MAX_TOKENS]: ({ maxTokens }) =>
-    `Set Max Tokens to ${maxTokens?.toLocaleString()}`,
   [ProposalActionType.REPROCESS_FILES]: () => 'Read again from the start',
   [ProposalActionType.CREATE_AGENT]: ({ name }) => `Create agent “${name}”`,
   [ProposalActionType.RUN_ACTION]: ({ name }) => name,

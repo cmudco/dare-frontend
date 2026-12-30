@@ -43,6 +43,7 @@ export const initialState: ConversationState = {
   showDropdown: false,
   hoveredModel: null,
   conversationInput: '',
+  editMessageId: null,
   allModels: [],
   activeModels: [],
   conversationDrafts: [],

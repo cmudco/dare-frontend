@@ -96,77 +96,82 @@ export const ToastIsland = ({ toasts, onClose }: ToastIslandProps) => {
   )
   const hasMore = several || message || isJob
 
+  const headline = several
+    ? `${toasts.length} ${areReady ? 'things are ready' : 'updates'}`
+    : title
+
   return (
-    <AnimatePresence>
-      {isShown && (
-        <Pill holdProps={holdProps} isOpen={isHeld && !!hasMore}>
-          <div className='flex h-11 items-center gap-2.5 pr-4.5 pl-3.5 font-semibold whitespace-nowrap'>
-            <span ref={iconRef}>
-              {isJob ? (
-                <Ring progress={progress} />
-              ) : (
-                <Icon
-                  className={cn(
-                    'h-5 w-5',
-                    newest?.type !== 'info' && 'text-emerald-400'
-                  )}
-                  aria-hidden
-                />
-              )}
-            </span>
-            <span className='max-w-[min(420px,70vw)] truncate text-sm'>
-              {isMini
-                ? `${progress}%`
-                : several
-                  ? `${toasts.length} ${areReady ? 'things are ready' : 'updates'}`
-                  : title}
-            </span>
-          </div>
-          {isHeld && hasMore && (
-            <div className='-mt-1 w-[min(380px,84vw)] pr-4 pb-4 pl-11 text-[13px]'>
-              {several ? (
-                <ul className='space-y-1 opacity-75'>
-                  {toasts.map((toast) => (
-                    <li key={toast.id} className='break-words'>
-                      {toast.title ?? toast.message}
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                message && (
-                  <p className='leading-relaxed break-words opacity-75'>
-                    {message}
-                  </p>
-                )
-              )}
-              {isJob && (
-                <Progress
-                  value={progress}
-                  aria-label={title}
-                  className='mt-2.5 h-1 bg-island-foreground/20 [&>*]:bg-island-foreground'
-                />
-              )}
-              <div className='mt-3 flex gap-1.5'>
-                {!several && link && link !== pathname && (
-                  <IslandButton
-                    isMain
-                    onClick={() => {
-                      settle()
-                      openLink(link)
-                    }}
-                  >
-                    Open
-                  </IslandButton>
+    <>
+      <p role='status' className='sr-only'>
+        {newest && headline}
+      </p>
+      <AnimatePresence>
+        {isShown && (
+          <Pill holdProps={holdProps} isOpen={isHeld && !!hasMore}>
+            <div className='flex h-11 items-center gap-2.5 pr-4.5 pl-3.5 font-semibold whitespace-nowrap'>
+              <span ref={iconRef}>
+                {isJob ? (
+                  <Ring progress={progress} />
+                ) : (
+                  <Icon
+                    className={cn(
+                      'h-5 w-5',
+                      newest?.type !== 'info' && 'text-island-success'
+                    )}
+                    aria-hidden
+                  />
                 )}
-                <IslandButton onClick={settle}>
-                  {isJob ? 'Hide' : 'Dismiss'}
-                </IslandButton>
-              </div>
+              </span>
+              <span className='max-w-[min(420px,70vw)] truncate text-sm'>
+                {isMini ? `${progress}%` : headline}
+              </span>
             </div>
-          )}
-        </Pill>
-      )}
-    </AnimatePresence>
+            {isHeld && hasMore && (
+              <div className='-mt-1 w-[min(380px,84vw)] pr-4 pb-4 pl-11 text-[13px]'>
+                {several ? (
+                  <ul className='space-y-1 opacity-75'>
+                    {toasts.map((toast) => (
+                      <li key={toast.id} className='break-words'>
+                        {toast.title ?? toast.message}
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  message && (
+                    <p className='leading-relaxed break-words opacity-75'>
+                      {message}
+                    </p>
+                  )
+                )}
+                {isJob && (
+                  <Progress
+                    value={progress}
+                    aria-label={title}
+                    className='mt-2.5 h-1 bg-island-foreground/20 [&>*]:bg-island-foreground'
+                  />
+                )}
+                <div className='mt-3 flex gap-1.5'>
+                  {!several && link && link !== pathname && (
+                    <IslandButton
+                      isMain
+                      onClick={() => {
+                        settle()
+                        openLink(link)
+                      }}
+                    >
+                      Open
+                    </IslandButton>
+                  )}
+                  <IslandButton onClick={settle}>
+                    {isJob ? 'Hide' : 'Dismiss'}
+                  </IslandButton>
+                </div>
+              </div>
+            )}
+          </Pill>
+        )}
+      </AnimatePresence>
+    </>
   )
 }
 
@@ -194,8 +199,8 @@ const Pill = ({ isOpen, holdProps, children }: PillProps) => {
 
   return (
     <motion.div
-      role='status'
-      aria-live='polite'
+      role='group'
+      aria-label='What is done or under way'
       tabIndex={0}
       data-testid='island'
       data-open={isOpen}

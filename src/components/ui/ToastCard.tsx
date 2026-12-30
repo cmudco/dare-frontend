@@ -7,7 +7,7 @@ import { speedLines } from '@/lib/motion'
 import { cn } from '@/lib/utils'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 import { askAboutMessage, askWhatHappened } from '@/redux/asyncThunks/askDare'
-import { markNewsAsReadThunk } from '@/redux/asyncThunks/notification'
+import { newsOpened } from '@/redux/asyncThunks/notification'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { ToastItem } from '@/stores/ui/toastStore'
 import { Button } from './button'
@@ -81,8 +81,7 @@ export const ToastCard = ({
 
   const open = () => {
     close()
-    if (notificationId !== undefined)
-      void dispatch(markNewsAsReadThunk([notificationId]))
+    if (notificationId !== undefined) dispatch(newsOpened(notificationId))
     if (link) openLink(link)
   }
 

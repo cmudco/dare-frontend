@@ -5,6 +5,7 @@ import {
   AssistantMessageStatus,
   AssistantRole,
   AssistantStepStatus,
+  OFFER_NEXT_STEPS_TOOL,
 } from '@/utils/constants/assistant'
 import { AnswerEnd } from './AnswerEnd'
 import { AssistantMarkdown } from './AssistantMarkdown'
@@ -30,12 +31,14 @@ export function AssistantMessageBubble({
         status: call.status,
         arguments: call.arguments,
       }))
-  const isRunningTool = steps.some(
+  // What it offers shows as buttons below, not as something it looked up.
+  const shownSteps = steps.filter(({ name }) => name !== OFFER_NEXT_STEPS_TOOL)
+  const isRunningTool = shownSteps.some(
     (step) => step.status === AssistantStepStatus.RUNNING
   )
   return (
     <div className='text-sm text-foreground'>
-      <AssistantSteps steps={steps} />
+      <AssistantSteps steps={shownSteps} />
       {message.content && (
         <div className='w-fit max-w-[92%] rounded-3xl rounded-bl-lg bg-muted px-4 py-2.5'>
           <AssistantMarkdown content={message.content} />

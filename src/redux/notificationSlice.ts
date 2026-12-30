@@ -31,6 +31,14 @@ export const needsUser = (news: Notification) =>
   news.progress === null &&
   (isProblem(news) || news.actionLabel !== '')
 
+export const leadsTo = (news: Notification, pathname: string) =>
+  news.actionUrl?.split('?')[0] === pathname
+
+/** A chat waits for an answer and closes this itself once it has one: opening the
+ * chat is no answer. */
+export const isAskedByChat = ({ actionUrl, actionLabel }: Notification) =>
+  actionLabel !== '' && !!actionUrl?.startsWith('/conversation/')
+
 const markRead = (state: NotificationState, ids: number[]) => {
   for (const notification of state.notifications) {
     if (!ids.includes(notification.id)) continue
@@ -46,7 +54,6 @@ export const notificationSlice = createSlice({
     /** New news, or later news about something already listed. */
     notificationReceived(state, action: PayloadAction<Notification>) {
       const received = action.payload
-      if (isUnread(received)) state.arrivals += 1
       state.listed = state.listed.filter((id) => id !== received.id)
       state.notifications = [
         received,

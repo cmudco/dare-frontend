@@ -227,6 +227,18 @@ const moveFilesToSourceMode = (
   state.selectedEmbeddings = embeddings
 }
 
+const saveDraft = (
+  state: ConversationState,
+  { conversationId, text }: { conversationId: string; text: string }
+) => {
+  state.conversationDrafts = [
+    ...state.conversationDrafts.filter(
+      (draft) => draft.conversationId !== conversationId
+    ),
+    { conversationId, draft: text, timestamp: Date.now() },
+  ]
+}
+
 const conversationSlice = createSlice({
   name: 'conversation',
   initialState: (): ConversationState => ({
@@ -558,21 +570,31 @@ const conversationSlice = createSlice({
       state,
       action: PayloadAction<{ conversationId: string; text: string }>
     ) {
+      saveDraft(state, action.payload)
+    },
+    /** A question Ask DARE filled in, below what the user has already typed. */
+    questionPrepared(
+      state,
+      action: PayloadAction<{ conversationId: string; text: string }>
+    ) {
       const { conversationId, text } = action.payload
-      const existingIndex = state.conversationDrafts.findIndex(
-        (d) => d.conversationId === conversationId
-      )
-      const draft = {
-        conversationId,
-        draft: text,
-        timestamp: Date.now(),
-      }
-
-      if (existingIndex >= 0) {
-        state.conversationDrafts[existingIndex] = draft
-      } else {
-        state.conversationDrafts.push(draft)
-      }
+      // While a message is edited the box holds that, and the draft waits.
+      const isInBox =
+        state.activeConversation?.conversationId === conversationId &&
+        state.editMessageId === null
+      const typed = isInBox
+        ? state.conversationInput
+        : (state.conversationDrafts.find(
+            (draft) => draft.conversationId === conversationId
+          )?.draft ?? '')
+      if (typed.includes(text)) return
+      const joined = [typed.trim(), text].filter(Boolean).join('\n\n')
+      saveDraft(state, { conversationId, text: joined })
+      if (isInBox) state.conversationInput = joined
+    },
+    /** Editing borrows the message box; null gives it back. */
+    messageEdited(state, action: PayloadAction<string | null>) {
+      state.editMessageId = action.payload
     },
     loadDraftForConversation(state, action: PayloadAction<string>) {
       const conversationId = action.payload
@@ -1633,6 +1655,8 @@ export const {
   loadSelectedFiles,
   loadSelectedLibraries,
   saveDraftForConversation,
+  questionPrepared,
+  messageEdited,
   loadDraftForConversation,
   clearDraftForConversation,
   clearOldDrafts,

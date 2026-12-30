@@ -1,8 +1,9 @@
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { Loader2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { SuggestionList } from '@/components/Suggestion/SuggestionList'
+import { useAutoScroll } from '@/hooks/useAutoScroll'
 import {
   PROJECT_INTRO,
   WHAT_HAPPENED,
@@ -19,15 +20,24 @@ import { askInChannel } from '@/redux/asyncThunks/askDare'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { selectChannelNews } from '@/redux/hubSelectors'
 import { assistantSocketStop } from '@/redux/middleware/assistantSocketMiddleware'
-import { isUnread, newsListed } from '@/redux/notificationSlice'
+import {
+  isAskedByChat,
+  isUnread,
+  leadsTo,
+  newsListed,
+} from '@/redux/notificationSlice'
 import { ChannelKind } from '@/redux/types/channel'
-import { AssistantRole } from '@/utils/constants/assistant'
+import {
+  AssistantMessageStatus,
+  AssistantRole,
+} from '@/utils/constants/assistant'
 import { AssistantInput } from './AssistantInput'
 import { AssistantMessageBubble } from './AssistantMessageBubble'
 import { buildFeed, dayOf } from './feed'
 import { FindingCard } from './FindingCard'
 import { NewsDeck } from './NewsDeck'
 import { NewsLine } from './NewsLine'
+import { NextSteps } from './NextSteps'
 import { QuestionBubble } from './QuestionBubble'
 import { ReportAnswer } from './ReportAnswer'
 
@@ -38,7 +48,8 @@ const STARTERS_SHOWN = 2
 export function AssistantChat() {
   const dispatch = useAppDispatch()
   const { pathname } = useLocation()
-  const scrollRef = useRef<HTMLDivElement>(null)
+  const { containerRef, anchorRef, scrollToBottom, forceScrollToBottom } =
+    useAutoScroll()
   const [openLine, setOpenLine] = useState<number | null>(null)
   const {
     channel,
@@ -49,9 +60,14 @@ export function AssistantChat() {
     liveSteps,
     waitingQuestions,
     replyingTo,
+    latestAnswer,
     error,
   } = useAppSelector(selectAssistant)
-  const { waiting, told } = useAppSelector(selectChannelNews)
+  const { waiting: allWaiting, told } = useAppSelector(selectChannelNews)
+  // What the open chat asks is answered there, not on a card that leads to it.
+  const waiting = allWaiting.filter(
+    (news) => !(isAskedByChat(news) && leadsTo(news, pathname))
+  )
   const isAnswering = useAppSelector(selectIsAnswering)
   const waitingHere = useAppSelector(selectWaitingHere)
   const allNews = useAppSelector((state) => state.notification.notifications)
@@ -73,23 +89,43 @@ export function AssistantChat() {
   const lastQuestion = messages
     .filter(({ role }) => role === AssistantRole.USER)
     .pop()
+  const newest = [...waiting, ...told].sort((a, b) =>
+    b.createdAt.localeCompare(a.createdAt)
+  )[0]
   const ask = (text: string) => dispatch(askInChannel({ text }))
 
   useEffect(() => {
     dispatch(newsListed(told.filter(isUnread).map(({ id }) => id)))
   }, [told, dispatch])
 
+  // A chat opens at its end, and what the user asks shows; whoever reads further up
+  // stays there while more comes in.
+  const { text: lastAsked, newsId: lastAskedAbout } =
+    waitingHere[waitingHere.length - 1] ?? {}
+  useEffect(() => forceScrollToBottom(), [threadId, forceScrollToBottom])
   useEffect(() => {
-    scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight })
-  }, [messages, liveSteps, waitingHere, waiting.length, told.length])
+    if (lastAsked) forceScrollToBottom()
+  }, [lastAsked, lastAskedAbout, forceScrollToBottom])
+  useEffect(
+    () => scrollToBottom('auto'),
+    [messages, liveSteps, waiting.length, told.length, scrollToBottom]
+  )
 
   return (
     <div className='flex h-full min-h-0 flex-col'>
       <p role='status' className='sr-only'>
-        {waiting[0]?.title ?? told[0]?.title}
+        {newest?.title}
+      </p>
+      <p role='status' className='sr-only'>
+        {isWaiting
+          ? 'Ask DARE is answering'
+          : last &&
+            last.id === latestAnswer?.id &&
+            last.status === AssistantMessageStatus.COMPLETED &&
+            'Ask DARE has answered'}
       </p>
       <div
-        ref={scrollRef}
+        ref={containerRef}
         className='min-h-0 flex-1 overflow-x-hidden overflow-y-auto'
         data-testid='assistant-messages'
       >
@@ -135,11 +171,14 @@ export function AssistantChat() {
           {!isWaiting &&
             lastQuestion &&
             last?.role === AssistantRole.ASSISTANT && (
-              <ReportAnswer
-                topic={lastQuestion.news?.title}
-                question={lastQuestion}
-                answer={last}
-              />
+              <>
+                <NextSteps question={lastQuestion} answer={last} />
+                <ReportAnswer
+                  topic={lastQuestion.news?.title}
+                  question={lastQuestion}
+                  answer={last}
+                />
+              </>
             )}
           {isLoading && (
             <Loader2 className='mx-auto my-4 h-4 w-4 animate-spin text-muted-foreground' />
@@ -178,6 +217,7 @@ export function AssistantChat() {
               </Fragment>
             )
           })}
+          <div ref={anchorRef} />
         </div>
       </div>
 
@@ -188,7 +228,11 @@ export function AssistantChat() {
       )}
 
       <div className='px-3.5 pt-2 pb-3'>
-        {problem && <p className='mb-2 text-xs text-destructive'>{problem}</p>}
+        {problem && (
+          <p role='alert' className='mb-2 text-xs text-destructive'>
+            {problem}
+          </p>
+        )}
         {messages.length + waiting.length === 0 && !isWaiting && !isLoading && (
           <div className='mb-2.5 flex flex-wrap gap-1.5'>
             {intro.suggestions.slice(0, STARTERS_SHOWN).map((question) => (

@@ -1,7 +1,7 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { useSelector } from 'react-redux'
 import type { RootState } from '@/redux/store'
-import { FeedbackWidget } from '@/components/Feedback'
+import { FeedbackWidget } from '@/components/Feedback/FeedbackWidget'
 import Dashboard from '../pages/Dashboard'
 import Files from '../pages/Files'
 import LoginScreen from '../pages/Login'

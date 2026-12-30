@@ -8,9 +8,9 @@ import { SuggestionCard } from '@/components/Suggestion/SuggestionCard'
 import { cn } from '@/lib/utils'
 import { prepareAssistant } from '@/redux/asyncThunks/askDare'
 import { newsSeen, readNewsAbout } from '@/redux/asyncThunks/notification'
-import { closeFeedback } from '@/redux/feedbackSlice'
+import { hubClosed } from '@/redux/feedbackSlice'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
-import { HelpTab } from '@/redux/types/feedback'
+import { HubTab } from '@/redux/types/feedback'
 import { HubButton } from './HubButton'
 import { HubSidebar } from './HubSidebar'
 
@@ -40,11 +40,11 @@ export function FeedbackWidget() {
 
   useEffect(() => {
     dispatch(readNewsAbout(pathname))
-    if (window.matchMedia(NARROW).matches) dispatch(closeFeedback())
+    if (window.matchMedia(NARROW).matches) dispatch(hubClosed())
   }, [pathname, dispatch])
 
   useEffect(() => {
-    if (isOpen && tab === HelpTab.CHAT) dispatch(prepareAssistant())
+    if (isOpen && tab === HubTab.CHAT) dispatch(prepareAssistant())
   }, [isOpen, tab, dispatch])
 
   return (
