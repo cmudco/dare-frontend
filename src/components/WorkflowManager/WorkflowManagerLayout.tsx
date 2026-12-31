@@ -7,6 +7,7 @@ import { getFiles } from '@/redux/asyncThunks/file'
 import { getAvailableModels } from '@/redux/asyncThunks/conversation'
 import { getWorkflows, getSharedWorkflows } from '@/redux/asyncThunks/workflow'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
+import { useSharedTabLink } from '@/hooks/useSharedTabLink'
 import { fetchSharedWithMe } from '@/redux/asyncThunks/sharing'
 import { ShareableEntityType } from '@/redux/types/sharing'
 
@@ -16,6 +17,7 @@ const WorkflowManagerLayout = () => {
   const [activeTab, setActiveTab] = useState<
     'my' | 'library' | 'shared-with-me'
   >('my')
+  useSharedTabLink(() => setActiveTab('shared-with-me'))
   const enableSharing = useFeatureFlag('enableSharing')
 
   useEffect(() => {

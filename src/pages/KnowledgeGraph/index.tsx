@@ -7,6 +7,7 @@ import { DeleteConfirmation } from '@/components/DeleteConfirmation'
 import GraphFilesDialog from '@/components/KnowledgeGraph/GraphFilesDialog'
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useAppSelector } from '@/redux/hooks'
 import type { KnowledgeGraphSummary } from '@/redux/types/knowledgeGraph'
 import { formatRelativeDate } from '@/utils/dateUtils'
 import { toast } from '@/utils/toast'
@@ -27,7 +28,8 @@ const KnowledgeGraphsPage = () => {
       })
   }, [])
 
-  useEffect(load, [load])
+  const changesMade = useAppSelector((state) => state.assistant.changesMade)
+  useEffect(load, [load, changesMade])
 
   const remove = async (graph: KnowledgeGraphSummary) => {
     try {
@@ -49,13 +51,13 @@ const KnowledgeGraphsPage = () => {
               See how the people, places and ideas in your documents connect.
             </p>
           </div>
-          <Button onClick={() => setCreating(true)}>
+          <Button data-tour='new-graph' onClick={() => setCreating(true)}>
             <Plus className='mr-1.5 h-4 w-4' />
             New graph
           </Button>
         </div>
 
-        <div className='mt-8 space-y-2'>
+        <div data-tour='graph-list' className='mt-8 space-y-2'>
           {graphs === null &&
             [0, 1, 2].map((key) => (
               <Skeleton key={key} className='h-20 w-full rounded-lg' />

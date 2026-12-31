@@ -1,13 +1,14 @@
-import { useCallback, useMemo } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useCallback, useLayoutEffect, useMemo, useRef } from 'react'
+import { useLocation, useSearchParams } from 'react-router-dom'
 import { useAppDispatch } from '@/redux/hooks'
-import { clearSelectedItems } from '@/redux/fileSlice'
+import { clearSelectedItems, resetSourceView } from '@/redux/fileSlice'
 import { SourceLocation } from '@/redux/types/files'
 
 const PARAM = 'in'
 const FOLDER_PREFIX = 'folder-'
 const NAMED_KINDS = [
   'all',
+  'tagged',
   'unfiled',
   'attention',
   'libraries',
@@ -41,8 +42,19 @@ export const isSameLocation = (a: SourceLocation, b: SourceLocation) =>
 /** The Sources location lives in the URL so back, refresh and links work. */
 export const useSourceLocation = () => {
   const dispatch = useAppDispatch()
+  const fromShortcut = useLocation().state?.sourceShortcut === true
   const [params, setParams] = useSearchParams()
   const location = useMemo(() => parseLocation(params.get(PARAM)), [params])
+  const locationKey = serializeLocation(location)
+  const previousLocation = useRef(locationKey)
+  useLayoutEffect(() => {
+    if (fromShortcut) {
+      dispatch(resetSourceView())
+    } else if (previousLocation.current !== locationKey) {
+      dispatch(clearSelectedItems())
+    }
+    previousLocation.current = locationKey
+  }, [dispatch, fromShortcut, locationKey])
 
   const goTo = useCallback(
     (next: SourceLocation) => {

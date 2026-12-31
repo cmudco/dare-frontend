@@ -1,13 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useSearchParams } from 'react-router-dom'
 import { useAppDispatch, useAppSelector } from '../../redux/hooks'
 import AuthCard from './AuthCard'
 import { verifyEmailRegistration } from '@/redux/asyncThunks/user'
-import { hasSession } from '@/utils/authTokens'
+import { loginUrlAfterEmailLink } from '@/utils/loginUrl'
 
 const VerifyEmailScreen = () => {
   const [searchParams] = useSearchParams()
-  const navigate = useNavigate()
   const dispatch = useAppDispatch()
   const { loading, error, successMessage } = useAppSelector(
     (state) => state.user
@@ -34,24 +33,13 @@ const VerifyEmailScreen = () => {
 
   useEffect(() => {
     if (successMessage) {
-      const callbackUrl = searchParams.get('callbackurl')
-      const hasToken = hasSession()
       const timer = setTimeout(() => {
-        if (callbackUrl) {
-          // Socratic Bots or external platform - always redirect to login
-          // (tokens in DARE localStorage won't be accessible on other domains)
-          window.location.href = `${callbackUrl}/login`
-        } else if (hasToken) {
-          // DARE users - auto-login if we have a token
-          navigate('/dashboard')
-        } else {
-          // Already-verified visitors go home; fresh verifications go to login
-          navigate(alreadyVerified ? '/' : '/login')
-        }
+        // A full load picks up the new session, so DARE's login opens the dashboard.
+        window.location.href = loginUrlAfterEmailLink(searchParams)
       }, 3000)
       return () => clearTimeout(timer)
     }
-  }, [successMessage, navigate, searchParams, alreadyVerified])
+  }, [successMessage, searchParams])
 
   return (
     <AuthCard
@@ -93,11 +81,7 @@ const VerifyEmailScreen = () => {
         <div className='flex flex-col items-center gap-2 text-sm text-green-500'>
           <p>{successMessage}</p>
           <p className='text-center text-muted-foreground'>
-            {!searchParams.get('callbackurl') && hasSession()
-              ? 'Redirecting to dashboard...'
-              : !searchParams.get('callbackurl') && alreadyVerified
-                ? 'Redirecting to home page...'
-                : 'Redirecting to login...'}
+            Redirecting to login...
           </p>
         </div>
       )}

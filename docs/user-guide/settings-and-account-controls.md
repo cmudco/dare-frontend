@@ -14,9 +14,17 @@ Open [**Settings**](/settings). The **Account** tab contains profile, avatar and
 
 **Background models** controls models used for background tasks. **Memory** and **Integrations** appear when enabled; they have their own Settings tabs. Personal provider keys appear under Chat when your deployment enables them.
 
+### Add a remote MCP server
+
+Researchers, supervisors and admins can add a hosted MCP server in [**Settings → Integrations**](/settings/integrations) with **Add Remote MCP**. Its address, and any OAuth token or registration address, must be reachable on the public internet; the form marks an address that is not. A server a researcher adds shows **Pending review** and only that researcher sees it. Supervisors and admins see on the card who submitted it and every address it leads to: the server, its OAuth sign-in, token and registration endpoints, and its credentials help page. Once one of them selects **Approve**, everyone sees the server. A server a supervisor or admin adds is visible to everyone right away.
+
 Use **Set as Default Prompt** when saving a prompt in **Templates → Prompts** if you want it assigned to new conversations. It is separate from the font-size preference.
 
-The [conversation context panel](/help/user-guide/conversations-and-models) can show **Memory** when the feature is enabled for your account. Use **See what it remembers** to inspect saved memory before relying on it in later conversations. Memory and selected conversation references are separate controls.
+The [conversation context panel](/help/user-guide/conversations-and-models) can show **Memory** when the feature is enabled for your account. Use **See what it remembers** to inspect saved memory before relying on it in later conversations. A memory tagged **held** is on hold: the Memory page lists it, but neither your chats nor Ask DARE read it. Memory and selected conversation references are separate controls.
+
+**AI Interaction Mode**, also under [**Chat**](/settings/chat), sets how much the AI may do on its own in your chats. Ask DARE doesn't follow it: there, every change waits for your button. A chat where you picked a mode keeps that one. See [Conversations and models](/help/user-guide/conversations-and-models) for what each mode does.
+
+**Pop-ups and suggestions**, on the same tab, sets how DARE tells you what happened: with pop-ups and a red count on Ask DARE (**Suggest**), only the count (**Quiet**) or neither (**Off**). **Today** in Ask DARE keeps the history either way. Kinds of suggestion you turned off are listed below it with **Turn back on**. See [Find your way around](/help/user-guide/find-your-way-around).
 
 ### Export, restore or delete data
 

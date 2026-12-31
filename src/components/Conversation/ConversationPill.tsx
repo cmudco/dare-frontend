@@ -5,10 +5,11 @@ import {
   clearDraftForConversation,
   addAttachedImage,
   clearAttachedImages,
+  pickSkill,
   clearChatAttachments,
   selectAttachmentsUploading,
+  selectChatJoined,
   updateSelectedMcpServers,
-  updateSelectedDareTools,
 } from '../../redux/conversationSlice'
 import ChatAttachmentTray from './ChatAttachmentTray'
 import { readAttachedImage } from '@/utils/files'
@@ -23,7 +24,7 @@ import {
   sendMessage,
   updateConversation,
 } from '../../redux/asyncThunks/conversation'
-import ConversationFileSelect from './ConversationFileSelect'
+import SourcePicker from './SourcePicker/SourcePicker'
 import ConversationReferenceSelect from './ConversationReferenceSelect'
 import ModelConfigurationPanel from './ModelConfigurationPanel'
 import ExportButton from './ExportButton'
@@ -37,9 +38,10 @@ import { useEffect, useRef, useState, useCallback } from 'react'
 import clsx from 'clsx'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { MCPServerSelector } from '@/components/MCP/MCPServerSelector'
-import { DareToolSelector } from '@/components/DareTools/DareToolSelector'
+import { InteractionModePicker } from '@/components/InteractionMode/InteractionModePicker'
+import MakeMenu from './MakeMenu'
 import { QuillPicker } from './QuillPicker'
-import { useSocket } from '@/hooks/useSocket'
+import { useStopGeneration } from '@/hooks/useStopGeneration'
 import { useMessageQueue } from '@/hooks/useMessageQueue'
 import MessageQueueTray from './MessageQueueTray'
 import {
@@ -51,21 +53,25 @@ import {
   type QueuedMessage,
 } from '@/redux/messageQueueSlice'
 import { editQueuedMessage } from '@/redux/asyncThunks/messageQueue'
+import { editSocketMessage } from '@/redux/asyncThunks/socketMessages'
 import { selectIsAssessmentLocked } from '@/redux/assessmentSlice'
 
 const QUILLMARK_SERVER_SLUG = 'quillmark'
 
 interface ConversationPillProps {
-  editMessageId?: string | null
-  onCancelEdit?: () => void
+  editMessageId: string | null
+  onEditEnd: () => void
   onMessageSent?: () => void
+  /** Counts up each time something else hands the user the message box. */
+  focusRequest: number
   disabled?: boolean
 }
 
 const ConversationPill: React.FC<ConversationPillProps> = ({
   editMessageId,
-  onCancelEdit,
+  onEditEnd,
   onMessageSent,
+  focusRequest,
   disabled = false,
 }) => {
   const dispatch = useDispatch<AppDispatch>()
@@ -79,8 +85,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   const hasMessageContent =
     conversationInput.trim().length > 0 || hasAttachedImages
   const attachmentsUploading = useSelector(selectAttachmentsUploading)
-  const canSend = hasMessageContent && !attachmentsUploading
-  const { stopGeneration } = useSocket()
+  const stopGeneration = useStopGeneration()
   const streamingMessageId = useSelector((state: RootState) => {
     const messages = state.conversation.activeConversationMessages || []
     const last = messages[messages.length - 1]
@@ -97,23 +102,18 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   const isSocketConnected = useSelector(
     (state: RootState) => state.socket.connected
   )
-  // The server refuses a send until this socket has joined the conversation's
-  // room, so sending waits for the join instead of losing the message.
-  const isJoined = useSelector(
-    (state: RootState) =>
-      state.socket.connected &&
-      !!activeConversation &&
-      state.socket.subscribedConversations.includes(
-        activeConversation.conversationId
-      )
-  )
+  const isJoined = useSelector(selectChatJoined)
   const { queue, paused, replyInProgress } = useMessageQueue(
     activeConversation?.conversationId,
-    isJoined && !disabled
+    isJoined && !disabled && !editMessageId
   )
+  const isEditing = editMessageId !== null
+  const canSend = isEditing
+    ? conversationInput.trim().length > 0 && !replyInProgress
+    : hasMessageContent && !attachmentsUploading
   // A message typed behind a running reply, or behind others already
   // waiting, takes its turn instead of sending straight away.
-  const willQueue = replyInProgress || queue.length > 0
+  const willQueue = !isEditing && (replyInProgress || queue.length > 0)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const selectedModel = useSelector(
     (state: RootState) => state.conversation.selectedModel
@@ -157,10 +157,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
       activeConversation?.audioTranscriptionEnabled ??
       state.conversation.audioTranscriptionEnabled
   )
-  const artifactsEnabled = useSelector(
-    (state: RootState) =>
-      activeConversation?.artifactsEnabled ??
-      state.conversation.artifactsEnabled
+  const pickedSkill = useSelector(
+    (state: RootState) => state.conversation.pickedSkill
   )
   const clearPendingDraftSave = useCallback(() => {
     if (debounceTimeoutRef.current) {
@@ -187,7 +185,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     const newValue = event.target.value
     dispatch(updateConversationInput(newValue))
 
-    if (activeConversation && autoSaveEnabled) {
+    if (activeConversation && autoSaveEnabled && !isEditing) {
       if (newValue.trim() === '') {
         // Clear draft if input is empty
         dispatch(clearDraftForConversation(activeConversation.conversationId))
@@ -248,6 +246,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   }
 
   const handleEditQueued = (queued: QueuedMessage) => {
+    if (isEditing) onEditEnd()
     dispatch(editQueuedMessage(queued))
     textareaRef.current?.focus()
   }
@@ -268,17 +267,31 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
       ? `${conversationInput}\n\n[Selected CMU document template: "${selectedQuill}"]`
       : conversationInput
 
+    // Quill hint is attached to the outgoing message — clear the selection
+    setSelectedQuill(null)
+
+    if (editMessageId) {
+      dispatch(
+        editSocketMessage({ messageId: editMessageId, newContent: messageText })
+      )
+      onMessageSent?.()
+      onEditEnd()
+      return
+    }
+
     if (willQueue) {
       dispatch(
         enqueueMessage({
           conversationId: activeConversation.conversationId,
           text: messageText,
           images: attachedImages,
+          skill: pickedSkill,
         })
       )
     } else {
       const newMessage: Partial<Message> = {
         message: messageText,
+        skill: pickedSkill,
       }
 
       onMessageSent?.()
@@ -289,12 +302,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     dispatch(clearDraftForConversation(activeConversation.conversationId))
     dispatch(clearAttachedImages())
     dispatch(clearChatAttachments())
-    if (editMessageId && onCancelEdit) {
-      onCancelEdit()
-    }
-
-    // Quill hint is attached to the outgoing message — clear the selection
-    setSelectedQuill(null)
+    dispatch(pickSkill(null))
   }
 
   const handleKeyPress = (event: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -341,6 +349,10 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
   }, [hasModelChoice])
 
   useEffect(() => {
+    if (isEditing || focusRequest > 0) textareaRef.current?.focus()
+  }, [isEditing, focusRequest])
+
+  useEffect(() => {
     const textarea = textareaRef.current
     if (textarea) {
       textarea.style.height = 'auto'
@@ -358,22 +370,22 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
     <>
       <div
         className={clsx(
-          'flex w-full max-w-4xl flex-col justify-end rounded-2xl transition-all duration-300',
-          imageGenerationEnabled || artifactsEnabled
-            ? 'gradient-border'
-            : 'border-2 border-border',
+          '@container/box flex w-full max-w-4xl flex-col justify-end rounded-2xl transition-all duration-300',
+          imageGenerationEnabled ? 'gradient-border' : 'border-2 border-border',
           disabled && 'pointer-events-none opacity-60'
         )}
       >
-        {editMessageId && (
+        {isEditing && (
           <div className='mb-2 flex w-full items-center gap-2 rounded-t-2xl rounded-b-sm border-b bg-muted px-6 py-3'>
             <Pencil className='mr-1 h-4 w-4 text-muted-foreground' />
             <span className='flex-1 text-base font-bold text-foreground'>
               Editing message
             </span>
             <button
-              onClick={onCancelEdit}
+              type='button'
+              onClick={onEditEnd}
               className='ml-2 rounded-full p-1 hover:bg-accent'
+              aria-label='Cancel edit'
             >
               <X className='-mr-2 h-5 w-5 text-muted-foreground' />
             </button>
@@ -455,7 +467,7 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
                 title={
                   !isJoined
                     ? 'Connecting to the chat…'
-                    : attachmentsUploading
+                    : attachmentsUploading && !isEditing
                       ? 'Waiting for files to upload…'
                       : willQueue
                         ? 'Add to queue'
@@ -478,12 +490,12 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
 
         <div
           className={clsx(
-            'relative mb-1 flex w-full flex-col gap-2 px-4 sm:flex-row sm:items-center sm:justify-between',
+            'relative mb-1 flex w-full flex-col gap-2 px-4 @md/box:flex-row @md/box:items-center @md/box:justify-between',
             disabled && 'pointer-events-none opacity-50'
           )}
         >
-          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 sm:flex-nowrap'>
-            {enableRag && <ConversationFileSelect />}
+          <div className='flex min-w-0 flex-1 flex-wrap items-center gap-1.5 overflow-x-auto py-1 @md/box:flex-nowrap'>
+            {enableRag && <SourcePicker />}
             {!assessmentLocked && (
               <>
                 <PromptSet />
@@ -492,7 +504,14 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
               </>
             )}
 
+            <InteractionModePicker />
             <ModelPicker openRequest={modelPickerRequest} />
+            {enableArtifacts && (
+              <MakeMenu
+                onPicked={() => textareaRef.current?.focus()}
+                disabled={disabled || !activeConversation || isEditing}
+              />
+            )}
             {enableMcp && (
               <MCPServerSelector
                 selectedIds={activeConversation?.selectedMcpServerIds || []}
@@ -517,25 +536,8 @@ const ConversationPill: React.FC<ConversationPillProps> = ({
                 disabled={!activeConversation}
               />
             )}
-            {enableArtifacts && !assessmentLocked && (
-              <DareToolSelector
-                selectedSlugs={activeConversation?.selectedDareToolSlugs || []}
-                onChange={(slugs) => {
-                  dispatch(updateSelectedDareTools(slugs))
-                  if (activeConversation) {
-                    dispatch(
-                      updateConversation({
-                        conversationId: activeConversation.conversationId,
-                        updates: { selectedDareToolSlugs: slugs },
-                      })
-                    )
-                  }
-                }}
-                disabled={!activeConversation}
-              />
-            )}
           </div>
-          <div className='flex shrink-0 items-center justify-end gap-2 self-end sm:gap-3 sm:self-auto'>
+          <div className='flex shrink-0 items-center justify-end gap-2 self-end @md/box:gap-3 @md/box:self-auto'>
             <div className={clsx(!imageGenerationEnabled && 'hidden')}>
               <ImageGenerationPanel />
             </div>

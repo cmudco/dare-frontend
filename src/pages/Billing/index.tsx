@@ -85,7 +85,7 @@ const BillingScreen = () => {
 
   return (
     <TooltipProvider>
-      <div className='container mx-auto space-y-6 p-6'>
+      <div className='container mx-auto space-y-6 p-3 sm:p-6'>
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
@@ -112,8 +112,8 @@ const BillingScreen = () => {
         </div>
 
         <Card className='overflow-hidden'>
-          <CardHeader className='space-y-4'>
-            <div className='flex items-center justify-between gap-3'>
+          <CardHeader className='space-y-4 p-3 sm:p-6'>
+            <div className='flex flex-wrap items-center justify-between gap-3'>
               <div>
                 <CardTitle>Transaction History</CardTitle>
                 <CardDescription>Your recent transactions</CardDescription>
@@ -156,7 +156,7 @@ const BillingScreen = () => {
               onFilterChange={handleFilterChange}
             />
           </CardHeader>
-          <CardContent>
+          <CardContent className='px-3 pb-3 sm:px-6 sm:pb-6'>
             <TransactionTabs
               transactions={transactions}
               summary={transactionSummary}
@@ -167,7 +167,7 @@ const BillingScreen = () => {
             />
           </CardContent>
           {transactionCount > 0 && (
-            <div className='flex justify-between p-4'>
+            <div className='flex flex-wrap justify-between gap-2 p-3 sm:p-4'>
               <Button
                 variant='outline'
                 disabled={!previousPage}

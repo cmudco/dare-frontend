@@ -57,7 +57,7 @@ const ROLE_META: Record<
     title: 'Responders',
     icon: Users,
     can: ['web', 'files', 'MCP'],
-    cannot: ['artifacts'],
+    cannot: ['visuals and files'],
   },
   evaluator: {
     title: 'Reviewers',
@@ -68,7 +68,7 @@ const ROLE_META: Record<
   chairman: {
     title: 'Chairman',
     icon: Gavel,
-    can: ['artifacts'],
+    can: ['visuals and files'],
     cannot: ['web', 'MCP'],
   },
 }

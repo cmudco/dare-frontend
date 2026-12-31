@@ -8,7 +8,7 @@ import {
   removeLibrary,
 } from './asyncThunks/library'
 
-interface LibraryState {
+export interface LibraryState {
   libraries: SharedLibrary[]
   loaded: boolean
   loading: boolean

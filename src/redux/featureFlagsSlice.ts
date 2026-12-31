@@ -51,15 +51,15 @@ export const fetchFeatureFlags = createAsyncThunk(
   }
 )
 
-const initialState: FeatureFlagsState = {
+const loadInitialState = (): FeatureFlagsState => ({
   flags: loadCached(),
   status: 'idle',
   error: null,
-}
+})
 
 const featureFlagsSlice = createSlice({
   name: 'featureFlags',
-  initialState,
+  initialState: loadInitialState,
   reducers: {
     clearFeatureFlags(state) {
       state.flags = {}

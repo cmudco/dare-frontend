@@ -12,7 +12,7 @@ which brings up all the services in order and ends by pointing back here.
 
 ## Prerequisites
 
-- **Node.js 20+** (Vitest 4 needs it; the team uses Node 22) and **npm 10+**, which ships with it.
+- **Node.js 20.19+** (Vite 7 needs it; the team uses Node 22) and **npm 10+**, which ships with it.
   Or Docker, to run the production build instead of the dev server (step 3, Option B).
 - **Socratic Bots backend** running on `http://localhost:8001`.
 - **DARE backend** running on `http://localhost:8000`, with Redis for Socket.IO.
@@ -68,7 +68,7 @@ not read `.env`: it bakes in the same local defaults, and you override them with
 
 ```bash
 docker build -t socraticbots-frontend .
-docker run -d --name socraticbots-frontend -p 5174:80 socraticbots-frontend
+docker run -d --name socraticbots-frontend -p 5174:8080 socraticbots-frontend
 ```
 
 Open &lt;http://localhost:5174&gt;. Rebuild the image to pick up code changes.
@@ -126,4 +126,4 @@ Run the checks (`lint`, `format:check`, `test`, `test:voice-contract`, `build`) 
 - **A voice exam will not start.** Voice needs the voice runtime on `:8010` and
   `VOICE_RUNTIME_PUBLIC_URL` set on the Socratic Bots backend. See the voice-agent-runtime README.
 - **You changed `.env` but nothing changed.** Vite reads `.env` at startup. Restart `npm run dev`.
-- **`npm test` fails to start.** Node is older than 20. Run `node -v`.
+- **`npm test` fails to start.** Node is older than 20.19. Run `node -v`.

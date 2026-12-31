@@ -66,7 +66,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { openSharing } from '@/redux/sharingSlice'
 import { ShareableEntityType } from '@/redux/types/sharing'
 import { exportWorkflowAPI } from '@/api/workflows'
-import { triggerBrowserDownload } from '../Artifacts/download/fileDownload'
+import { triggerBrowserDownload } from '@/utils/download'
 import { toast } from '@/utils/toast'
 import ExportWorkflowDialog from './ExportWorkflowDialog'
 

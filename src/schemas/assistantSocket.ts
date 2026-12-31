@@ -5,7 +5,9 @@
 
 import { z } from 'zod'
 import {
+  ActionEffect,
   AgentModelRole,
+  AgentTool,
   AssistantMessageStatus,
   AssistantRole,
   AssistantStepStatus,
@@ -13,6 +15,13 @@ import {
   ProposalActionType,
   ProposalStatus,
 } from '@/utils/constants/assistant'
+import { ToolArgumentsSchema } from './toolCalls'
+
+const EndedStepStatusSchema = z.enum([
+  AssistantStepStatus.COMPLETED,
+  AssistantStepStatus.FAILED,
+  AssistantStepStatus.CANCELLED,
+])
 
 export const ProposalActionSchema = z.object({
   id: z.string(),
@@ -42,7 +51,30 @@ export const ProposalActionSchema = z.object({
       ),
       enableWebSearch: z.boolean(),
       webSearchWhy: z.string(),
+      tools: z.array(z.enum(AgentTool)),
       selectedModelRef: z.string().nullable(),
+    })
+    .nullable(),
+  /** False for a change that is applied for good. */
+  canUndo: z.boolean(),
+  /** What it leads to that its name does not say. */
+  notice: z.string(),
+  /** run_action only: one call to DARE's own API. */
+  run: z
+    .object({
+      area: z.string(),
+      effect: z.enum(ActionEffect),
+      button: z.string(),
+      details: z.array(z.object({ label: z.string(), value: z.string() })),
+      priceUsd: z.number().nullable(),
+      /** What it changes is published or shared. */
+      seenByOthers: z.boolean(),
+      /** Waits in the message box of the chat the action opens. */
+      question: z.string(),
+      /** Pressing the button also opens the page. */
+      goesThere: z.boolean(),
+      /** Where to see the result; empty until it ran. */
+      page: z.string(),
     })
     .nullable(),
   status: z.enum(ProposalActionStatus),
@@ -58,23 +90,32 @@ export const AssistantProposalSchema = z.object({
 
 export const AssistantMessageSchema = z.object({
   id: z.number(),
+  threadId: z.number(),
+  /** The news a question is about. */
+  news: z.object({ id: z.number(), title: z.string() }).nullable(),
+  /** Where the user was when they asked. */
+  pagePath: z.string().optional(),
   role: z.enum(AssistantRole),
   content: z.string(),
   status: z.enum(AssistantMessageStatus),
   toolCalls: z.array(
     z.object({
       name: z.string(),
-      status: z.enum([
-        AssistantStepStatus.COMPLETED,
-        AssistantStepStatus.FAILED,
-      ]),
-      arguments: z.record(z.string(), z.unknown()),
+      status: EndedStepStatusSchema,
+      arguments: ToolArgumentsSchema,
       round: z.number(),
     })
   ),
   proposals: z.array(AssistantProposalSchema),
   createdAt: z.string(),
 })
+
+/** What the model passed to offer_next_steps, once the backend has checked it. */
+export const NextStepsSchema = z.object({
+  steps: z.array(z.object({ request: z.string(), outcome: z.string() })),
+})
+
+export type NextStep = z.infer<typeof NextStepsSchema>['steps'][number]
 
 export const AssistantUsageSchema = z.object({
   usedToday: z.number(),
@@ -87,17 +128,15 @@ export const AssistantThreadSchema = z.object({
   usage: AssistantUsageSchema,
 })
 
-/** One past conversation in the history menu. */
-export const AssistantThreadSummarySchema = z.object({
+/** A chat the user started, or a project channel they have used. */
+export const AssistantChatSchema = z.object({
   id: z.number(),
+  projectId: z.number().nullable(),
   title: z.string().nullable(),
   lastMessageAt: z.string(),
-  isOpen: z.boolean(),
 })
 
-export type AssistantThreadSummary = z.infer<
-  typeof AssistantThreadSummarySchema
->
+export type AssistantChat = z.infer<typeof AssistantChatSchema>
 
 export const AssistantEventSchema = z.discriminatedUnion('type', [
   z.object({
@@ -119,13 +158,13 @@ export const AssistantEventSchema = z.discriminatedUnion('type', [
     type: z.literal('tool_call_executing'),
     toolCallId: z.string(),
     toolName: z.string(),
-    arguments: z.record(z.string(), z.unknown()),
+    arguments: ToolArgumentsSchema,
   }),
   z.object({
     type: z.literal('tool_call_result'),
     toolCallId: z.string(),
     toolName: z.string(),
-    status: z.enum([AssistantStepStatus.COMPLETED, AssistantStepStatus.FAILED]),
+    status: EndedStepStatusSchema,
   }),
   z.object({
     type: z.literal('assistant_message'),
@@ -142,7 +181,7 @@ export type AssistantMessage = z.infer<typeof AssistantMessageSchema>
 export type AssistantUsage = z.infer<typeof AssistantUsageSchema>
 export type AssistantThread = z.infer<typeof AssistantThreadSchema>
 export type AssistantEvent = z.infer<typeof AssistantEventSchema>
-export type AssistantToolCall = AssistantMessage['toolCalls'][number]
 export type AssistantProposal = z.infer<typeof AssistantProposalSchema>
 export type ProposalAction = z.infer<typeof ProposalActionSchema>
+export type ActionRun = NonNullable<ProposalAction['run']>
 export type ProposedAgent = NonNullable<ProposalAction['agent']>

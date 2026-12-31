@@ -7,6 +7,7 @@ import {
   ConversationSortOrder,
   Message,
   MessageReaction,
+  ModelSettings,
 } from '../types/conversation'
 import {
   getModelsAPI,
@@ -22,6 +23,7 @@ import {
   deleteMultipleConversationsAPI,
   cloneConversationAPI,
   deleteMessageAPI,
+  dismissNextActionAPI,
   getConversationSummariesAPI,
   getSharedConversationsAPI,
   toggleFavoriteConversationAPI,
@@ -30,8 +32,10 @@ import {
   getConversationMessagesAPI,
   attachChatFilesAPI,
 } from '../../api/conversation'
+import { fetchArtifacts } from './artifact'
 import { getFolders } from './file'
 import { AppDispatch, RootState } from '../store'
+import { updateModelSettings } from '../conversationSlice'
 import { selectLibraries } from '../librarySlice'
 import { Agent } from '../types/agent'
 import { MyFile } from '../types/files'
@@ -209,6 +213,17 @@ export const updateConversation = createAsyncThunk<
   }
 )
 
+/** Changes settings of the open chat, on the screen at once. */
+export const saveModelSettings =
+  (updates: Partial<ModelSettings>) =>
+  (dispatch: AppDispatch, getState: () => RootState) => {
+    const { activeConversation } = getState().conversation
+    dispatch(updateModelSettings(updates))
+    if (!activeConversation) return
+    const { conversationId } = activeConversation
+    dispatch(updateConversation({ conversationId, updates }))
+  }
+
 export interface AppliedAgent {
   conversation: Conversation
   /** The agent's model, which wins over the model that last answered in the chat. */
@@ -256,45 +271,6 @@ export const updateMessageThunk = createAsyncThunk<
     return thunkAPI.rejectWithValue((error as Error).message)
   }
 })
-
-export const updateConversationSelectedIds = createAsyncThunk<
-  Conversation,
-  {
-    conversationId: string
-    selectedEmbeddingIds: number[]
-    selectedFileIds: number[]
-    selectedMediaIds: number[]
-    selectedLibraryIds: number[]
-    selectedGraphIds: number[]
-  },
-  { rejectValue: string }
->(
-  'conversation/updateConversationSelectedIds',
-  async (
-    {
-      conversationId,
-      selectedEmbeddingIds,
-      selectedFileIds,
-      selectedMediaIds,
-      selectedLibraryIds,
-      selectedGraphIds,
-    },
-    thunkAPI
-  ) => {
-    try {
-      const updatedConversation = await updateConversationAPI(conversationId, {
-        selectedEmbeddingIds,
-        selectedFileIds,
-        selectedMediaIds,
-        selectedLibraryIds,
-        selectedGraphIds,
-      })
-      return updatedConversation
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
-    }
-  }
-)
 
 export interface SwitchChatSourceModeRequest {
   /** The chat's project files; other selections are left alone. */
@@ -359,9 +335,9 @@ export const detachChatFile = createAsyncThunk<
   if (!active) return thunkAPI.rejectWithValue('No active chat.')
   try {
     return await updateConversationAPI(active.conversationId, {
-      selectedFileIds: conversation.selectedFiles
-        .map((file) => file.id)
-        .filter((id) => id !== fileId),
+      selectedFileIds: (active.selectedFileIds ?? []).filter(
+        (id) => id !== fileId
+      ),
     })
   } catch (error) {
     return thunkAPI.rejectWithValue((error as Error).message)
@@ -473,6 +449,19 @@ export const deleteMessage = createAsyncThunk<
   }
 })
 
+/** Takes the next-step card off a reply. */
+export const dismissNextAction = createAsyncThunk<
+  void,
+  string,
+  { rejectValue: string }
+>('conversation/dismissNextAction', async (messageId, thunkAPI) => {
+  try {
+    await dismissNextActionAPI(messageId)
+  } catch (error) {
+    return thunkAPI.rejectWithValue((error as Error).message)
+  }
+})
+
 export const fetchSharedConversations = createAsyncThunk<
   Conversation[],
   void,
@@ -546,9 +535,12 @@ export const fetchConversationMessages = createAsyncThunk<
   'conversation/fetchConversationMessages',
   async (conversationId, thunkAPI) => {
     try {
-      // BE MessageSerializer now returns date, llmId, isSender, toolCalls
-      // alongside original fields — no client-side remapping needed.
-      return await getConversationMessagesAPI(conversationId)
+      // Together, so that no reply first shows without what was made in it.
+      const [messages] = await Promise.all([
+        getConversationMessagesAPI(conversationId),
+        thunkAPI.dispatch(fetchArtifacts(conversationId)),
+      ])
+      return messages
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }

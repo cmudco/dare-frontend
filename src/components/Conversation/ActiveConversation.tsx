@@ -6,6 +6,7 @@ import {
   updateConversationInput,
   updateActiveConversation,
   loadDraftForConversation,
+  messageEdited,
   saveDraftForConversation,
   clearConversation,
 } from '../../redux/conversationSlice'
@@ -20,6 +21,8 @@ import { FEEDBACK_AUTO_TRIGGER_CONFIG } from '@/config/feedback'
 import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { Conversation, isSenderMessage } from '@/redux/types/conversation'
 import { Card } from '../ui/card'
+import { getConversationAPI } from '@/api/conversation'
+import { toast } from '@/utils/toast'
 import ConversationPill from './ConversationPill'
 import ForkConfirmDialog from '../shared/ForkConfirmDialog'
 import NewConversation from './NewConversation'
@@ -27,7 +30,9 @@ import EmptyConversation from './EmptyConversation'
 import SendRefusalAlert from './SendRefusalAlert'
 import FileDropOverlay from './FileDropOverlay'
 import MessageList from './MessageList'
-import { ArtifactSidecar } from '../Artifacts'
+import ArtifactPanel from '../Artifacts/ArtifactPanel'
+import { useBesidePanel } from '../Artifacts/useBesidePanel'
+import ListNotice from '../Artifacts/ListNotice'
 import { useConversationFiles } from '@/hooks/useConversationFiles'
 import ProjectContextBar from '../Projects/ProjectContextBar'
 import AssessmentClosedNotice from '../Assessment/AssessmentClosedNotice'
@@ -100,6 +105,9 @@ const ActiveConversation: React.FC = () => {
   const conversations = useSelector(
     (state: RootState) => state.conversation?.conversations || []
   )
+  const conversationListStatus = useSelector(
+    (state: RootState) => state.conversation.conversationListStatus
+  )
   const conversationInput = useSelector(
     (state: RootState) => state.conversation.conversationInput
   )
@@ -107,12 +115,16 @@ const ActiveConversation: React.FC = () => {
     (state: RootState) => state.conversation.autoSaveEnabled
   )
   const closedByAssessment = useSelector(selectActiveChatClosedByAssessment)
+  const { whileCovered } = useBesidePanel()
 
   // Local state
-  const [editMessageId, setEditMessageId] = useState<string | null>(null)
+  const editMessageId = useSelector(
+    (state: RootState) => state.conversation.editMessageId
+  )
   const [shouldShowAutoFeedbackModal, setShouldShowAutoFeedbackModal] =
     useState(false)
   const [scrollToBottomRequest, setScrollToBottomRequest] = useState(0)
+  const [composerFocusRequest, setComposerFocusRequest] = useState(0)
   const [showForkDialog, setShowForkDialog] = useState(false)
 
   // Resolve and load files for forked/shared conversations
@@ -141,19 +153,38 @@ const ActiveConversation: React.FC = () => {
   // Open the chat the URL names, or the most recent one when it names none.
   useEffect(() => {
     if (activeConversation) return
-    const conversation = id
+    const openChat = (conversation: Conversation) => {
+      dispatch(updateActiveConversation(conversation))
+      dispatch(fetchConversationMessages(conversation.conversationId))
+    }
+    const listed = id
       ? conversations.find((c) => c.conversationId === id)
       : conversations[0]
-    if (!conversation) return
-    dispatch(updateActiveConversation(conversation))
-    dispatch(fetchConversationMessages(conversation.conversationId))
-  }, [id, conversations, activeConversation, dispatch])
+    if (listed) openChat(listed)
+    if (listed || !id || conversationListStatus !== 'succeeded') return
+    // Someone else's chat, shared or published, is not in the user's list.
+    let isWanted = true
+    getConversationAPI(id)
+      .then((conversation) => isWanted && openChat(conversation))
+      .catch(() => isWanted && toast.error("Couldn't open that chat."))
+    return () => {
+      isWanted = false
+    }
+  }, [id, conversations, conversationListStatus, activeConversation, dispatch])
 
-  // Close the chat when the URL drops its id and when the page is left, so the
-  // effect above reopens one with fresh messages.
+  // The URL and the open chat follow each other; the one that changed leads. A
+  // link or Back closes the chat, and the effect above opens the one it names.
+  const activeConversationId = activeConversation?.conversationId
+  const lastUrlId = useRef(id)
   useEffect(() => {
-    if (!id) dispatch(updateActiveConversation(null))
-  }, [id, dispatch])
+    const hasUrlMoved = lastUrlId.current !== id
+    lastUrlId.current = id
+    // With no chat open, the effect above has just opened the one the URL names.
+    if (!activeConversationId || id === activeConversationId) return
+    if (hasUrlMoved) dispatch(updateActiveConversation(null))
+    else navigate(`/conversation/${activeConversationId}`)
+  }, [id, activeConversationId, dispatch, navigate])
+  // Closed when the page is left too, so that coming back loads fresh messages.
   useEffect(
     () => () => {
       dispatch(updateActiveConversation(null))
@@ -171,16 +202,10 @@ const ActiveConversation: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeConversation?.conversationId, dispatch])
 
-  // Navigate to conversation URL
-  const activeConversationId = activeConversation?.conversationId
-  useEffect(() => {
-    if (activeConversationId) navigate(`/conversation/${activeConversationId}`)
-  }, [activeConversationId, navigate])
-
   // Reset edit state on conversation change
   useEffect(() => {
-    setEditMessageId(null)
-  }, [activeConversation?.conversationId])
+    dispatch(messageEdited(null))
+  }, [activeConversation?.conversationId, dispatch])
 
   // Draft save/load on conversation switch
   useEffect(() => {
@@ -190,8 +215,13 @@ const ActiveConversation: React.FC = () => {
     if (
       prevConversation?.conversationId !== currentConversation?.conversationId
     ) {
-      // Save draft for previous conversation
-      if (prevConversation && autoSaveEnabled && conversationInput.trim()) {
+      // Save draft for previous conversation; text being edited is not one
+      if (
+        prevConversation &&
+        !editMessageId &&
+        autoSaveEnabled &&
+        conversationInput.trim()
+      ) {
         dispatch(
           saveDraftForConversation({
             conversationId: prevConversation.conversationId,
@@ -281,14 +311,40 @@ const ActiveConversation: React.FC = () => {
     setScrollToBottomRequest((request) => request + 1)
   }, [])
 
-  const handleEditMessage = (id: string, content: string) => {
-    setEditMessageId(id)
+  // Editing borrows the composer: an unsent message is put aside as the draft
+  // and comes back when the edit is sent or cancelled.
+  const handleEditMessage = (messageId: string, content: string) => {
+    if (
+      activeConversation &&
+      !editMessageId &&
+      autoSaveEnabled &&
+      conversationInput.trim()
+    ) {
+      dispatch(
+        saveDraftForConversation({
+          conversationId: activeConversation.conversationId,
+          text: conversationInput,
+        })
+      )
+    }
+    dispatch(messageEdited(messageId))
     dispatch(updateConversationInput(content))
   }
 
-  const handleCancelEdit = () => {
-    setEditMessageId(null)
-    dispatch(updateConversationInput(''))
+  const handleEditEnd = () => {
+    if (!activeConversation) return
+    dispatch(messageEdited(null))
+    dispatch(loadDraftForConversation(activeConversation.conversationId))
+  }
+
+  // The step joins whatever the user has already typed.
+  const handleChangeStep = (step: string) => {
+    dispatch(
+      updateConversationInput(
+        [conversationInput.trim(), step].filter(Boolean).join('\n\n')
+      )
+    )
+    setComposerFocusRequest((request) => request + 1)
   }
 
   const handleForkAndContinue = () => {
@@ -303,6 +359,7 @@ const ActiveConversation: React.FC = () => {
       ).unwrap()
       setShowForkDialog(false)
       dispatch(updateActiveConversation(forked))
+      dispatch(fetchConversationMessages(forked.conversationId))
       navigate(`/conversation/${forked.conversationId}`)
     } catch (err) {
       console.error('Error forking:', err)
@@ -323,6 +380,7 @@ const ActiveConversation: React.FC = () => {
       <SendRefusalAlert />
       <div className='relative flex h-full min-h-0 min-w-0 flex-1 overflow-hidden'>
         <Card
+          {...(enableArtifacts && whileCovered)}
           className='relative flex min-h-0 min-w-0 flex-1 flex-col justify-end rounded-none border-none bg-background'
           onDragEnter={handleDragEnter}
           onDragLeave={handleDragLeave}
@@ -338,13 +396,27 @@ const ActiveConversation: React.FC = () => {
             )}
             {activeConversation && conversationHistory.length > 0 && (
               <MessageList
-                onEditMessage={handleEditMessage}
+                onEditMessage={
+                  closedByAssessment ? undefined : handleEditMessage
+                }
+                onChangeStep={
+                  closedByAssessment ||
+                  activeConversation.isOwner === false ||
+                  editMessageId
+                    ? undefined
+                    : handleChangeStep
+                }
                 shouldShowAutoFeedbackModal={shouldShowAutoFeedbackModal}
                 conversationId={activeConversation?.conversationId}
                 scrollToBottomRequest={scrollToBottomRequest}
               />
             )}
-            <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 sm:px-4'>
+            <div className='flex w-full shrink-0 flex-col items-center justify-center px-3 pb-2 [anchor-name:--message-box] sm:px-4'>
+              {activeConversation && enableArtifacts && (
+                <ListNotice
+                  conversationId={activeConversation.conversationId}
+                />
+              )}
               {/* Read-only banner for shared conversations */}
               {enableSharing &&
                 activeConversation &&
@@ -366,8 +438,9 @@ const ActiveConversation: React.FC = () => {
               ) : (
                 <ConversationPill
                   editMessageId={editMessageId}
-                  onCancelEdit={handleCancelEdit}
+                  onEditEnd={handleEditEnd}
                   onMessageSent={handleMessageSent}
+                  focusRequest={composerFocusRequest}
                   disabled={
                     !activeConversation || activeConversation.isOwner === false
                   }
@@ -376,7 +449,7 @@ const ActiveConversation: React.FC = () => {
             </div>
           </div>
         </Card>
-        {enableArtifacts && <ArtifactSidecar />}
+        {enableArtifacts && <ArtifactPanel />}
       </div>
 
       <ForkConfirmDialog

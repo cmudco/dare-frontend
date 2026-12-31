@@ -146,7 +146,7 @@ export const TOOLTIP_CONTENT = {
       title: 'Max Tokens',
       description:
         "Maximum length of the AI's response. ~4 characters = 1 token. Longer responses use more tokens and cost more.",
-      tip: '2000 tokens ≈ 500 words. Increase for longer responses, decrease to save costs.',
+      tip: "2000 tokens ≈ 1500 words. Increase for longer responses, decrease to save costs. While Visuals and files is on, a reply may use up to 16,000 tokens even if you set less, or the model's own limit where that is lower.",
     },
     historyLimit: {
       title: 'History Limit',
@@ -167,38 +167,16 @@ export const TOOLTIP_CONTENT = {
       tip: 'Each image generation incurs additional costs. Check pricing in your billing dashboard.',
     },
     artifacts: {
-      title: 'Artifacts',
+      title: 'Visuals and files',
       description:
-        'Enable AI to generate long-form structured content (documents, code, tutorials) in a dedicated panel with pause/resume capability.',
-      tip: 'Best for comprehensive guides, documentation, and multi-section content that benefits from incremental generation.',
+        'Lets the AI draw in its replies and make pages, slides and Word documents when that helps.',
+      tip: 'The same as “Let DARE decide” in the Make menu. Off, replies are only written.',
     },
     resetDefaults: {
       title: 'Reset to Defaults',
       description:
         'Restore all settings to recommended values: Temperature 0.7, Max Tokens 2000, History 20.',
       tip: "Use this if you've experimented with settings and want to start fresh.",
-    },
-  },
-
-  // Model Context & RAG Settings
-  modelContext: {
-    maxSnippets: {
-      title: 'Max Context Snippets',
-      description:
-        "Maximum number of relevant document chunks to include in the AI's context. More snippets = more information but slower responses.",
-      tip: '3-5 snippets: Fast, focused. 8-10 snippets: Comprehensive context. Adjust based on document complexity.',
-    },
-    similarityThreshold: {
-      title: 'Document Similarity Threshold',
-      description:
-        'Minimum similarity score (0-1) for including a document chunk. Higher = stricter matching, fewer but more relevant results.',
-      tip: '0.2-0.3: Broad matching, more results. 0.4-0.5: Strict matching, highly relevant only. Start with 0.3.',
-    },
-    retrievalQuality: {
-      title: 'Retrieval Quality',
-      description:
-        'Balance between retrieval precision and recall. Strict settings reduce noise, loose settings ensure coverage.',
-      tip: 'Adjust both settings together for best results. More snippets + lower threshold = comprehensive coverage.',
     },
   },
 

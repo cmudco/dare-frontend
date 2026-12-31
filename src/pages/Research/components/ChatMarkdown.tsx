@@ -10,8 +10,11 @@ const ArtifactFence = ({
   code,
   isIncomplete,
 }: CustomRendererProps) => {
-  if (language === 'svg' || language === 'html') {
-    return <ChatArtifactCard type={language} content={code} />
+  if (language === 'svg') {
+    return <ChatArtifactCard type='svg' content={code} />
+  }
+  if (language === 'html') {
+    return <ChatArtifactCard type='html' content={code} />
   }
   if (!isIncomplete && code.includes('"excalidraw"')) {
     return <ChatArtifactCard type='excalidraw' content={code} />

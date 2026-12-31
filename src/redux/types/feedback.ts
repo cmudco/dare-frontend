@@ -27,8 +27,15 @@ export interface FeedbackPayload extends FeedbackData {
   context: FeedbackContext
 }
 
+/** What the Ask DARE sidebar shows: a channel or the feedback form. */
+export enum HubTab {
+  CHAT = 'chat',
+  FEEDBACK = 'feedback',
+}
+
 export interface FeedbackState {
   isOpen: boolean
+  tab: HubTab
   currentStep: FeedbackStep
   direction: number // 1 for forward, -1 for backward
   data: FeedbackData

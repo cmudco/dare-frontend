@@ -1,6 +1,9 @@
-import MDEditor from '@uiw/react-md-editor'
-import { useColorMode } from '@/hooks/useColorMode'
-import { isHtmlContent, isPlainTextContent } from '@/utils/contentUtils'
+import MarkdownPreview from '@/components/MarkdownPreview'
+import {
+  isHtmlContent,
+  isPlainTextContent,
+  sanitizePromptHtml,
+} from '@/utils/contentUtils'
 
 interface PromptContentProps {
   content: string
@@ -8,13 +11,11 @@ interface PromptContentProps {
 
 /** A saved prompt's text, shown in the format it was written in. */
 const PromptContent = ({ content }: PromptContentProps) => {
-  const colorMode = useColorMode()
-
   if (isHtmlContent(content)) {
     return (
       <div
         className='prose prose-sm max-w-none wrap-anywhere dark:prose-invert [&_pre]:whitespace-pre-wrap'
-        dangerouslySetInnerHTML={{ __html: content }}
+        dangerouslySetInnerHTML={{ __html: sanitizePromptHtml(content) }}
       />
     )
   }
@@ -25,11 +26,7 @@ const PromptContent = ({ content }: PromptContentProps) => {
       </pre>
     )
   }
-  return (
-    <div data-color-mode={colorMode}>
-      <MDEditor.Markdown source={content} />
-    </div>
-  )
+  return <MarkdownPreview source={content} />
 }
 
 export default PromptContent

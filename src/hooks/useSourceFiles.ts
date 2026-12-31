@@ -15,6 +15,8 @@ const isInLocation = (
   foldersByFile: Map<number, MyFolder[]>
 ): boolean => {
   switch (location.kind) {
+    case 'tagged':
+      return file.tags.length > 0
     case 'unfiled':
       return !foldersByFile.has(file.id)
     case 'attention':

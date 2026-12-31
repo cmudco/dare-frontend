@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react'
 import MDEditor, { commands } from '@uiw/react-md-editor'
+import MarkdownPreview from '@/components/MarkdownPreview'
 import { Button } from '../ui/button'
 import { Eye, Edit3 } from 'lucide-react'
 import { cn } from '@/lib/utils'
@@ -98,11 +99,11 @@ const MarkdownEditor: React.FC<MarkdownEditorProps> = ({
           <div className='h-[350px] overflow-y-auto p-4'>
             {content ? (
               isPlainTextContent(content) ? (
-                <pre className='whitespace-pre-wrap break-all font-mono text-sm text-foreground'>
+                <pre className='font-mono text-sm break-all whitespace-pre-wrap text-foreground'>
                   {content}
                 </pre>
               ) : (
-                <MDEditor.Markdown source={content} />
+                <MarkdownPreview source={content} />
               )
             ) : (
               <p className='text-muted-foreground'>{placeholder}</p>

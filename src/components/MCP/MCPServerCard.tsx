@@ -1,19 +1,27 @@
+import { useState, type MouseEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { Check, Loader2 } from 'lucide-react'
 import { useAppSelector } from '@/redux/hooks'
 import { McpServer } from '@/redux/types/mcp'
-import { McpCatalogSlug } from '@/utils/constants/mcp'
+import { McpCatalogSlug, McpReviewStatus } from '@/utils/constants/mcp'
+import { Button } from '@/components/ui/button'
 import { MCPServerLogo } from './MCPServerLogo'
+import MCPServerReviewDetails from './MCPServerReviewDetails'
 import { INTEGRATIONS_PATH } from '@/routes/paths'
 
 interface MCPServerCardProps {
   server: McpServer
+  /** Given only to reviewers. */
+  onApprove?: (serverSlug: string) => Promise<void>
 }
 
 /**
  * MCPServerCard - Display a single MCP server as a card
  */
-const MCPServerCard = ({ server }: MCPServerCardProps) => {
+const MCPServerCard = ({ server, onApprove }: MCPServerCardProps) => {
   const navigate = useNavigate()
+  const [isApproving, setIsApproving] = useState(false)
+  const isPending = server.reviewStatus === McpReviewStatus.PENDING
   const connections = useAppSelector((state) => state.mcp.connections)
   const user = useAppSelector((state) => state.user.user)
 
@@ -22,6 +30,14 @@ const MCPServerCard = ({ server }: MCPServerCardProps) => {
   const isConnected =
     Boolean(connection?.hasCredentials) ||
     (isSyftboxCard && Boolean(user?.isSyftboxFileStorage))
+
+  const handleApprove = async (event: MouseEvent) => {
+    event.stopPropagation()
+    if (!onApprove) return
+    setIsApproving(true)
+    await onApprove(server.slug)
+    setIsApproving(false)
+  }
 
   return (
     <div
@@ -40,6 +56,11 @@ const MCPServerCard = ({ server }: MCPServerCardProps) => {
               {server.name}
             </h3>
             <span className='text-xs text-muted-foreground'>{server.slug}</span>
+            {isPending && (
+              <span className='mt-1 block w-fit rounded-full border border-dashed px-2 py-0.5 text-xs font-medium text-muted-foreground'>
+                Pending review
+              </span>
+            )}
           </div>
         </div>
 
@@ -61,14 +82,32 @@ const MCPServerCard = ({ server }: MCPServerCardProps) => {
         {server.description || 'No description available'}
       </p>
 
+      {isPending && onApprove && <MCPServerReviewDetails server={server} />}
+
       {/* Footer */}
       <div className='mt-4 flex items-center justify-between text-xs text-muted-foreground'>
         <span>
           {server.requiredCredentials?.length || 0} credentials required
         </span>
-        <span className='text-primary opacity-0 transition-opacity group-hover:opacity-100'>
-          View →
-        </span>
+        {isPending && onApprove ? (
+          <Button
+            size='sm'
+            variant='outline'
+            onClick={handleApprove}
+            disabled={isApproving}
+          >
+            {isApproving ? (
+              <Loader2 className='mr-1.5 h-3.5 w-3.5 animate-spin' />
+            ) : (
+              <Check className='mr-1.5 h-3.5 w-3.5' />
+            )}
+            Approve
+          </Button>
+        ) : (
+          <span className='text-primary opacity-0 transition-opacity group-hover:opacity-100'>
+            View →
+          </span>
+        )}
       </div>
     </div>
   )

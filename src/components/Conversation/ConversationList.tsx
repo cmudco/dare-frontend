@@ -300,15 +300,12 @@ const ConversationList: React.FC<ConversationListProps> = ({
     if (!forkConversationData) return
 
     try {
-      // Load messages first via REST
-      await dispatch(
-        fetchConversationMessages(forkConversationData.conversationId)
-      ).unwrap()
       const forkedConversation = await dispatch(
         forkConversation(forkConversationData.conversationId)
       ).unwrap()
       setForkConversationData(null)
       dispatch(updateActiveConversation(forkedConversation))
+      dispatch(fetchConversationMessages(forkedConversation.conversationId))
       navigate(`/conversation/${forkedConversation.conversationId}`)
     } catch (error) {
       console.error('Error forking conversation:', error)

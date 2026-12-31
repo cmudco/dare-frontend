@@ -11,7 +11,7 @@ import {
 } from 'lucide-react'
 
 import { AppDispatch, RootState } from '@/redux/store'
-import { markNotificationAsReadThunk } from '@/redux/asyncThunks/notification'
+import { markNewsAsReadThunk } from '@/redux/asyncThunks/notification'
 import {
   NotificationDeliveryType,
   NotificationStatus,
@@ -152,7 +152,7 @@ const SystemBanner: React.FC<SystemBannerProps> = ({ className }) => {
 
   const handleDismiss = () => {
     setDismissedBannerIds((prev) => new Set(prev).add(bannerNotification.id))
-    dispatch(markNotificationAsReadThunk(bannerNotification.id))
+    dispatch(markNewsAsReadThunk([bannerNotification.id]))
 
     if (bannerNotifications.length > 1) {
       if (currentBannerIndex >= bannerNotifications.length - 1) {
@@ -165,7 +165,7 @@ const SystemBanner: React.FC<SystemBannerProps> = ({ className }) => {
     if (bannerNotification.actionUrl) {
       window.open(bannerNotification.actionUrl, '_blank')
     }
-    dispatch(markNotificationAsReadThunk(bannerNotification.id))
+    dispatch(markNewsAsReadThunk([bannerNotification.id]))
   }
 
   return (

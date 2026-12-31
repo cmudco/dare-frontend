@@ -1,7 +1,5 @@
 export type RunnerLanguage = 'python' | 'javascript'
 
-export const PYODIDE_VERSION = '314.0.7'
-export const PYODIDE_INDEX_URL = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`
 export const RUN_TIMEOUT_MS = 30_000
 
 const LANGUAGE_ALIASES: Record<string, RunnerLanguage> = {

@@ -2,6 +2,7 @@ import { createAsyncThunk } from '@reduxjs/toolkit'
 import {
   getMcpServersAPI,
   createMcpServerAPI,
+  approveMcpServerAPI,
   getMcpConnectionsAPI,
   createMcpConnectionAPI,
   deleteMcpConnectionAPI,
@@ -14,7 +15,10 @@ import {
 import {
   CreateMcpConnectionRequest,
   CreateMcpServerRequest,
+  CreateMcpServerError,
+  McpServer,
 } from '../types/mcp'
+import { RequestError } from '@/utils/errorHandler'
 
 /**
  * Fetch all available MCP servers
@@ -32,14 +36,31 @@ export const getMcpServers = createAsyncThunk(
 )
 
 /**
- * Staff-only: create a hosted remote MCP server
+ * Create a hosted remote MCP server
  */
-export const createMcpServer = createAsyncThunk(
-  'mcp/createMcpServer',
-  async (data: CreateMcpServerRequest, thunkAPI) => {
+export const createMcpServer = createAsyncThunk<
+  McpServer,
+  CreateMcpServerRequest,
+  { rejectValue: CreateMcpServerError }
+>('mcp/createMcpServer', async (data, thunkAPI) => {
+  try {
+    return await createMcpServerAPI(data)
+  } catch (error) {
+    return thunkAPI.rejectWithValue({
+      message: (error as Error).message,
+      fieldErrors: error instanceof RequestError ? error.fieldErrors : {},
+    })
+  }
+})
+
+/**
+ * Reviewer-only: approve a pending MCP server
+ */
+export const approveMcpServer = createAsyncThunk(
+  'mcp/approveMcpServer',
+  async (serverSlug: string, thunkAPI) => {
     try {
-      const response = await createMcpServerAPI(data)
-      return response
+      return await approveMcpServerAPI(serverSlug)
     } catch (error) {
       return thunkAPI.rejectWithValue((error as Error).message)
     }

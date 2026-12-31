@@ -1,9 +1,7 @@
 import { ConversationState } from '../types/conversation'
 import { ConversationTab } from '../../utils/constants/conversation'
-import { MyFile, MyFolder } from '../types/files'
-import { Tag } from '../types/tags'
+import { MyFile } from '../types/files'
 import { SharedLibrary } from '../types/library'
-import { loadDraftsFromLocalStorage } from '../../utils/draftStorage'
 import { DEFAULT_IMAGE_SETTINGS } from '../../utils/constants/imageGeneration'
 import { DEFAULT_TRANSCRIPTION_SETTINGS } from '../../utils/constants/audioTranscription'
 import { EMPTY_BRIEFS } from '../../utils/ensemble'
@@ -19,6 +17,7 @@ export const initialState: ConversationState = {
   searchQuery: '',
   activeConversationMessages: [],
   pendingActiveGenerationIds: [],
+  approvalDrafts: {},
   selectedModel: null,
   textModeModel: null,
   latestConversationSave: {},
@@ -34,10 +33,7 @@ export const initialState: ConversationState = {
   selectedFiles: [] as MyFile[],
   selectedEmbeddings: [] as MyFile[],
   selectedMediaFiles: [] as MyFile[], // NEW: Persistent media files
-  selectedTags: [] as Tag[],
-  selectedFolders: [] as MyFolder[],
   selectedLibraries: [] as SharedLibrary[],
-  selectedGraphIds: [] as number[],
   sourcePickerOpen: false,
   memoryEnabled: false,
   selectedConversations: [],
@@ -47,18 +43,19 @@ export const initialState: ConversationState = {
   showDropdown: false,
   hoveredModel: null,
   conversationInput: '',
+  editMessageId: null,
   allModels: [],
   activeModels: [],
-  conversationDrafts: loadDraftsFromLocalStorage(),
+  conversationDrafts: [],
   autoSaveEnabled: true,
   attachedImages: [],
   chatAttachments: [],
+  pickedSkill: null,
   webSearchEnabled: false,
   webFetchEnabled: false,
   codeSandboxEnabled: false,
   imageGenerationEnabled: false,
   audioTranscriptionEnabled: false,
-  artifactsEnabled: false,
   isGeneratingImage: false,
   imageGenerationPrompt: null,
   imageGenerationSettings: DEFAULT_IMAGE_SETTINGS,

@@ -1,4 +1,4 @@
-// Shared control motion: thin ticks on confirmations and two drawn accents.
+// Shared control motion: thin ticks on confirmations and four drawn accents.
 // Positions are viewport coordinates. Every effect is skipped under reduced motion.
 // Speed lines and glint are adapted from Sakuga VFX core.js (MIT, Copyright (c) 2026 Justin Finkelman).
 
@@ -68,9 +68,11 @@ type DrawAccent = (
 ) => void
 
 interface Accent {
+  /** In seconds; below zero while the accent waits for its start. */
   age: number
   life: number
   draw: DrawAccent
+  onEnd?: () => void
 }
 
 interface AccentLayer {
@@ -113,22 +115,33 @@ function renderAccents(layer: AccentLayer, now: number) {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0)
   ctx.clearRect(0, 0, window.innerWidth, window.innerHeight)
   ctx.lineJoin = ctx.lineCap = 'round'
-  accents = accents.filter((accent) => (accent.age += elapsed) < accent.life)
+  const ended: Accent[] = []
+  accents = accents.filter((accent) => {
+    accent.age += elapsed
+    if (accent.age >= accent.life) ended.push(accent)
+    return accent.age < accent.life
+  })
   for (const accent of accents) {
+    if (accent.age < 0) continue
     ctx.save()
     accent.draw(ctx, accent.age / accent.life, accent.age)
     ctx.restore()
   }
+  for (const { onEnd } of ended) onEnd?.()
   frame = accents.length
     ? requestAnimationFrame((time) => renderAccents(layer, time))
     : 0
 }
 
-function addAccent(life: number, draw: DrawAccent) {
+function addAccent(
+  life: number,
+  draw: DrawAccent,
+  { delay = 0, onEnd }: { delay?: number; onEnd?: () => void } = {}
+) {
   if (!motionAllowed()) return
   const layer = getAccentLayer()
   if (!layer) return
-  accents.push({ age: 0, life, draw })
+  accents.push({ age: -delay, life, draw, onEnd })
   if (!frame) {
     lastFrame = performance.now()
     frame = requestAnimationFrame((time) => renderAccents(layer, time))
@@ -203,4 +216,89 @@ export function glint(x: number, y: number, radius = 6) {
     ctx.lineWidth = 2
     ctx.stroke(star)
   })
+}
+
+interface RingOptions {
+  /** Radius the ring starts from. */
+  radius: number
+  reach?: number
+  delay?: number
+}
+
+/** A circle that spreads from a round control and thins away. */
+export function ring(
+  x: number,
+  y: number,
+  { radius, reach = 20, delay = 0 }: RingOptions
+) {
+  const color = themeColor('--dare')
+  addAccent(
+    0.6,
+    (ctx, progress) => {
+      ctx.strokeStyle = color
+      ctx.globalAlpha = 1 - easeIn(progress)
+      ctx.lineWidth = 3.5 * (1 - progress) ** 1.5
+      ctx.beginPath()
+      ctx.arc(x, y, radius + reach * easeOut(progress), 0, Math.PI * 2)
+      ctx.stroke()
+    },
+    { delay }
+  )
+}
+
+interface Point {
+  x: number
+  y: number
+}
+
+// How far the comet's tail trails its head, as a share of the flight.
+const COMET_TAIL = 0.2
+const COMET_STEPS = 18
+const COMET_RADIUS = 4.5
+
+/** A comet that swings out sideways and drops onto its target, ever faster. */
+export function comet(from: Point, to: Point, onLand: () => void) {
+  const color = themeColor('--dare')
+  const bend = { x: to.x, y: from.y }
+  /** Position on the arc, and the direction square to it. */
+  const at = (time: number) => {
+    const t = clamp01(time) ** 1.9
+    const rest = 1 - t
+    const along = (a: number, b: number, c: number) =>
+      rest * rest * a + 2 * rest * t * b + t * t * c
+    const slope = (a: number, b: number, c: number) =>
+      rest * (b - a) + t * (c - b)
+    const dx = slope(from.x, bend.x, to.x)
+    const dy = slope(from.y, bend.y, to.y)
+    const size = Math.hypot(dx, dy)
+    return {
+      x: along(from.x, bend.x, to.x),
+      y: along(from.y, bend.y, to.y),
+      sideX: -dy / size,
+      sideY: dx / size,
+    }
+  }
+  addAccent(
+    0.65,
+    (ctx, progress) => {
+      const spine = Array.from({ length: COMET_STEPS + 1 }, (_, step) => ({
+        ...at(progress - (COMET_TAIL * step) / COMET_STEPS),
+        half: COMET_RADIUS * (1 - step / COMET_STEPS),
+      }))
+      const [head] = spine
+      const edge = (side: 1 | -1) =>
+        spine.map(
+          ({ x, y, sideX, sideY, half }) =>
+            [x + sideX * half * side, y + sideY * half * side] as const
+        )
+      ctx.fillStyle = color
+      ctx.beginPath()
+      for (const [x, y] of [...edge(1), ...edge(-1).reverse()]) ctx.lineTo(x, y)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.arc(head.x, head.y, COMET_RADIUS, 0, Math.PI * 2)
+      ctx.fill()
+    },
+    { onEnd: onLand }
+  )
 }

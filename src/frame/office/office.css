@@ -1,0 +1,48 @@
+body {
+  padding: 0;
+  background: var(--muted);
+}
+
+main {
+  display: grid;
+  gap: 16px;
+  width: max-content;
+  margin: 0 auto;
+  padding: 16px;
+  line-height: normal;
+}
+
+/* Its size is known, and its zoom set, only when all is drawn. */
+main[aria-busy='true'] {
+  visibility: hidden;
+}
+
+main[aria-busy='true']::before {
+  position: fixed;
+  inset: 16px;
+  color: var(--muted-foreground);
+  content: 'Preparing the preview';
+  visibility: visible;
+}
+
+main .docx-wrapper {
+  gap: 16px;
+  padding: 0;
+  background: none;
+}
+
+main .docx-wrapper > section.docx {
+  margin: 0;
+  box-shadow: none;
+}
+
+/* A list marker ends in a tab, up to the indent or Word's next tab stop. */
+main .docx p::before {
+  white-space: pre;
+  tab-size: 0.5in;
+}
+
+main .docx .tab {
+  display: inline-block;
+  border-bottom: 1px none;
+}

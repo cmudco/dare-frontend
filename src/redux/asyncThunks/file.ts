@@ -33,6 +33,7 @@ import {
   MyFile,
   MyFolder,
   FileReprocessingRequest,
+  FileUploadResult,
   FolderUploadFailure,
 } from '../types/files'
 import {
@@ -41,6 +42,7 @@ import {
   UPLOAD_BATCH_FILES,
 } from '@/utils/constants/file'
 import { toUploadBatches } from '@/utils/uploadBatches'
+import { pinSession } from '@/utils/authTokens'
 
 export const startFileOcrRun = createAsyncThunk(
   'files/startFileOcrRun',
@@ -152,40 +154,43 @@ export const updateFileTags = createAsyncThunk(
 
 export const uploadNewFile = createAsyncThunk(
   'files/uploadNewFile',
-  async (
-    {
-      files,
-      tags,
-      processingMode = DocumentProcessingMode.Advanced,
-    }: {
-      files: File[]
-      tags: number[]
-      processingMode?: DocumentProcessingMode
-    },
-    thunkAPI
-  ) => {
-    try {
-      const responses: MyFile[] = []
-      for (const batch of toUploadBatches(files, UPLOAD_BATCH_FILES)) {
-        const formData = new FormData()
-        formData.append('processing_mode', processingMode)
-        batch.forEach((file) => {
-          formData.append('files', file)
-          formData.append('names', file.name)
-        })
-        if (tags && tags.length > 0) {
-          formData.append('tags', JSON.stringify(tags))
-        }
-        const response = await uploadFileAPI(formData)
-        response.forEach((file) => {
-          responses.push(file)
-        })
-      }
-
-      return responses
-    } catch (error) {
-      return thunkAPI.rejectWithValue((error as Error).message)
+  async ({
+    files,
+    tags,
+    processingMode = DocumentProcessingMode.Advanced,
+  }: {
+    files: File[]
+    tags: number[]
+    processingMode?: DocumentProcessingMode
+  }): Promise<FileUploadResult> => {
+    const result: FileUploadResult = {
+      uploaded: [],
+      failedPositions: [],
+      failureReason: '',
     }
+    const requireSameSession = pinSession()
+    let position = 0
+    for (const batch of toUploadBatches(files, UPLOAD_BATCH_FILES)) {
+      const formData = new FormData()
+      formData.append('processing_mode', processingMode)
+      batch.forEach((file) => {
+        formData.append('files', file)
+        formData.append('names', file.name)
+      })
+      if (tags && tags.length > 0) {
+        formData.append('tags', JSON.stringify(tags))
+      }
+      const start = position
+      position += batch.length
+      try {
+        result.uploaded.push(...(await uploadFileAPI(formData)))
+      } catch (error) {
+        result.failedPositions.push(...batch.map((_, index) => start + index))
+        result.failureReason = (error as Error).message
+      }
+      requireSameSession()
+    }
+    return result
   }
 )
 
@@ -324,6 +329,7 @@ export const uploadFolder = createAsyncThunk<
       total: files.length,
     })
 
+  const requireSameSession = pinSession()
   let folder: MyFolder
   try {
     folder = await createFolderAPI(folderName)
@@ -334,6 +340,7 @@ export const uploadFolder = createAsyncThunk<
   const uploaded: MyFile[] = []
   try {
     for (const batch of toUploadBatches(files, FOLDER_UPLOAD_BATCH_FILES)) {
+      requireSameSession()
       uploaded.push(...(await uploadFileAPI(folderBatchForm(batch, folder.id))))
     }
   } catch (error) {

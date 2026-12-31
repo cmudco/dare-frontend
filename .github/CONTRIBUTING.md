@@ -19,6 +19,11 @@ Thanks for helping. This repo is the web frontend of the DARE platform; it works
 4. **Redact.** Remove keys, tokens and student data from logs and screenshots.
 5. **Watch the issue.** If we need more detail, we ask there.
 
+Every issue has an **Area**, which we copy to the
+[DARE Board](https://github.com/orgs/cmudco/projects/2), and a **QA guide**: numbered steps in the app,
+each with what to expect. Whoever builds the change completes the guide before it reaches QA, and the
+issue stays open until QA has tested it.
+
 Before a large change, such as a new top-level page, a change to the state shape, or a new
 dependency, open a feature request with a short design sketch and wait for a reply before you write
 code.
@@ -55,8 +60,8 @@ running backend, in both light and dark mode for UI changes. Follow the coding r
 
 ### PR description
 
-The [pull request template](pull_request_template.md) asks for what, why, how, testing, screenshots
-and AI assistance, plus a checklist. Fill in every section; write "none" where nothing applies.
+The [pull request template](pull_request_template.md) asks for what, why, how, testing, screenshots,
+a QA guide and AI assistance, plus a checklist. Fill in every section; write "none" where nothing applies.
 Screenshots are required for any visible change.
 
 ### Review and merge
@@ -80,7 +85,8 @@ fix: keep the composer draft when switching conversations
 docs: fold the script list into the quick start
 ```
 
-Add a body when the change needs explaining, and close issues with `Closes #123`.
+Add a body when the change needs explaining, and name its issue with
+`Issue: #123`.
 
 ## Using AI coding agents
 

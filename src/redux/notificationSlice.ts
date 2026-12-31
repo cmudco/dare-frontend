@@ -2,364 +2,117 @@ import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import { initialState } from './initialState/notification'
 import {
   fetchNotifications,
-  fetchNotificationStats,
-  createNotificationThunk,
-  updateNotificationThunk,
-  deleteNotificationThunk,
-  markAllAsReadThunk,
-  clearAllNotificationsThunk,
-  markNotificationAsReadThunk,
-  markNotificationAsUnreadThunk,
-  archiveNotificationThunk,
+  markNewsAsReadThunk,
 } from './asyncThunks/notification'
-import type { Notification, NotificationStats } from './types/notification'
+import { assistantEventReceived } from './assistantSlice'
+import type { Notification, NotificationState } from './types/notification'
 import {
+  NotificationCategory,
   NotificationStatus,
   NotificationDeliveryType,
 } from './types/notification'
 
+export const isUnread = ({ effectiveStatus, deliveryType }: Notification) =>
+  effectiveStatus === NotificationStatus.UNREAD &&
+  deliveryType === NotificationDeliveryType.PANEL
+
+/** Something went wrong and nobody has said why yet: Ask DARE can find out. */
+export const isProblem = ({
+  category,
+  actionLabel,
+}: Pick<Notification, 'category' | 'actionLabel'>) =>
+  !actionLabel &&
+  (category === NotificationCategory.WARNING ||
+    category === NotificationCategory.DESTRUCTIVE)
+
+/** It waits for the user, who has neither dealt with it nor set it aside. */
+export const needsUser = (news: Notification) =>
+  isUnread(news) &&
+  news.progress === null &&
+  (isProblem(news) || news.actionLabel !== '')
+
+/** A link to one tab of a page is not followed by being on that page. */
+export const leadsTo = (news: Notification, pathname: string) =>
+  news.actionUrl === pathname
+
+/** A chat waits for an answer and closes this itself once it has one: opening the
+ * chat is no answer. */
+export const isAskedByChat = ({ actionUrl, actionLabel }: Notification) =>
+  actionLabel !== '' && !!actionUrl?.startsWith('/conversation/')
+
+const markRead = (state: NotificationState, ids: number[]) => {
+  for (const notification of state.notifications) {
+    if (!ids.includes(notification.id)) continue
+    notification.status = NotificationStatus.READ
+    notification.effectiveStatus = NotificationStatus.READ
+  }
+}
+
 export const notificationSlice = createSlice({
   name: 'notification',
-  initialState: {
-    ...initialState,
-  },
+  initialState,
   reducers: {
-    toggleNotificationPanel(state) {
-      state.showNotificationPanel = !state.showNotificationPanel
+    /** New news, or later news about something already listed. */
+    notificationReceived(state, action: PayloadAction<Notification>) {
+      const received = action.payload
+      state.listed = state.listed.filter((id) => id !== received.id)
+      state.arrived.push(received.id)
+      state.notifications = [
+        received,
+        ...state.notifications.filter(({ id }) => id !== received.id),
+      ]
     },
-
-    setNotificationPanelVisibility(state, action: PayloadAction<boolean>) {
-      state.showNotificationPanel = action.payload
+    jobPopped(state, action: PayloadAction<number>) {
+      state.poppedJobs.push(action.payload)
     },
-
-    updateUnreadCount(state, action: PayloadAction<number>) {
-      state.unreadCount = action.payload
+    newsListed(state, action: PayloadAction<number[]>) {
+      state.listed = [...new Set([...state.listed, ...action.payload])]
     },
-    addNotification(state, action: PayloadAction<Notification>) {
-      state.notifications.unshift(action.payload)
-      if (
-        action.payload.effectiveStatus === NotificationStatus.UNREAD &&
-        action.payload.deliveryType === NotificationDeliveryType.PANEL
-      ) {
-        state.unreadCount += 1
-      }
-    },
-
-    updateNotificationInList(state, action: PayloadAction<Notification>) {
-      const index = state.notifications.findIndex(
-        (n) => n.id === action.payload.id
-      )
-      if (index !== -1) {
-        const oldStatus = state.notifications[index].effectiveStatus
-        const newStatus = action.payload.effectiveStatus
-        const isPanel =
-          action.payload.deliveryType === NotificationDeliveryType.PANEL
-
-        if (
-          isPanel &&
-          oldStatus === NotificationStatus.UNREAD &&
-          newStatus !== NotificationStatus.UNREAD
-        ) {
-          state.unreadCount = Math.max(0, state.unreadCount - 1)
-        } else if (
-          isPanel &&
-          oldStatus !== NotificationStatus.UNREAD &&
-          newStatus === NotificationStatus.UNREAD
-        ) {
-          state.unreadCount += 1
-        }
-
-        state.notifications[index] = action.payload
-      }
-    },
-
-    removeNotification(state, action: PayloadAction<number>) {
-      const notification = state.notifications.find(
-        (n) => n.id === action.payload
-      )
-      if (
-        notification &&
-        notification.status === NotificationStatus.UNREAD &&
-        notification.deliveryType === NotificationDeliveryType.PANEL
-      ) {
-        state.unreadCount = Math.max(0, state.unreadCount - 1)
-      }
-      state.notifications = state.notifications.filter(
-        (n) => n.id !== action.payload
-      )
-    },
-
-    clearNotifications(state) {
-      state.notifications = []
-      state.unreadCount = 0
-    },
-
-    clearError(state) {
-      state.error = null
-    },
-    markAsRead(state, action: PayloadAction<number>) {
-      const notification = state.notifications.find(
-        (n) => n.id === action.payload
-      )
-      if (
-        notification &&
-        notification.effectiveStatus === NotificationStatus.UNREAD
-      ) {
-        notification.status = NotificationStatus.READ
-        notification.effectiveStatus = NotificationStatus.READ
-        if (notification.deliveryType === NotificationDeliveryType.PANEL) {
-          state.unreadCount = Math.max(0, state.unreadCount - 1)
-        }
-      }
-    },
-
-    markAsUnread(state, action: PayloadAction<number>) {
-      const notification = state.notifications.find(
-        (n) => n.id === action.payload
-      )
-      if (
-        notification &&
-        notification.effectiveStatus === NotificationStatus.READ
-      ) {
-        notification.status = NotificationStatus.UNREAD
-        notification.effectiveStatus = NotificationStatus.UNREAD
-        if (notification.deliveryType === NotificationDeliveryType.PANEL) {
-          state.unreadCount += 1
-        }
-      }
-    },
-
-    archiveNotification(state, action: PayloadAction<number>) {
-      const notification = state.notifications.find(
-        (n) => n.id === action.payload
-      )
-      if (notification && notification.status !== NotificationStatus.ARCHIVED) {
-        const wasUnread = notification.status === NotificationStatus.UNREAD
-        notification.status = NotificationStatus.ARCHIVED
-        if (
-          wasUnread &&
-          notification.deliveryType === NotificationDeliveryType.PANEL
-        ) {
-          state.unreadCount = Math.max(0, state.unreadCount - 1)
-        }
-      }
-    },
-
-    deleteNotification(state, action: PayloadAction<number>) {
-      const notification = state.notifications.find(
-        (n) => n.id === action.payload
-      )
-      if (
-        notification &&
-        notification.status === NotificationStatus.UNREAD &&
-        notification.deliveryType === NotificationDeliveryType.PANEL
-      ) {
-        state.unreadCount = Math.max(0, state.unreadCount - 1)
-      }
-      state.notifications = state.notifications.filter(
-        (n) => n.id !== action.payload
-      )
-    },
-    markAllAsRead(state) {
-      state.notifications = state.notifications.map((n) => ({
-        ...n,
-        status: NotificationStatus.READ,
-        effectiveStatus: NotificationStatus.READ,
-      }))
-      state.unreadCount = 0
-    },
-
-    clearAllNotifications(state) {
-      state.notifications = []
-      state.unreadCount = 0
+    listedSettled(state) {
+      state.listed = []
     },
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchNotifications.pending, (state) => {
-        state.loading = true
-        state.error = null
+      .addCase(fetchNotifications.pending, (state, { meta }) => {
+        state.listRequest = meta.requestId
+        state.arrived = []
       })
       .addCase(fetchNotifications.fulfilled, (state, action) => {
-        state.loading = false
-        state.notifications = action.payload
-        state.unreadCount = action.payload.filter(
-          (n) =>
-            n.effectiveStatus === NotificationStatus.UNREAD &&
-            n.deliveryType === NotificationDeliveryType.PANEL
-        ).length
-      })
-      .addCase(fetchNotifications.rejected, (state, action) => {
-        state.loading = false
-        state.error = action.payload || 'Failed to fetch notifications'
-      })
-
-    builder
-      .addCase(fetchNotificationStats.pending, (state) => {
-        state.error = null
-      })
-      .addCase(fetchNotificationStats.fulfilled, (state, action) => {
-        state.stats = action.payload as NotificationStats
-        state.unreadCount = action.payload.unreadNotifications
-      })
-      .addCase(fetchNotificationStats.rejected, (state, action) => {
-        state.error = action.payload || 'Failed to fetch notification stats'
-      })
-
-    builder
-      .addCase(createNotificationThunk.fulfilled, (state, action) => {
-        state.notifications.unshift(action.payload)
-        if (action.payload.status === NotificationStatus.UNREAD) {
-          state.unreadCount += 1
-        }
-      })
-      .addCase(createNotificationThunk.rejected, (state, action) => {
-        state.error = action.payload || 'Failed to create notification'
-      })
-
-    builder
-      .addCase(updateNotificationThunk.fulfilled, (state, action) => {
-        const index = state.notifications.findIndex(
-          (n) => n.id === action.payload.id
+        if (action.meta.requestId !== state.listRequest) return
+        const { notifications, arrived, listed } = state
+        const newer = notifications.filter(({ id }) => arrived.includes(id))
+        state.notifications = [
+          ...newer,
+          ...action.payload.filter(({ id }) => !arrived.includes(id)),
+        ]
+        // Later news can take the place of what the user has seen.
+        const saidAt = new Map(
+          notifications.map(({ id, createdAt }) => [id, createdAt])
         )
-        if (index !== -1) {
-          const oldStatus = state.notifications[index].status
-          const newStatus = action.payload.status
-
-          if (
-            oldStatus === NotificationStatus.UNREAD &&
-            newStatus !== NotificationStatus.UNREAD
-          ) {
-            state.unreadCount = Math.max(0, state.unreadCount - 1)
-          } else if (
-            oldStatus !== NotificationStatus.UNREAD &&
-            newStatus === NotificationStatus.UNREAD
-          ) {
-            state.unreadCount += 1
-          }
-
-          state.notifications[index] = action.payload
-        }
-      })
-      .addCase(updateNotificationThunk.rejected, (state, action) => {
-        state.error = action.payload || 'Failed to update notification'
-      })
-
-    builder
-      .addCase(deleteNotificationThunk.fulfilled, (state, action) => {
-        const notification = state.notifications.find(
-          (n) => n.id === action.payload
-        )
-        if (notification && notification.status === NotificationStatus.UNREAD) {
-          state.unreadCount = Math.max(0, state.unreadCount - 1)
-        }
-        state.notifications = state.notifications.filter(
-          (n) => n.id !== action.payload
+        state.listed = listed.filter((id) =>
+          state.notifications.some(
+            (news) => news.id === id && news.createdAt === saidAt.get(id)
+          )
         )
       })
-      .addCase(deleteNotificationThunk.rejected, (state, action) => {
-        state.error = action.payload || 'Failed to delete notification'
+      // Shown at once; the next fetch corrects it if it could not be saved.
+      .addCase(markNewsAsReadThunk.pending, (state, action) => {
+        markRead(state, action.meta.arg)
       })
-
-    builder
-      .addCase(markAllAsReadThunk.fulfilled, (state) => {
-        state.notifications = state.notifications.map((n) => ({
-          ...n,
-          status: NotificationStatus.READ,
-          effectiveStatus: NotificationStatus.READ,
-        }))
-        state.unreadCount = 0
+      // A list that was on its way may still have said unread.
+      .addCase(markNewsAsReadThunk.fulfilled, (state, action) => {
+        markRead(state, action.meta.arg)
       })
-      .addCase(markAllAsReadThunk.rejected, (state, action) => {
-        state.error =
-          action.payload || 'Failed to mark all notifications as read'
+      // Asking about news deals with it, on the server as well.
+      .addCase(assistantEventReceived, (state, { payload }) => {
+        if (payload.type === 'assistant_turn_started' && payload.question.news)
+          markRead(state, [payload.question.news.id])
       })
-
-    builder
-      .addCase(clearAllNotificationsThunk.fulfilled, (state) => {
-        state.notifications = state.notifications.filter(
-          (n) => n.deliveryType === NotificationDeliveryType.BANNER
-        )
-        state.unreadCount = 0
-      })
-      .addCase(clearAllNotificationsThunk.rejected, (state, action) => {
-        state.error = action.payload || 'Failed to clear all notifications'
-      })
-
-    builder
-      .addCase(markNotificationAsReadThunk.fulfilled, (state, action) => {
-        const index = state.notifications.findIndex(
-          (n) => n.id === action.payload.id
-        )
-        if (index !== -1) {
-          const oldStatus = state.notifications[index].effectiveStatus
-          const isPanel =
-            state.notifications[index].deliveryType ===
-            NotificationDeliveryType.PANEL
-
-          state.notifications[index] = action.payload
-
-          if (
-            oldStatus === NotificationStatus.UNREAD &&
-            action.payload.effectiveStatus === NotificationStatus.READ &&
-            isPanel
-          ) {
-            state.unreadCount = Math.max(0, state.unreadCount - 1)
-          }
-        }
-      })
-      .addCase(markNotificationAsReadThunk.rejected, (state, action) => {
-        state.error = action.payload || 'Failed to mark notification as read'
-      })
-
-    builder.addCase(
-      markNotificationAsUnreadThunk.fulfilled,
-      (state, action) => {
-        const index = state.notifications.findIndex(
-          (n) => n.id === action.payload.id
-        )
-        if (index !== -1) {
-          state.notifications[index] = action.payload
-          if (action.payload.effectiveStatus === NotificationStatus.UNREAD) {
-            state.unreadCount += 1
-          }
-        }
-      }
-    )
-
-    builder.addCase(archiveNotificationThunk.fulfilled, (state, action) => {
-      const index = state.notifications.findIndex(
-        (n) => n.id === action.payload.id
-      )
-      if (index !== -1) {
-        const previousStatus = state.notifications[index].effectiveStatus
-        state.notifications[index] = action.payload
-        if (
-          action.payload.effectiveStatus === NotificationStatus.ARCHIVED &&
-          previousStatus === NotificationStatus.UNREAD
-        ) {
-          state.unreadCount = Math.max(0, state.unreadCount - 1)
-        }
-      }
-    })
   },
 })
 
-export const {
-  toggleNotificationPanel,
-  setNotificationPanelVisibility,
-  updateUnreadCount,
-  addNotification,
-  updateNotificationInList,
-  removeNotification,
-  clearNotifications,
-  clearError,
-  markAsRead,
-  markAsUnread,
-  archiveNotification,
-  deleteNotification,
-  markAllAsRead,
-  clearAllNotifications,
-} = notificationSlice.actions
+export const { notificationReceived, jobPopped, newsListed, listedSettled } =
+  notificationSlice.actions
 
 export default notificationSlice.reducer

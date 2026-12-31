@@ -196,6 +196,21 @@ test('a request that is refused twice is not retried again', async () => {
   assert.equal(count('token/refresh/'), 1)
 })
 
+test('a response that arrives after its session ended is dropped', async () => {
+  const tab = await openTab()
+  await login(tab, 'ada')
+  const deliver = gate('files/')
+  const request = tab.baseRequest({ url: 'api/files/' })
+  await settle()
+
+  await tab.signOut()
+  await login(tab, 'grace')
+  deliver()
+
+  await assert.rejects(request, /signed out or switched accounts/)
+  assert.equal(accountOf(await tab.accessToken()), 'grace')
+})
+
 test('a renewal that finishes after sign-out does not restore the session', async () => {
   const tab = await openTab()
   const { access } = await login(tab, 'ada')

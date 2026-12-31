@@ -1,3 +1,8 @@
+import type {
+  InteractionMode,
+  NextActionKind,
+  ProviderTool,
+} from '@/utils/constants/interactionMode'
 import {
   SenderType,
   FeedbackType,
@@ -5,23 +10,23 @@ import {
   RagMode,
 } from '@/utils/constants/conversation'
 import type { RelatableStats } from '@/redux/types/billing'
+import type { ToolArguments } from '@/schemas/toolCalls'
 import {
   ToolCallStatus,
   ToolCallOrigin,
   ToolLoopState,
-  MessageContentType,
-} from '@/utils/constants/dareTools'
+} from '@/utils/constants/toolCalls'
 import type {
   DareToolResult,
   McpToolResult,
   ProviderToolResult,
-} from '@/redux/types/dareToolResults'
+} from '@/redux/types/toolResults'
 import type {
   ImageSizeType,
   ImageQualityType,
 } from '@/utils/constants/imageGeneration'
 import type { LanguageCode } from '@/utils/constants/audioTranscription'
-import { MyFile, MyFolder } from './files'
+import { MyFile } from './files'
 import { Prompt } from './prompt'
 import { Tag } from './tags'
 import { SharedLibrary } from './library'
@@ -59,6 +64,11 @@ export interface Conversation {
   audioTranscriptionEnabled?: boolean
   artifactsEnabled?: boolean
   memoryEnabled?: boolean
+  /** This chat's own mode; null follows the user's default. */
+  interactionMode?: InteractionMode | null
+  /** Tools the user stopped being asked about in this chat. */
+  approvedTools?: string[]
+  manualTools?: ProviderTool[] // Provider tools turned on for Manual mode here
   // Conversation persists the *real* LLM FK only — LiteLLM-routed models are
   // never persisted at conversation level (they're per-message audit fields).
   selectedModel?: number | null
@@ -73,10 +83,11 @@ export interface Conversation {
   sortOrder?: number
   selectedEmbeddingIds?: number[]
   selectedFileIds?: number[]
+  selectedFolderIds?: number[] // Folders searched, including files added later
+  selectedReadFolderIds?: number[] // Folders read in full
   selectedLibraryIds?: number[]
   selectedGraphIds?: number[] // Knowledge graphs whose relationships answers may use
   selectedMcpServerIds?: number[] // MCP servers enabled for this conversation
-  selectedDareToolSlugs?: string[] // DARE tools enabled for this conversation
   selectedAgent?: number | null // Agent template selected for this conversation
   selectedAgentName?: string | null // Name of the selected agent (read-only)
   feedbackAutoPromptCount?: number // How many auto-prompts have been shown
@@ -173,13 +184,11 @@ export interface Message {
   energyStats?: RelatableStats | null
   generatedImage?: GeneratedImage
   generatedTranscription?: GeneratedTranscription
-  artifactId?: number
-  artifactIds?: number[]
+  /** The skill the user picked for this message; every retry uses it again. */
+  skill?: string | null
   toolCalls?: ToolCall[]
   toolLoopState?: ToolLoopState
   toolLoopNotice?: string
-  contentType?: MessageContentType
-  contentMetadata?: Record<string, unknown>
   /**
    * Per-stage RAG pipeline trace, when retrieval ran with tracing enabled.
    * A single trace when one source was searched; an envelope with one trace
@@ -202,6 +211,14 @@ export interface Message {
   deliberation?: Deliberation | null
   /** The ensemble workflow run behind a panel or council answer. */
   workflowRunId?: number | null
+  /** The one-click way on from this reply, until the user takes or closes it. */
+  nextAction?: NextAction | null
+}
+
+export interface NextAction {
+  kind: NextActionKind
+  /** An instruction that makes sense on its own. */
+  step: string
 }
 
 export type EstimatedUsageField = 'inputTokens' | 'outputTokens'
@@ -221,6 +238,9 @@ export interface MessageUsageDetail {
   effort?: EffortLevel
   thinkingSummary?: string
   cost?: number
+  /** The model that ran and its seat, in a panel or council. */
+  model?: string
+  role?: EnsembleRole
 }
 
 /** Multiple traces on one message — one per retrieval source. */
@@ -343,6 +363,8 @@ export interface ContextTraceStage {
     | 'history'
     | 'media'
     | 'tools'
+    | 'skills'
+    | 'skill'
   ms: number
   /** Generic item count (referenced conversations, memories, media, tools). */
   count?: number
@@ -473,10 +495,6 @@ export interface Deliberation {
 export const isSenderMessage = (msg: Message): boolean =>
   msg.senderType === SenderType.PLAYER
 
-// ToolCallStatus is now imported from @/utils/constants/dareTools
-// Re-export for backwards compatibility
-export { ToolCallStatus }
-
 // ─────────────────────────────────────────────────────────────
 // Tool Call Interface
 // ─────────────────────────────────────────────────────────────
@@ -511,8 +529,8 @@ export interface ToolCall {
   /** Characters of arguments streamed so far (live, while status is pending) */
   argsChars?: number
 
-  /** Final parsed arguments the tool was invoked with */
-  arguments?: Record<string, unknown>
+  /** Missing while the model still writes them */
+  arguments?: ToolArguments
 
   /** Result from DARE internal tools */
   dareResult?: DareToolResult
@@ -568,6 +586,8 @@ export interface LLMModel {
   isReasoning: boolean
   supportsTemperature: boolean
   supportsEffort: boolean
+  /** Without tools a model can make nothing. An older server does not say. */
+  supportsTools?: boolean
   supportsAdaptiveThinking: boolean
   defaultEffort: EffortLevel
   maxEffort: EffortLevel
@@ -596,6 +616,8 @@ export interface PickerModel {
   isReasoning: boolean
   supportsTemperature: boolean
   supportsEffort: boolean
+  /** Without tools a model can make nothing. An older server does not say. */
+  supportsTools?: boolean
   supportsAdaptiveThinking: boolean
   defaultEffort: EffortLevel
   maxEffort: EffortLevel
@@ -610,6 +632,24 @@ export interface PickerModel {
   tier: string | null
   reasoningLevel: ReasoningLevel
 }
+
+/** How a chat searches its sources. */
+export type SearchSettings = Pick<
+  Conversation,
+  'ragMode' | 'maxContextSnippets' | 'documentSimilarityThreshold'
+>
+
+/** The ids a chat saves for its picked sources. */
+export type SourceIds = Pick<
+  Conversation,
+  | 'selectedFileIds'
+  | 'selectedEmbeddingIds'
+  | 'selectedMediaIds'
+  | 'selectedFolderIds'
+  | 'selectedReadFolderIds'
+  | 'selectedLibraryIds'
+  | 'selectedGraphIds'
+>
 
 /** Per-chat model settings, shared by the chat panel and the agent editor. */
 export interface ModelSettings {
@@ -699,7 +739,15 @@ export interface AudioTranscriptionSettings {
   language: LanguageCode
 }
 
+/** What the user changed on a waiting call before answering it. */
+export interface ApprovalDraft {
+  leftOut?: boolean
+  arguments?: Record<string, unknown>
+}
+
 export interface ConversationState {
+  /** By tool call id; kept here so that leaving the chat loses nothing. */
+  approvalDrafts: Record<string, ApprovalDraft>
   conversationListStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   modelCatalogStatus: 'idle' | 'pending' | 'succeeded' | 'failed'
   conversations: Conversation[]
@@ -726,13 +774,11 @@ export interface ConversationState {
   // Unfiltered wallet catalog; pickerEntries is derived from it per mode.
   modelCatalog: PickerModel[]
   activeWalletMeta: WalletMeta | null
+  // The open chat's picks, looked up from the ids it saves.
   selectedFiles: MyFile[]
   selectedEmbeddings: MyFile[]
-  selectedMediaFiles: MyFile[] // NEW: Persistent media files (images/videos)
-  selectedTags: Tag[]
-  selectedFolders: MyFolder[]
+  selectedMediaFiles: MyFile[]
   selectedLibraries: SharedLibrary[]
-  selectedGraphIds: number[]
   sourcePickerOpen: boolean
   memoryEnabled: boolean
   selectedConversations: string[]
@@ -742,6 +788,8 @@ export interface ConversationState {
   showDropdown: boolean
   hoveredModel: string | null
   conversationInput: string
+  /** The message being changed in the message box. */
+  editMessageId: string | null
   // Full catalog of DB-backed LLMs, used by configurator surfaces (Agents,
   // ModelCards). Populated from `/api/llms/all_models/`.
   allModels: LLMModel[]
@@ -752,12 +800,13 @@ export interface ConversationState {
   autoSaveEnabled: boolean
   attachedImages: AttachedImage[]
   chatAttachments: ChatAttachment[]
+  /** The skill for the next message; null leaves it to the chat's switch. */
+  pickedSkill: string | null
   webSearchEnabled: boolean
   webFetchEnabled: boolean
   codeSandboxEnabled: boolean
   imageGenerationEnabled: boolean
   audioTranscriptionEnabled: boolean
-  artifactsEnabled: boolean
   isGeneratingImage: boolean
   imageGenerationPrompt: string | null
   imageGenerationSettings: ImageGenerationSettings

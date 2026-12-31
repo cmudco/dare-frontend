@@ -99,6 +99,17 @@ const fileSlice = createSlice({
       state.searchQuery = action.payload
       state.selectedItems = []
     },
+    resetSourceView: (state) => {
+      state.searchQuery = ''
+      state.contentSearch = { query: '', matches: [] }
+      state.selectedItems = []
+      state.selectedTags = []
+      state.mediaTypeFilter = 'all'
+    },
+    retainListedSelection: (state, action: PayloadAction<number[]>) => {
+      const listed = new Set(action.payload)
+      state.selectedItems = state.selectedItems.filter((id) => listed.has(id))
+    },
     setSelectedTags: (state, action: PayloadAction<number[]>) => {
       state.selectedTags = action.payload
       state.selectedItems = []
@@ -215,14 +226,17 @@ const fileSlice = createSlice({
       .addCase(getFiles.pending, (state) => {
         state.loading = true
         state.error = null
+        if (state.filesStatus === 'failed') state.filesStatus = 'loading'
       })
       .addCase(getFiles.fulfilled, (state, action) => {
         state.loading = false
         state.files = action.payload.results
+        state.filesStatus = 'succeeded'
       })
       .addCase(getFiles.rejected, (state, action) => {
         state.loading = false
         state.error = action.payload as string
+        if (state.filesStatus === 'loading') state.filesStatus = 'failed'
       })
       .addCase(uploadNewFile.pending, (state) => {
         state.loading = true
@@ -230,8 +244,8 @@ const fileSlice = createSlice({
       })
       .addCase(uploadNewFile.fulfilled, (state, action) => {
         state.loading = false
-        state.files.push(...action.payload)
-        action.payload.forEach((file) => {
+        state.files.push(...action.payload.uploaded)
+        action.payload.uploaded.forEach((file) => {
           state.jobStatuses[file.id] = {
             status: file.status,
             jobId: file.jobId,
@@ -241,9 +255,8 @@ const fileSlice = createSlice({
       .addCase(attachChatFiles.fulfilled, (state, action) => {
         state.files.push(...action.payload.files)
       })
-      .addCase(uploadNewFile.rejected, (state, action) => {
+      .addCase(uploadNewFile.rejected, (state) => {
         state.loading = false
-        state.error = (action.payload as string) || 'Failed to upload files'
       })
       .addCase(startFileOcrRun.pending, (state) => {
         state.error = null
@@ -528,6 +541,8 @@ export const {
   addSelectedItem,
   removeSelectedItem,
   clearSelectedItems,
+  retainListedSelection,
+  resetSourceView,
   setSelectedItems,
   openMoveModal,
   closeMoveModal,
@@ -572,6 +587,7 @@ export const selectSourceCounts = createSelector(
   [selectLibraryFiles, selectFoldersByFileId],
   (files, foldersByFile) => ({
     all: files.length,
+    tagged: files.filter((file) => file.tags.length > 0).length,
     unfiled: files.filter((file) => !foldersByFile.has(file.id)).length,
     attention: files.filter(needsAttention).length,
   })

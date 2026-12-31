@@ -6,7 +6,6 @@
  */
 
 import { createSlice, createAction } from '@reduxjs/toolkit'
-import type { Artifact, ArtifactType, ArtifactStatus } from '../types/artifact'
 
 // ════════════════════════════════════════════════════════════════════════════
 // TYPES
@@ -26,6 +25,7 @@ export enum SendRefusalCode {
   PROVIDER_NOT_CONFIGURED = 'provider_not_configured',
   ASSESSMENT_LOCKED = 'assessment_locked',
   ASSESSMENT_ENDED = 'assessment_ended',
+  INVALID_EDIT = 'invalid_edit',
 }
 
 /** A chat send the backend refused, with a reason the user can act on. */
@@ -45,24 +45,6 @@ const SEND_REFUSAL_CODES = new Set<string>(Object.values(SendRefusalCode))
 
 const isSendRefusalCode = (code: string): code is SendRefusalCode =>
   SEND_REFUSAL_CODES.has(code)
-
-export interface RawArtifact {
-  id: number | string
-  title?: string
-  outline?: string
-  content?: string
-  artifactType?: ArtifactType
-  status?: ArtifactStatus
-  estimatedSections?: number
-  currentSection?: number
-  progress?: number
-  wordCount?: number
-  language?: string
-  version?: number
-  parentArtifactId?: number
-  artifactGroupId?: number
-  createdAt?: string
-}
 
 // ════════════════════════════════════════════════════════════════════════════
 // ACTIONS (typed actions for middleware events)
@@ -159,23 +141,3 @@ export const socketSlice = createSlice({
 
 export const { clearError, clearSendRefusal } = socketSlice.actions
 export default socketSlice.reducer
-
-// ════════════════════════════════════════════════════════════════════════════
-// HELPER: Map raw artifact to typed Artifact
-// ════════════════════════════════════════════════════════════════════════════
-
-export function mapRawArtifact(raw: RawArtifact): Artifact {
-  return {
-    id: Number(raw.id),
-    title: raw.title ?? '',
-    content: raw.content ?? '',
-    artifactType: raw.artifactType ?? 'document',
-    status: raw.status ?? 'completed',
-    filename: '',
-    contentType: '',
-    version: raw.version ?? 1,
-    parentArtifactId: raw.parentArtifactId,
-    artifactGroupId: raw.artifactGroupId,
-    createdAt: raw.createdAt,
-  }
-}

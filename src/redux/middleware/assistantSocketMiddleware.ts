@@ -30,8 +30,10 @@ interface SendAck {
 }
 
 export interface AssistantSendCommand {
+  threadId: number
   message: string
   path: string
+  notificationId?: number
 }
 
 export const assistantSocketConnect = createAction('assistantSocket/connect')
@@ -70,7 +72,8 @@ export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
       })
       socket.on('assistant', (raw: unknown) => {
         const parsed = AssistantEventSchema.safeParse(raw)
-        if (parsed.success) dispatch(assistantEventReceived(parsed.data))
+        if (!parsed.success) return
+        dispatch(assistantEventReceived(parsed.data))
       })
       return
     }
@@ -80,7 +83,7 @@ export const assistantSocketMiddleware: Middleware = ({ dispatch }) => {
         dispatch(assistantSendRejected(ASSISTANT_CONNECTION_ERROR))
         return
       }
-      dispatch(assistantSendRequested())
+      dispatch(assistantSendRequested(action.payload.threadId))
       socket.emit('send_message', action.payload, (ack: SendAck) => {
         if (ack.error) dispatch(assistantSendRejected(ack.error))
       })

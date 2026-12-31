@@ -54,11 +54,13 @@ export const purgeFilesAPI = async (
   })
 
 export const getFilesByOwnerAPI = async (
-  ownerId: number
+  ownerId: number,
+  conversationId: string
 ): Promise<{ results: MyFile[] }> => {
   return await baseRequest<{ results: MyFile[] }>({
     url: `api/files/by-owner/${ownerId}/`,
     method: METHOD.GET,
+    params: { conversation: conversationId },
   })
 }
 

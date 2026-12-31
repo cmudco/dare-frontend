@@ -33,6 +33,13 @@ export const formatShortDate = (dateString: string): string => {
 export const formatRelativeDate = (dateString: string): string =>
   formatNotificationDate(dateString)
 
+/** Time of day for an ISO 8601 timestamp, e.g. "3:42 PM". */
+export const formatTime = (value: string): string =>
+  new Date(value).toLocaleTimeString(undefined, {
+    hour: 'numeric',
+    minute: '2-digit',
+  })
+
 /** Locale-aware absolute date + time for an ISO 8601 timestamp. */
 export const formatDateTime = (value?: string): string | null => {
   if (!value) return null

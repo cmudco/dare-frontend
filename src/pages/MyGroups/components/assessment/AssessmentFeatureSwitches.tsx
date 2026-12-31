@@ -8,7 +8,7 @@ import type { AssessmentFormValues } from './assessmentForm'
 const FEATURE_HINTS: Record<AssessmentFeature, string> = {
   [AssessmentFeature.WEB_SEARCH]: 'The model may search and read web pages.',
   [AssessmentFeature.ARTIFACTS]:
-    'The model may write documents and code beside the chat.',
+    'The model may draw, and make pages, slides and documents.',
   [AssessmentFeature.IMAGE_GENERATION]: 'Students may generate images.',
 }
 

@@ -2,13 +2,15 @@ import { createSlice, nanoid, type PayloadAction } from '@reduxjs/toolkit'
 import type { AttachedImage, Message } from './types/conversation'
 import { SenderType } from '@/utils/constants/conversation'
 import { fetchConversationMessages } from './asyncThunks/conversation'
-import { userLogout } from './asyncThunks/user'
+import type { RootState } from './store'
 
 export interface QueuedMessage {
   id: string
   conversationId: string
   text: string
   images: AttachedImage[]
+  /** The skill picked for this message, if any. */
+  skill: string | null
 }
 
 /**
@@ -86,7 +88,6 @@ const messageQueueSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(userLogout.pending, () => initialState)
       // Opening a chat never sends on its own: any waiting messages are held
       // until the person resumes them.
       .addCase(fetchConversationMessages.pending, (state) => {
@@ -97,7 +98,9 @@ const messageQueueSlice = createSlice({
         (
           action
         ): action is { type: string; payload: { conversationId: string } } =>
-          action.type === 'socket/sendMessage',
+          action.type === 'socket/sendMessage' ||
+          action.type === 'socket/editMessage' ||
+          action.type === 'socket/regenerate',
         (state, action) => {
           state.awaitingReplyConversationId = action.payload.conversationId
         }
@@ -138,4 +141,15 @@ export const {
   pauseMessageQueue,
   resumeMessageQueue,
 } = messageQueueSlice.actions
+
+/** The open chat waits for a reply, or one is being written. */
+export const selectReplyInProgress = ({
+  conversation,
+  messageQueue,
+}: RootState) =>
+  (messageQueue.awaitingReplyConversationId !== null &&
+    messageQueue.awaitingReplyConversationId ===
+      conversation.activeConversation?.conversationId) ||
+  conversation.activeConversationMessages.some((message) => message.streaming)
+
 export default messageQueueSlice.reducer

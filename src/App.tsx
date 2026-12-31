@@ -10,8 +10,10 @@ import SharingDialog from '@/components/shared/SharingDialog'
 import PageTourOverlay from '@/components/ConversationTour/PageTourOverlay'
 import { tokenExpirationService } from '@/services/tokenExpirationService'
 import { clearOldDrafts } from './redux/conversationSlice'
+import { useAskBeforeUnload } from './hooks/useAskBeforeUnload'
 import { useSocketConnection } from './hooks/useSocketConnection'
 import { finishSignOut, whenSessionChangesElsewhere } from './utils/authTokens'
+import { catchUpOnNews } from './redux/asyncThunks/notification'
 import { fetchFeatureFlags, clearFeatureFlags } from './redux/featureFlagsSlice'
 
 function App() {
@@ -24,6 +26,7 @@ function App() {
 
   // Socket.IO connection management
   useSocketConnection()
+  useAskBeforeUnload()
 
   useEffect(() => {
     finishSignOut().catch((error) =>
@@ -66,6 +69,8 @@ function App() {
       tokenExpirationService.dismissExpiredToastIfShown()
       tokenExpirationService.startMonitoring(handleTokenExpiration)
       dispatch(fetchFeatureFlags())
+      // The socket brings what comes later, and may take long to connect.
+      dispatch(catchUpOnNews())
     } else {
       tokenExpirationService.stopMonitoring()
       dispatch(clearFeatureFlags())

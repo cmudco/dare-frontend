@@ -7,13 +7,15 @@
  * `round` is 1-based.
  */
 
-import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/dareTools'
+import { ToolCallOrigin, ToolCallStatus } from '@/utils/constants/toolCalls'
+import type { ProviderTool } from '@/utils/constants/interactionMode'
 import type { ContextTrace, Deliberation } from '@/redux/types/conversation'
+import type { ToolArguments } from '@/schemas/toolCalls'
 import type {
   DareToolResult,
   McpToolResult,
   ProviderToolResult,
-} from '@/redux/types/dareToolResults'
+} from '@/redux/types/toolResults'
 
 /**
  * Correlation keys identifying the host turn. Chat events carry `messageId`;
@@ -49,6 +51,34 @@ export interface ToolCallArgsProgressEvent extends ToolEventCorrelation {
 }
 
 /**
+ * `tool_call_awaiting_approval` — the call is ready and waits for the user.
+ */
+export interface ToolCallAwaitingApprovalEvent extends ToolEventCorrelation {
+  toolCallId: string
+  toolName: string
+  serverSlug: string
+  origin: ToolCallOrigin
+  round: number
+  status: ToolCallStatus.AWAITING_APPROVAL
+  arguments: ToolArguments
+}
+
+/**
+ * `tool_approvals_answered` — the user answered waiting calls, in this tab or
+ * another one, with the chat's tool permissions as they now stand.
+ */
+export interface ToolApprovalsAnsweredEvent {
+  messageId: number
+  calls: {
+    id: string
+    status: ToolCallStatus.PENDING | ToolCallStatus.CANCELLED
+    arguments: ToolArguments
+  }[]
+  approvedTools: string[]
+  manualTools: ProviderTool[]
+}
+
+/**
  * `tool_call_executing` — arguments are complete and the tool is running.
  */
 export interface ToolCallExecutingEvent extends ToolEventCorrelation {
@@ -58,7 +88,7 @@ export interface ToolCallExecutingEvent extends ToolEventCorrelation {
   origin: ToolCallOrigin
   round: number
   status: ToolCallStatus.EXECUTING
-  arguments: Record<string, unknown>
+  arguments: ToolArguments
 }
 
 /**
@@ -71,7 +101,10 @@ export interface ToolCallResultEvent extends ToolEventCorrelation {
   serverSlug: string
   origin: ToolCallOrigin
   round: number
-  status: ToolCallStatus.COMPLETED | ToolCallStatus.FAILED
+  status:
+    | ToolCallStatus.COMPLETED
+    | ToolCallStatus.FAILED
+    | ToolCallStatus.CANCELLED
   error?: string
   dareResult?: DareToolResult
   mcpResult?: McpToolResult

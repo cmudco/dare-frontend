@@ -12,6 +12,7 @@ import {
   Image,
   Key,
   MessageSquare,
+  Network,
   Lock,
   FileText,
   ExternalLink,
@@ -84,11 +85,41 @@ const DASHBOARD_STEPS: PageTourStep[] = [
   },
 ]
 
+const KNOWLEDGE_GRAPHS_STEPS: PageTourStep[] = [
+  {
+    id: 'welcome',
+    target: null,
+    title: 'Welcome to Knowledge Graphs',
+    description:
+      'A graph shows the people, places and ideas in the documents you choose, and how they connect.',
+    icon: Compass,
+    placement: 'center',
+  },
+  {
+    id: 'new-graph',
+    target: '[data-tour="new-graph"]',
+    title: 'Start a Graph',
+    description:
+      'Name it and pick files or folders. Names are found for free; reading relationships shows its cost first and waits for your approval.',
+    icon: Plus,
+    placement: 'bottom',
+  },
+  {
+    id: 'graph-list',
+    target: '[data-tour="graph-list"]',
+    title: 'Your Graphs',
+    description:
+      'Open a graph to explore its names and relationships. To use it in a chat, pick it among the chat’s sources.',
+    icon: Network,
+    placement: 'top',
+  },
+]
+
 const FILES_STEPS: PageTourStep[] = [
   {
     id: 'welcome',
     target: null,
-    title: 'Welcome to Files',
+    title: 'Welcome to Sources',
     description:
       "Upload and organize your documents here. The AI can read and reference them in your conversations. Let's explore.",
     icon: Compass,
@@ -616,6 +647,7 @@ const PAGE_TOUR_MAP: Record<TourPageKey, PageTourStep[]> = {
   conversation: [], // handled by the existing conversationTourSteps.ts
   dashboard: DASHBOARD_STEPS,
   files: FILES_STEPS,
+  knowledge_graphs: KNOWLEDGE_GRAPHS_STEPS,
   prompts: PROMPTS_STEPS,
   workflows: WORKFLOWS_STEPS,
   agents: AGENTS_STEPS,

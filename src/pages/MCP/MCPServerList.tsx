@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import {
+  approveMcpServer,
   createMcpServer,
   getMcpServers,
   getMcpConnections,
@@ -26,7 +27,12 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Loader2, Plus } from 'lucide-react'
-import { McpAuthType, McpTransport } from '@/utils/constants/mcp'
+import {
+  MCP_SERVER_REVIEWER_ROLES,
+  McpAuthType,
+  McpReviewStatus,
+  McpTransport,
+} from '@/utils/constants/mcp'
 import { toast } from '@/utils/toast'
 
 const DEFAULT_REMOTE_FORM = {
@@ -51,6 +57,11 @@ const MCP_SERVER_MANAGER_ROLES = new Set([
   'RESEARCHER',
 ])
 
+type RemoteFormKey = keyof typeof DEFAULT_REMOTE_FORM
+
+const FieldError = ({ message }: { message?: string }) =>
+  message ? <p className='text-sm text-destructive'>{message}</p> : null
+
 const slugify = (value: string) =>
   value
     .toLowerCase()
@@ -69,9 +80,15 @@ const MCPServerList = () => {
   const user = useAppSelector((state) => state.user.user)
   const [isCreateOpen, setIsCreateOpen] = useState(false)
   const [form, setForm] = useState(DEFAULT_REMOTE_FORM)
+  const [fieldErrors, setFieldErrors] = useState<
+    Partial<Record<RemoteFormKey, string>>
+  >({})
 
   const canManageServers = Boolean(
     user?.platformRole && MCP_SERVER_MANAGER_ROLES.has(user.platformRole)
+  )
+  const canReviewServers = Boolean(
+    user?.platformRole && MCP_SERVER_REVIEWER_ROLES.has(user.platformRole)
   )
   const isCreating = serversLoading && isCreateOpen
   const requiresOAuthDetails = form.authType === McpAuthType.OAUTH2
@@ -91,11 +108,13 @@ const MCPServerList = () => {
 
   const connectedCount = connections.filter((c) => c.hasCredentials).length
 
-  const updateForm = (key: keyof typeof DEFAULT_REMOTE_FORM, value: string) => {
+  const updateForm = (key: RemoteFormKey, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }))
+    setFieldErrors((prev) => ({ ...prev, [key]: undefined }))
   }
 
   const handleNameChange = (value: string) => {
+    setFieldErrors((prev) => ({ ...prev, name: undefined }))
     setForm((prev) => ({
       ...prev,
       name: value,
@@ -142,15 +161,37 @@ const MCPServerList = () => {
     if (createMcpServer.fulfilled.match(result)) {
       setIsCreateOpen(false)
       setForm(DEFAULT_REMOTE_FORM)
+      setFieldErrors({})
       dispatch(getMcpServers())
-      toast.success(`${result.payload.name} added to MCP servers`)
+      toast.success(
+        result.payload.reviewStatus === McpReviewStatus.PENDING
+          ? `${result.payload.name} added. Others will see it once a supervisor approves it.`
+          : `${result.payload.name} added to MCP servers`
+      )
       return
     }
 
+    const errors = result.payload?.fieldErrors ?? {}
+    const errorKeys = Object.keys(errors)
+    setFieldErrors(errors)
+    if (
+      !errorKeys.length ||
+      errorKeys.some((key) => !(key in DEFAULT_REMOTE_FORM))
+    ) {
+      toast.error(result.payload?.message ?? 'Failed to add MCP server')
+    }
+  }
+
+  const handleApproveServer = async (serverSlug: string) => {
+    const result = await dispatch(approveMcpServer(serverSlug))
+    if (approveMcpServer.fulfilled.match(result)) {
+      toast.success(`${result.payload.name} is now visible to everyone`)
+      return
+    }
     toast.error(
       typeof result.payload === 'string'
         ? result.payload
-        : 'Failed to add MCP server'
+        : 'Failed to approve MCP server'
     )
   }
 
@@ -192,8 +233,11 @@ const MCPServerList = () => {
           <DialogHeader>
             <DialogTitle>Add Remote MCP Server</DialogTitle>
             <DialogDescription>
-              Add a hosted Streamable HTTP MCP server to the curated catalog.
-              Users will connect to it with the configured auth model.
+              Add a hosted Streamable HTTP MCP server. It must be reachable on
+              the public internet.
+              {canReviewServers
+                ? ' Everyone will see it right away.'
+                : ' Only you will see it until a supervisor approves it.'}
             </DialogDescription>
           </DialogHeader>
 
@@ -206,6 +250,7 @@ const MCPServerList = () => {
                 onChange={(event) => handleNameChange(event.target.value)}
                 placeholder='Example Research MCP'
               />
+              <FieldError message={fieldErrors.name} />
             </div>
             <div className='space-y-2'>
               <Label htmlFor='mcp-slug'>Slug</Label>
@@ -217,6 +262,7 @@ const MCPServerList = () => {
                 }
                 placeholder='example-research'
               />
+              <FieldError message={fieldErrors.slug} />
             </div>
             <div className='space-y-2 sm:col-span-2'>
               <Label htmlFor='mcp-remote-url'>Remote MCP URL</Label>
@@ -228,6 +274,7 @@ const MCPServerList = () => {
                 }
                 placeholder='https://example.com/mcp'
               />
+              <FieldError message={fieldErrors.remoteUrl} />
             </div>
             <div className='space-y-2'>
               <Label htmlFor='mcp-auth-type'>Auth Type</Label>
@@ -259,6 +306,7 @@ const MCPServerList = () => {
                 }
                 placeholder='https://docs.example.com/mcp'
               />
+              <FieldError message={fieldErrors.credentialsHelpUrl} />
             </div>
 
             {requiresOAuthDetails && (
@@ -275,6 +323,7 @@ const MCPServerList = () => {
                     }
                     placeholder='https://example.com/oauth/register'
                   />
+                  <FieldError message={fieldErrors.oauthRegistrationUrl} />
                 </div>
                 <div className='space-y-2'>
                   <Label htmlFor='mcp-oauth-authorize'>
@@ -288,6 +337,7 @@ const MCPServerList = () => {
                     }
                     placeholder='https://example.com/oauth/authorize'
                   />
+                  <FieldError message={fieldErrors.oauthAuthorizeUrl} />
                 </div>
                 <div className='space-y-2'>
                   <Label htmlFor='mcp-oauth-token'>OAuth Token URL</Label>
@@ -299,6 +349,7 @@ const MCPServerList = () => {
                     }
                     placeholder='https://example.com/oauth/token'
                   />
+                  <FieldError message={fieldErrors.oauthTokenUrl} />
                 </div>
                 <div className='space-y-2'>
                   <Label htmlFor='mcp-oauth-client-id'>OAuth Client ID</Label>
@@ -310,6 +361,7 @@ const MCPServerList = () => {
                     }
                     placeholder='Optional when dynamic registration exists'
                   />
+                  <FieldError message={fieldErrors.oauthClientId} />
                 </div>
                 <div className='space-y-2'>
                   <Label htmlFor='mcp-oauth-scope'>OAuth Scope</Label>
@@ -394,7 +446,11 @@ const MCPServerList = () => {
           data-tour='mcp-servers'
         >
           {servers.map((server) => (
-            <MCPServerCard key={server.slug} server={server} />
+            <MCPServerCard
+              key={server.slug}
+              server={server}
+              onApprove={canReviewServers ? handleApproveServer : undefined}
+            />
           ))}
         </div>
       )}

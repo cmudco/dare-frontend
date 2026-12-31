@@ -1,4 +1,5 @@
 import { createAsyncThunk } from '@reduxjs/toolkit'
+import { receiveRun } from './receivedArtifacts'
 import { getWorkflowById, createOrUpdateWorkflow } from './workflow'
 import { type Node, type Edge } from '@xyflow/react'
 import type { Workflow, WorkflowRun } from '../types/workflow'
@@ -32,7 +33,9 @@ export const loadWorkflowIntoBuilder = createAsyncThunk<
     nodes: workflow.nodes || [],
     edges: workflow.edges || [],
     workflow,
-    currentRun: workflow.latestRun || null,
+    currentRun: workflow.latestRun
+      ? dispatch(receiveRun(workflow.latestRun))
+      : null,
     viewport: workflow.viewport ?? null,
   }
 })

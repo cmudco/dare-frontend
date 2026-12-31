@@ -1,294 +1,306 @@
-import { createSlice, PayloadAction } from '@reduxjs/toolkit'
 import {
-  ARTIFACT_SIDECAR_MAX_WIDTH,
-  ARTIFACT_SIDECAR_MIN_WIDTH,
-} from '@/utils/constants/layout'
+  createAction,
+  createSelector,
+  createSlice,
+  type PayloadAction,
+  type UnknownAction,
+} from '@reduxjs/toolkit'
+import { ArtifactKind } from '@/utils/constants/artifact'
+import {
+  fetchArtifactContent,
+  fetchArtifacts,
+  saveArtifactContent,
+} from './asyncThunks/artifact'
+import {
+  deleteConversation,
+  deleteMultipleConversations,
+} from './asyncThunks/conversation'
+import { deleteProject } from './asyncThunks/project'
+import { selectOpenChatId, updateActiveConversation } from './conversationSlice'
+import { SOCKET_REPORT_ARTIFACT } from './middleware/socketMiddleware'
+import type { RootState } from './store'
 import type {
   Artifact,
-  ArtifactSidecarTab,
-  ArtifactType,
+  ArtifactReport,
+  ArtifactState,
+  SavedArtifact,
+  SourceEdit,
 } from './types/artifact'
-import { initialArtifactState } from './types/artifact'
+import type { Message } from './types/conversation'
 
-/**
- * Artifact Redux Slice
- *
- * Manages artifacts created by DARE tools (charts, diagrams).
- * Clean implementation inspired by Claude Artifacts.
- */
+/** A model or a tool saved a version, in a chat or in a workflow run. */
+export const artifactSaved = createAction(
+  'socket/artifact_saved',
+  (artifact: SavedArtifact, mayOpen = true) => ({
+    payload: artifact,
+    meta: { mayOpen },
+  })
+)
 
-export const artifactSlice = createSlice({
+/** What the steps of a workflow run have made. */
+export const stepArtifactsReceived = createAction<Artifact[]>(
+  'artifact/stepArtifactsReceived'
+)
+
+const initialState: ArtifactState = {
+  artifacts: {},
+  failedChatId: null,
+  unreportedIds: [],
+  openArtifactId: null,
+  isFullScreen: false,
+  isEditing: false,
+  unsaved: {},
+  savingIds: [],
+}
+
+/** A version never changes, so content that is known stays known. */
+const remember = (state: ArtifactState, artifact: Artifact) => {
+  const known = state.artifacts[artifact.id]
+  state.artifacts[artifact.id] = {
+    ...artifact,
+    content: artifact.content ?? known?.content ?? null,
+  }
+}
+
+const show = (state: ArtifactState, artifactId: number | null) => {
+  state.openArtifactId = artifactId
+  state.isFullScreen = state.isFullScreen && artifactId !== null
+  // Text that waits to be saved is what the person came back for.
+  state.isEditing = artifactId !== null && artifactId in state.unsaved
+}
+
+/** Nobody can come back to what was typed in a deleted chat. */
+const forgetChats = (state: ArtifactState, conversationIds: string[]) => {
+  for (const [id, { conversationId }] of Object.entries(state.unsaved))
+    if (conversationId && conversationIds.includes(conversationId))
+      delete state.unsaved[Number(id)]
+}
+
+/** A visual made in a reply is shown there. */
+const isInReply = ({ kind, messageId }: Artifact) =>
+  kind === ArtifactKind.VISUAL && messageId !== null
+
+const isMessage = (
+  action: UnknownAction
+): action is PayloadAction<Message & { regenerate?: boolean }> =>
+  action.type === 'socket/message'
+
+const isReport = (
+  action: UnknownAction
+): action is PayloadAction<ArtifactReport> =>
+  action.type === SOCKET_REPORT_ARTIFACT
+
+const artifactSlice = createSlice({
   name: 'artifact',
-  initialState: initialArtifactState,
+  initialState,
   reducers: {
-    // ─────────────────────────────────────────────────────────────────────
-    // UI Controls
-    // ─────────────────────────────────────────────────────────────────────
-
-    openSidecar(state) {
-      state.sidecarOpen = true
+    openArtifact: {
+      prepare: (artifact: Artifact, isEditing = false) => ({
+        payload: { artifact, isEditing },
+      }),
+      reducer(
+        state,
+        action: PayloadAction<{ artifact: Artifact; isEditing: boolean }>
+      ) {
+        remember(state, action.payload.artifact)
+        show(state, action.payload.artifact.id)
+        state.isEditing ||= action.payload.isEditing
+      },
     },
-
-    closeSidecar(state) {
-      state.sidecarOpen = false
-      state.sidecarFullscreen = false
+    closeArtifact(state) {
+      show(state, null)
     },
-
-    toggleSidecar(state) {
-      state.sidecarOpen = !state.sidecarOpen
-      if (!state.sidecarOpen) {
-        state.sidecarFullscreen = false
-      }
+    setFullScreen(state, action: PayloadAction<boolean>) {
+      state.isFullScreen = action.payload
     },
-
-    setSidecarWidth(state, action: PayloadAction<number>) {
-      state.sidecarWidth = Math.min(
-        Math.max(action.payload, ARTIFACT_SIDECAR_MIN_WIDTH),
-        ARTIFACT_SIDECAR_MAX_WIDTH
-      )
+    startEditing(state) {
+      state.isEditing = true
     },
-
-    setSidecarFullscreen(state, action: PayloadAction<boolean>) {
-      state.sidecarFullscreen = action.payload
+    changeSource(state, { payload }: PayloadAction<SourceEdit>) {
+      const { artifactId, content } = payload
+      const { content: saved, conversationId } = state.artifacts[artifactId]
+      if (content === saved) delete state.unsaved[artifactId]
+      else state.unsaved[artifactId] = { content, conversationId }
     },
-
-    toggleSidecarFullscreen(state) {
-      state.sidecarFullscreen = !state.sidecarFullscreen
-    },
-
-    setActiveArtifact(state, action: PayloadAction<number | null>) {
-      const previous = state.activeArtifactId
-        ? state.artifacts[String(state.activeArtifactId)]
-        : undefined
-      const next = action.payload
-        ? state.artifacts[String(action.payload)]
-        : undefined
-      const groupOf = (artifact?: Artifact) =>
-        artifact ? (artifact.artifactGroupId ?? artifact.id) : null
-      // Switching versions keeps the current view; a different artifact
-      // starts on its first tab.
-      if (groupOf(previous) !== groupOf(next)) state.sidecarTab = 'preview'
-      state.activeArtifactId = action.payload
-      if (action.payload) {
-        state.sidecarOpen = true
-      }
-    },
-
-    /** Open an artifact in the sidecar on a specific view. */
-    openArtifactInSidecar(
-      state,
-      action: PayloadAction<{ artifactId: number; tab: ArtifactSidecarTab }>
-    ) {
-      state.activeArtifactId = action.payload.artifactId
-      state.sidecarOpen = true
-      state.sidecarTab = action.payload.tab
-    },
-
-    setSidecarTab(state, action: PayloadAction<ArtifactSidecarTab>) {
-      state.sidecarTab = action.payload
-    },
-
-    setArtifactsEnabled(state, action: PayloadAction<boolean>) {
-      state.artifactsEnabled = action.payload
-    },
-
-    toggleArtifactsEnabled(state) {
-      state.artifactsEnabled = !state.artifactsEnabled
-    },
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Data Management
-    // ─────────────────────────────────────────────────────────────────────
-
-    /** Add or update single artifact */
-    setArtifact(state, action: PayloadAction<Artifact>) {
-      state.artifacts[String(action.payload.id)] = action.payload
-    },
-
-    /** Load multiple artifacts (from API) */
-    loadArtifacts(state, action: PayloadAction<Artifact[]>) {
-      action.payload.forEach((artifact) => {
-        state.artifacts[String(artifact.id)] = artifact
-      })
-    },
-
-    /** Set artifact error */
-    setArtifactError(
-      state,
-      action: PayloadAction<{ artifactId: number; error: string }>
-    ) {
-      const { artifactId, error } = action.payload
-      const artifact = state.artifacts[String(artifactId)]
-      if (artifact) {
-        artifact.status = 'error'
-        artifact.error = error
-      }
-    },
-
-    // ─────────────────────────────────────────────────────────────────────
-    // Cleanup
-    // ─────────────────────────────────────────────────────────────────────
-
-    clearArtifact(state, action: PayloadAction<number>) {
-      const key = String(action.payload)
-      delete state.artifacts[key]
-      if (state.activeArtifactId === action.payload) {
-        state.activeArtifactId = null
-        state.sidecarOpen = false
-        state.sidecarFullscreen = false
-      }
-    },
-
-    clearAllArtifacts(state) {
-      state.artifacts = {}
-      state.activeArtifactId = null
-      state.sidecarOpen = false
-      state.sidecarFullscreen = false
-    },
-
-    resetArtifactState() {
-      return initialArtifactState
+    /** Goes back to a version as it was saved. */
+    discardChanges(state, { payload }: PayloadAction<number>) {
+      delete state.unsaved[payload]
+      state.isEditing = false
     },
   },
-
   extraReducers: (builder) => {
     builder
-      // ─────────────────────────────────────────────────────────────────────
-      // Socket.IO: artifact_created
-      // ─────────────────────────────────────────────────────────────────────
-      .addMatcher(
-        (
-          action
-        ): action is {
-          type: string
-          payload: {
-            artifactId: number
-            messageId?: number
-            artifactGroupId?: number
-            filename: string
-            title: string
-            contentType: string
-            content: string
-            artifactType: ArtifactType
-            version?: number
-            metadata?: Record<string, unknown>
-          }
-        } => action.type === 'socket/artifact_created',
-        (state, action) => {
-          const {
-            artifactId,
-            messageId,
-            artifactGroupId,
-            filename,
-            title,
-            contentType,
-            content,
-            artifactType,
-            version,
-            metadata,
-          } = action.payload
-
-          state.artifacts[String(artifactId)] = {
-            id: artifactId,
-            messageId,
-            title,
-            content,
-            artifactType,
-            status: 'completed',
-            filename,
-            contentType,
-            version: version ?? 1,
-            artifactGroupId,
-            sourceTool: metadata?.sourceTool as string | undefined,
-            metadata,
-          }
-
-          // Auto-open sidecar
-          state.activeArtifactId = artifactId
-          state.sidecarOpen = true
-          state.sidecarTab = 'preview'
-        }
-      )
-      // ─────────────────────────────────────────────────────────────────────
-      // Socket.IO: artifact_updated
-      // ─────────────────────────────────────────────────────────────────────
-      .addMatcher(
-        (
-          action
-        ): action is {
-          type: string
-          payload: {
-            artifactId: number
-            parentArtifactId: number
-            artifactGroupId: number
-            messageId?: number
-            filename: string
-            title: string
-            contentType: string
-            content: string
-            artifactType: ArtifactType
-            version: number
-            metadata?: Record<string, unknown>
-          }
-        } => action.type === 'socket/artifact_updated',
-        (state, action) => {
-          const {
-            artifactId,
-            parentArtifactId,
-            artifactGroupId,
-            messageId,
-            filename,
-            title,
-            contentType,
-            content,
-            artifactType,
-            version,
-            metadata,
-          } = action.payload
-
-          // Store the new version
-          state.artifacts[String(artifactId)] = {
-            id: artifactId,
-            messageId,
-            title,
-            content,
-            artifactType,
-            status: 'completed',
-            filename,
-            contentType,
-            version,
-            parentArtifactId,
-            artifactGroupId,
-            sourceTool: metadata?.sourceTool as string | undefined,
-            metadata,
-          }
-
-          // Auto-switch to the new version
-          state.activeArtifactId = artifactId
-          state.sidecarOpen = true
-        }
-      )
+      .addCase(artifactSaved, (state, { payload, meta }) => {
+        // The same event can come twice.
+        if (payload.id in state.artifacts) return
+        remember(state, payload)
+        if (payload.conversationId) state.unreportedIds.push(payload.id)
+        // Someone who is changing a source keeps it before them.
+        const opens = meta.mayOpen && !isInReply(payload) && !state.isEditing
+        if (opens) show(state, payload.id)
+      })
+      .addCase(stepArtifactsReceived, (state, { payload }) => {
+        payload.forEach((artifact) => remember(state, artifact))
+      })
+      .addCase(fetchArtifacts.pending, (state) => {
+        state.failedChatId = null
+      })
+      .addCase(fetchArtifacts.rejected, (state, { meta }) => {
+        state.failedChatId = meta.arg
+      })
+      .addCase(fetchArtifacts.fulfilled, (state, { payload }) => {
+        payload.forEach((artifact) => remember(state, artifact))
+      })
+      .addCase(fetchArtifactContent.fulfilled, (state, { payload }) => {
+        remember(state, payload)
+      })
+      .addCase(saveArtifactContent.pending, (state, { meta }) => {
+        state.savingIds.push(meta.arg.artifactId)
+      })
+      .addCase(saveArtifactContent.fulfilled, (state, { payload, meta }) => {
+        const { artifactId } = meta.arg
+        remember(state, payload)
+        delete state.unsaved[artifactId]
+        if (state.openArtifactId === artifactId) show(state, payload.id)
+      })
+      .addCase(deleteConversation.fulfilled, (state, { payload }) => {
+        forgetChats(state, [payload])
+      })
+      .addCase(deleteMultipleConversations.fulfilled, (state, { payload }) => {
+        forgetChats(state, payload)
+      })
+      .addCase(deleteProject.fulfilled, (state, { payload }) => {
+        forgetChats(state, payload.conversationIds)
+      })
+      .addCase(updateActiveConversation, (state, { payload }) => {
+        const { artifacts, openArtifactId } = state
+        const shown = openArtifactId === null ? null : artifacts[openArtifactId]
+        // The same chat can be set again, with other settings.
+        if (!payload || shown?.conversationId !== payload.conversationId)
+          show(state, null)
+        // What a chat made is loaded again with it. Workflows have no chat.
+        Object.values(artifacts)
+          .filter(({ conversationId }) => conversationId)
+          .filter(
+            (artifact) => artifact.conversationId !== payload?.conversationId
+          )
+          .forEach(({ id }) => delete artifacts[id])
+        state.unreportedIds = state.unreportedIds.filter(
+          (id) => id in artifacts
+        )
+      })
+      .addMatcher(saveArtifactContent.settled, (state, { meta }) => {
+        state.savingIds = state.savingIds.filter(
+          (id) => id !== meta.arg.artifactId
+        )
+      })
+      .addMatcher(isReport, (state, { payload }) => {
+        state.unreportedIds = state.unreportedIds.filter(
+          (id) => id !== payload.artifactId
+        )
+      })
+      .addMatcher(isMessage, (state, { payload }) => {
+        const isNewRun = payload.regenerate && payload.streaming
+        if (!isNewRun) return
+        // As on the server: it stays in the chat, but not in the reply.
+        Object.values(state.artifacts)
+          .filter(({ messageId }) => messageId === Number(payload.id))
+          .forEach((artifact) => {
+            artifact.isDraft = true
+          })
+      })
   },
 })
 
 export const {
-  openSidecar,
-  closeSidecar,
-  toggleSidecar,
-  setSidecarWidth,
-  setSidecarFullscreen,
-  toggleSidecarFullscreen,
-  setActiveArtifact,
-  openArtifactInSidecar,
-  setSidecarTab,
-  setArtifactsEnabled,
-  toggleArtifactsEnabled,
-  setArtifact,
-  loadArtifacts,
-  setArtifactError,
-  clearArtifact,
-  clearAllArtifacts,
-  resetArtifactState,
+  openArtifact,
+  closeArtifact,
+  setFullScreen,
+  startEditing,
+  changeSource,
+  discardChanges,
 } = artifactSlice.actions
+
+/** All versions, oldest first: number keys keep their order in an object. */
+const selectAll = createSelector(
+  [(state: RootState) => state.artifact.artifacts],
+  (artifacts) => Object.values(artifacts)
+)
+
+/** What each thing has become, in the order in which the things were made. */
+const newestVersions = (artifacts: Artifact[]) => [
+  ...new Map(
+    artifacts.map((artifact) => [artifact.groupId, artifact])
+  ).values(),
+]
+
+const selectAllFrom = createSelector(
+  [selectAll, (_: RootState, messageId: string) => Number(messageId)],
+  (artifacts, messageId) =>
+    artifacts.filter((artifact) => artifact.messageId === messageId)
+)
+
+const selectMadeIn = createSelector([selectAllFrom], (artifacts) =>
+  newestVersions(artifacts.filter(({ isDraft }) => !isDraft))
+)
+
+/** What a reply made before it was written anew. */
+export const selectMadeBefore = createSelector([selectAllFrom], (artifacts) =>
+  newestVersions(artifacts.filter(({ isDraft }) => isDraft))
+)
+
+/** The visuals of a reply, each in the last version that the reply made. */
+export const selectVisualsIn = createSelector([selectMadeIn], (made) =>
+  made.filter(isInReply)
+)
+
+/** Everything else made in a reply, in the same way. */
+export const selectCardsIn = createSelector([selectMadeIn], (made) =>
+  made.filter((artifact) => !isInReply(artifact))
+)
+
+/** All versions of a thing, newest first. */
+export const selectVersions = createSelector(
+  [selectAll, (_: RootState, groupId: number) => groupId],
+  (artifacts, groupId) =>
+    artifacts.filter((artifact) => artifact.groupId === groupId).reverse()
+)
+
+/** The newest version of everything made in the open chat, newest first. */
+export const selectMadeInChat = createSelector(
+  [selectAll, selectOpenChatId],
+  (artifacts, chatId) =>
+    newestVersions(
+      artifacts.filter(
+        ({ conversationId }) => chatId && conversationId === chatId
+      )
+    ).reverse()
+)
+
+/** What a step of a workflow made, each thing in its newest version. */
+export const selectMadeByStep = createSelector(
+  [selectAll, (_: RootState, artifactIds: number[]) => artifactIds],
+  (artifacts, artifactIds) => {
+    const groups = new Set(
+      artifacts
+        .filter(({ id }) => artifactIds.includes(id))
+        .map(({ groupId }) => groupId)
+    )
+    return newestVersions(
+      artifacts.filter(({ groupId }) => groups.has(groupId))
+    )
+  }
+)
+
+/** What lies open. An answer that comes after its chat was left opens nothing. */
+export const selectOpenArtifact = (state: RootState) => {
+  const { artifacts, openArtifactId } = state.artifact
+  const artifact = openArtifactId === null ? null : artifacts[openArtifactId]
+  return artifact?.conversationId === selectOpenChatId(state) ? artifact : null
+}
+
+/** Whether anything typed anywhere waits to be saved. */
+export const selectHasUnsaved = ({ artifact }: RootState) =>
+  Object.keys(artifact.unsaved).length > 0
 
 export default artifactSlice.reducer

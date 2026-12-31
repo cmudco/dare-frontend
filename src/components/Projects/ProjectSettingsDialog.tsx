@@ -291,8 +291,8 @@ const SettingsForm = ({
                 ['webSearchEnabled', 'Web search', 'Look things up on the web'],
                 [
                   'artifactsEnabled',
-                  'Artifacts',
-                  'Produce documents, slides and long-form output',
+                  'Visuals and files',
+                  'Draw in replies and make pages, slides and documents',
                 ],
                 ...(enableMemory
                   ? ([
