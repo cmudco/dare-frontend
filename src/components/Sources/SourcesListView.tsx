@@ -1,6 +1,8 @@
+import { useLayoutEffect } from 'react'
+import { retainListedSelection } from '@/redux/fileSlice'
 import { ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { useAppSelector } from '@/redux/hooks'
+import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { SourceLocation } from '@/redux/types/files'
 import { useSourceFiles } from '@/hooks/useSourceFiles'
 import FolderActionsMenu from './FolderActionsMenu'
@@ -8,17 +10,19 @@ import SourceList from './SourceList'
 
 type ListLocation = Extract<
   SourceLocation,
-  { kind: 'all' | 'unfiled' | 'attention' | 'folder' }
+  { kind: 'all' | 'tagged' | 'unfiled' | 'attention' | 'folder' }
 >
 
 const TITLES: Record<Exclude<ListLocation['kind'], 'folder'>, string> = {
   all: 'All sources',
+  tagged: 'Tagged files',
   unfiled: 'Unfiled',
   attention: 'Needs attention',
 }
 
 const EMPTY_MESSAGES: Record<ListLocation['kind'], string> = {
   all: 'No sources match these filters.',
+  tagged: 'No tagged files match this view.',
   unfiled: 'Every file is in a folder.',
   attention: 'Nothing needs your attention.',
   folder: 'This folder is empty. Select files elsewhere and add them here.',
@@ -30,6 +34,7 @@ interface SourcesListViewProps {
 }
 
 const SourcesListView = ({ location, goTo }: SourcesListViewProps) => {
+  const dispatch = useAppDispatch()
   const files = useSourceFiles(location)
   const folder = useAppSelector((state) =>
     location.kind === 'folder'
@@ -37,6 +42,17 @@ const SourcesListView = ({ location, goTo }: SourcesListViewProps) => {
       : undefined
   )
   const loading = useAppSelector((state) => state.files.loading)
+
+  const hasSelection = useAppSelector(
+    (state) => state.files.selectedItems.length > 0
+  )
+
+  // Removing a final tag hides the row but must keep selections on other pages.
+  useLayoutEffect(() => {
+    if (location.kind === 'tagged' && hasSelection) {
+      dispatch(retainListedSelection(files.map((file) => file.id)))
+    }
+  }, [dispatch, files, hasSelection, location.kind])
 
   if (location.kind === 'folder' && !folder && !loading) {
     return (

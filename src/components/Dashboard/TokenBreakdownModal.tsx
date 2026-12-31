@@ -1,10 +1,11 @@
-import { useEffect } from 'react'
+import { useEffect, type RefObject } from 'react'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import { getBillingModelStats } from '@/redux/asyncThunks/billing'
 import { BillingModelStats } from '@/redux/types/billing'
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog'
@@ -22,6 +23,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Activity, Inbox, Send } from 'lucide-react'
 
 interface TokenBreakdownModalProps {
+  triggerRef: RefObject<HTMLButtonElement>
   open: boolean
   onOpenChange: (open: boolean) => void
   tokenType: 'input' | 'output' | 'total'
@@ -30,6 +32,7 @@ interface TokenBreakdownModalProps {
 const TokenBreakdownModal = ({
   open,
   onOpenChange,
+  triggerRef,
   tokenType,
 }: TokenBreakdownModalProps) => {
   const dispatch = useAppDispatch()
@@ -116,12 +119,23 @@ const TokenBreakdownModal = ({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className='max-h-[80vh] max-w-4xl overflow-y-auto'>
+      <DialogContent
+        className='max-h-[80vh] max-w-4xl overflow-y-auto'
+        onCloseAutoFocus={(event) => {
+          if (triggerRef.current?.isConnected) {
+            event.preventDefault()
+            triggerRef.current.focus()
+          }
+        }}
+      >
         <DialogHeader>
           <DialogTitle className='flex items-center gap-2'>
             {getIcon()}
             {getTitle()}
           </DialogTitle>
+          <DialogDescription className='sr-only'>
+            Token usage and call counts grouped by model.
+          </DialogDescription>
         </DialogHeader>
 
         <div className='space-y-6'>
