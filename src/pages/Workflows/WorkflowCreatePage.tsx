@@ -11,6 +11,7 @@ import WorkflowBuilder from './_builder/WorkflowBuilder'
 import BuilderToolbar from './_builder/components/BuilderToolbar'
 import { useEffect, useCallback } from 'react'
 import { useAppDispatch, useAppSelector } from '@/redux/hooks'
+import { redo, undo } from '@/redux/workflowBuilder'
 import { serializeWorkflow } from '@/utils/workflowBuilder/serializeWorkflow'
 import { createOrUpdateWorkflow } from '@/redux/asyncThunks/workflow'
 import { getFiles } from '@/redux/asyncThunks/file'
@@ -34,16 +35,13 @@ const WorkflowCreatePage = () => {
   const canUndo = history.past.length > 0
   const canRedo = history.future.length > 0
 
-  // Undo/Redo handlers
   const handleUndo = useCallback(() => {
-    // @ts-expect-error - exposed by WorkflowBuilder
-    if (window.__workflowUndo) window.__workflowUndo()
-  }, [])
+    if (canUndo) dispatch(undo())
+  }, [canUndo, dispatch])
 
   const handleRedo = useCallback(() => {
-    // @ts-expect-error - exposed by WorkflowBuilder
-    if (window.__workflowRedo) window.__workflowRedo()
-  }, [])
+    if (canRedo) dispatch(redo())
+  }, [canRedo, dispatch])
 
   const handleSave = () => {
     const serializedWorkflow = serializeWorkflow(nodes, edges, savedViewport)
