@@ -20,6 +20,8 @@ Check the status badge beside the file name. It shows **Waiting in line** until 
 
 Large selections upload in small batches. If some fail, the rest still upload; the dialog lists the failed files and **Retry** sends only those.
 
+A preview opens when the file finishes processing. If the preview fails to load, choose **Try Again**. For a processing failure, check **Metadata** for details.
+
 ### Drop a file into a conversation
 
 You can skip the upload form: drag a file onto an open conversation.
