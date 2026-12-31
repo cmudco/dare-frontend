@@ -19,11 +19,10 @@ import {
   Trash2,
   DatabaseZap,
   Download,
-  ExternalLink,
   FileText,
 } from 'lucide-react'
 import clsx from 'clsx'
-import { resolveMediaUrl } from '@/utils/files'
+import FileImage from './FileImage'
 import { fetchFileBlobAPI } from '@/api/files'
 import { triggerBrowserDownload } from '@/utils/download'
 import { formatUsdPrecise } from '@/utils/wallets'
@@ -57,6 +56,7 @@ import { useFeatureFlag } from '@/hooks/useFeatureFlag'
 import { debugLog } from '@/utils/debugLogger'
 
 const NO_VISUALS: Artifact[] = []
+const SANDBOX_FILE_ANCHOR = 'sandbox-file-'
 
 const Message: React.FC<MessageProps> = ({
   message,
@@ -244,6 +244,22 @@ const Message: React.FC<MessageProps> = ({
     const { blob } = await fetchFileBlobAPI(file.id)
     triggerBrowserDownload(blob, file.name)
   }
+  const sandboxFileUrls = new Map(
+    (message.files ?? [])
+      .filter((file) => file.isGenerated)
+      .map((file) => [file.name, `#${SANDBOX_FILE_ANCHOR}${file.id}`])
+  )
+  // Chart links in the reply text download like the Download button.
+  const downloadSandboxLink = (event: React.MouseEvent) => {
+    const href = (event.target as HTMLElement).closest('a')?.href ?? ''
+    const id = href.split(`#${SANDBOX_FILE_ANCHOR}`)[1]
+    const file = id
+      ? (message.files ?? []).find((f) => f.isGenerated && f.id === Number(id))
+      : undefined
+    if (!file) return
+    event.preventDefault()
+    void downloadFile(file)
+  }
   const displayMessage =
     showOriginal && message.originalMessage
       ? message.originalMessage
@@ -359,13 +375,16 @@ const Message: React.FC<MessageProps> = ({
               className={`prose ${getFontSizeClasses()} max-w-full text-foreground focus:outline-hidden dark:prose-invert prose-code:bg-transparent prose-code:p-0 prose-code:shadow-none prose-pre:bg-transparent prose-pre:p-0 prose-pre:shadow-none`}
               style={{ wordBreak: 'break-word', overflowWrap: 'break-word' }}
             >
-              <MessageBody
-                message={message}
-                text={displayMessage}
-                visuals={
-                  enableArtifacts && !showOriginal ? visuals : NO_VISUALS
-                }
-              />
+              <div className='contents' onClickCapture={downloadSandboxLink}>
+                <MessageBody
+                  message={message}
+                  text={displayMessage}
+                  fileUrls={sandboxFileUrls}
+                  visuals={
+                    enableArtifacts && !showOriginal ? visuals : NO_VISUALS
+                  }
+                />
+              </div>
 
               {/* User Uploaded Images Display */}
               {(() => {
@@ -381,8 +400,8 @@ const Message: React.FC<MessageProps> = ({
                           key={file.id}
                           className='relative max-w-full rounded-lg border border-border'
                         >
-                          <img
-                            src={resolveMediaUrl(file.file)}
+                          <FileImage
+                            fileId={file.id}
                             alt={file.name}
                             className='max-h-64 max-w-full rounded-lg object-contain sm:max-w-xs'
                           />
@@ -400,8 +419,8 @@ const Message: React.FC<MessageProps> = ({
                 if (message.generatedImage) {
                   return (
                     <div className='not-prose mt-4'>
-                      <img
-                        src={resolveMediaUrl(message.generatedImage.fileUrl)}
+                      <FileImage
+                        fileId={message.generatedImage.fileId}
                         alt={message.generatedImage.prompt}
                         className='max-w-full rounded-lg shadow-md'
                       />
@@ -434,27 +453,12 @@ const Message: React.FC<MessageProps> = ({
                     <>
                       {generatedImages.map((file) => (
                         <div key={file.id} className='not-prose mt-4'>
-                          <a
-                            href={resolveMediaUrl(file.file)}
-                            target='_blank'
-                            rel='noopener noreferrer'
+                          <FileImage
+                            fileId={file.id}
+                            alt={file.generationPrompt || file.name}
+                            className='max-w-full rounded-lg shadow-md'
+                            openable
                           >
-                            <img
-                              src={resolveMediaUrl(file.file)}
-                              alt={file.generationPrompt || file.name}
-                              className='max-w-full rounded-lg shadow-md'
-                            />
-                          </a>
-                          <div className='mt-2 flex gap-3 text-xs'>
-                            <a
-                              href={resolveMediaUrl(file.file)}
-                              target='_blank'
-                              rel='noopener noreferrer'
-                              className='flex items-center gap-1 text-muted-foreground hover:text-foreground'
-                            >
-                              <ExternalLink className='h-3.5 w-3.5' />
-                              Open
-                            </a>
                             <button
                               type='button'
                               onClick={() => downloadFile(file)}
@@ -463,7 +467,7 @@ const Message: React.FC<MessageProps> = ({
                               <Download className='h-3.5 w-3.5' />
                               Download
                             </button>
-                          </div>
+                          </FileImage>
                           <div className='mt-2 space-y-1 text-xs text-muted-foreground'>
                             {file.generationPrompt && (
                               <p>

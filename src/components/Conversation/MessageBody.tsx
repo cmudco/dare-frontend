@@ -14,6 +14,7 @@ import { useAppDispatch, useAppSelector } from '@/redux/hooks'
 import type { Artifact } from '@/redux/types/artifact'
 import { isSenderMessage, type Message } from '@/redux/types/conversation'
 import { ArtifactKind, HTML_TITLE } from '@/utils/constants/artifact'
+import { linkSandboxFiles } from '@/utils/markdown'
 import { splitReply } from '@/utils/splitReply'
 import { toast } from '@/utils/toast'
 
@@ -21,11 +22,18 @@ interface MessageBodyProps {
   message: Message
   /** What to show of it: its own text or the one before a change. */
   text: string
+  /** Where links to files the reply made in the sandbox go, by file name. */
+  fileUrls: Map<string, string>
   visuals: Artifact[]
 }
 
 /** The text of a message, with each visual where it was made. */
-const MessageBody = ({ message, text, visuals }: MessageBodyProps) => {
+const MessageBody = ({
+  message,
+  text,
+  fileUrls,
+  visuals,
+}: MessageBodyProps) => {
   const dispatch = useAppDispatch()
   const enableArtifacts = useFeatureFlag('enableArtifacts')
   const chat = useAppSelector((state) => state.conversation.activeConversation)
@@ -91,7 +99,7 @@ const MessageBody = ({ message, text, visuals }: MessageBodyProps) => {
     ) : (
       <Markdown
         key={`text-${index}`}
-        content={part.text}
+        content={linkSandboxFiles(part.text, fileUrls)}
         streaming={isStreaming && index === parts.length - 1}
         fenceAction={canEdit ? editButton : undefined}
         renderHtml={canUseArtifacts ? htmlCard : undefined}
