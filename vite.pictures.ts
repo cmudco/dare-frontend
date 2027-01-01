@@ -21,7 +21,7 @@ export const ownPicturesOnly = (): Plugin => {
       policy = [
         `img-src ${own}`,
         `media-src ${own}`,
-        "font-src 'self' data: https://fonts.gstatic.com",
+        "font-src 'self' data: blob: https://fonts.gstatic.com",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
       ].join('; ')
     },
