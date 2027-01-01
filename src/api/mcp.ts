@@ -7,6 +7,8 @@ import {
   ExecuteMcpToolResponse,
   TestMcpConnectionResponse,
   GetMcpToolsResponse,
+  CompleteMcpOAuthRequest,
+  CompleteMcpOAuthResponse,
   StartMcpOAuthResponse,
 } from '@/redux/types/mcp'
 import { METHOD } from '@/utils/constants/requests'
@@ -127,6 +129,19 @@ export const startMcpOAuthAPI = async (
   return await baseRequest<StartMcpOAuthResponse>({
     url: `mcp/api/servers/${serverSlug}/oauth/start/`,
     method: METHOD.POST,
+  })
+}
+
+/**
+ * Finish connecting a service with what its sign-in page answered
+ */
+export const completeMcpOAuthAPI = async (
+  answer: CompleteMcpOAuthRequest
+): Promise<CompleteMcpOAuthResponse> => {
+  return await baseRequest<CompleteMcpOAuthResponse>({
+    url: 'mcp/api/oauth/complete/',
+    method: METHOD.POST,
+    data: answer,
   })
 }
 

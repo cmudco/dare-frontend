@@ -13,7 +13,7 @@ An integration connects DARE to an outside service, such as a research library o
 ### Connect a service
 
 1. Open [**Settings → Integrations**](/settings/integrations) and choose a service.
-2. Follow its **Setup Guide** if there is one. Enter the credentials it asks for, or choose **Connect with** the service and sign in on its own page.
+2. Follow its **Setup Guide** if there is one. Enter the credentials it asks for, or choose **Connect with** the service and sign in on its own page. Finish in the same browser, signed in to the same DARE account.
 3. Check **Available Tools** to see what it can do.
 
 The list shows the services your administrator added. Ask them if one is missing.

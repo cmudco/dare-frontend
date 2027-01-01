@@ -73,6 +73,6 @@ Open the [Dashboard](/dashboard) and choose **Environmental Impact**. It estimat
 
 ### Handle insufficient credit
 
-An allowance is not unlimited access. An insufficient-balance error can prevent a request. Send your deployment administrator the model name, time and error when requesting more credit.
+An allowance is not unlimited access. An insufficient-balance error can prevent a request. Every running answer sets some credit aside until it is charged, so a second one may have to wait when your balance is low. Voice input, recordings and the sound of a video cost credit by their length. Send your deployment administrator the model name, time and error when requesting more credit.
 
 Personal provider keys and external-wallet options have separate billing behavior. If you select your own provider credentials, that provider's usage charges can apply outside the DARE Wallet.
