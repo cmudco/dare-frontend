@@ -28,6 +28,7 @@ import { normalizeMathDelimiters, stripSandboxLinks } from '@/utils/markdown'
 import { extractTextFromChildren } from '@/utils/textUtils'
 import CodeRunOutput from '../CodeRunner/CodeRunOutput'
 import RunCodeButton from '../CodeRunner/RunCodeButton'
+import { Picture } from './Picture'
 
 export interface MarkdownFence {
   language: string
@@ -227,6 +228,7 @@ export const Markdown: React.FC<MarkdownProps> = ({
         plugins={plugins}
         components={{
           code: CodeWithActions,
+          img: Picture,
           ...(textOnly && TEXT_COMPONENTS),
           ...components,
         }}

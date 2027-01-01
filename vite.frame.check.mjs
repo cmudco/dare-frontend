@@ -34,13 +34,18 @@ const DRAWINGS = [
   ],
 ]
 
-/** An empty page of the same site, as the app around a frame. */
+/** An empty page of the same site and with its policy, as the app around a frame. */
 const emptyPage = {
   name: 'empty-page',
-  configureServer({ middlewares }) {
-    middlewares.use('/around', (_, response) => {
+  configureServer(server) {
+    server.middlewares.use('/around', async (_, response) => {
       response.setHeader('content-type', 'text/html')
-      response.end('<!doctype html><body>')
+      response.end(
+        await server.transformIndexHtml(
+          '/around',
+          '<!doctype html><head></head><body>'
+        )
+      )
     })
   },
 }
@@ -101,6 +106,30 @@ for (const [kind, source] of DRAWINGS) {
     await frame.getByText('Zion').first().waitFor({ timeout: 10_000 })
   })
 }
+
+test('the app asks no other site for a picture', async () => {
+  const page = await browser.newPage()
+  let asked = 0
+  await page.route('https://parks.example/**', (route) => {
+    asked += 1
+    return route.fulfill({ path: 'public/avatar-image.svg' })
+  })
+  await page.goto(`${address}around`)
+  const shown = await page.evaluate(() => {
+    const show = (src) =>
+      new Promise((resolve) => {
+        const picture = new Image()
+        picture.onload = () => resolve(true)
+        picture.onerror = () => resolve(false)
+        picture.src = src
+      })
+    return Promise.all(
+      ['/avatar-image.svg', 'https://parks.example/?chat=secret'].map(show)
+    )
+  })
+  assert.deepEqual(shown, [true, false])
+  assert.equal(asked, 0)
+})
 
 test('nothing of the page around it is in reach', async () => {
   const { frame } = await openFrame('page', '<h1>Zion</h1>')
