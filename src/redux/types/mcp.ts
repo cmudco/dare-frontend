@@ -190,6 +190,16 @@ export interface StartMcpOAuthResponse {
   state: string
 }
 
+export interface CompleteMcpOAuthRequest {
+  code: string
+  state: string
+}
+
+export interface CompleteMcpOAuthResponse {
+  server: string
+  name: string
+}
+
 /**
  * MCP Redux state
  */
